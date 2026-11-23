@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon spots Berlin</title>
+<style>
+:root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#4ade80;--bad:#f0647e}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
+main{max-width:760px;margin:0 auto;padding:0 10px 48px}
+h1{font-size:20px;margin:8px 4px 12px;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 8px;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{font-size:12px;color:var(--mu);display:block;margin-bottom:2px}
+select,input,button{font:inherit;color:var(--tx);background:#0e1427;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+button{cursor:pointer;background:#1b2543}
+button.primary{background:var(--moon);color:#1a1630;border-color:transparent;font-weight:650}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid>div{min-width:0}.grid select,.grid input{width:100%}
+.span2{grid-column:1/3}
+canvas{display:block;width:100%;border-radius:10px;background:#0b1126}
+.chips{display:flex;gap:6px;margin:8px 0 0}
+.chip{flex:1;text-align:center;padding:8px 2px;font-size:13px;min-height:38px}
+.chip.on{background:var(--moon);color:#1a1630;border-color:transparent;font-weight:650}
+.muted{color:var(--mu);font-size:13px}
+.warn{color:#ffb86b;font-size:13px}
+.bar{height:6px;background:#0e1427;border-radius:3px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;width:0;background:var(--moon);transition:width .15s}
+.list .it b.pl{color:#ffd58a}
+.list .it{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer;align-items:center}
+.list .it:first-of-type{border-top:0}
+.list .it b{font-weight:600}
+.list .it.on{background:#1b2543;border-radius:8px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#1b2543;color:var(--mu);margin-left:4px}
+.big{font-size:17px;font-weight:600}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+details summary{cursor:pointer;color:var(--mu);font-size:13px;margin-top:8px}
+a{color:var(--moon)}
+.hide{display:none!important}
+#err{color:var(--bad);font-size:12px;white-space:pre-wrap}
+ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
+ul.notes li{margin:3px 0}
+/* line swatches for the 3D legend */
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:#f5d36b;margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,#f5d36b 0 4px,transparent 4px 7px)}
+.legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
+.datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
+@media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
+/* redesign: sticky date bar, map overlays, compact cards */
+#topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;margin:0 0 8px;background:rgba(10,15,30,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.brand{font-weight:650;font-size:17px;white-space:nowrap}
+.datebar{display:flex;align-items:center;gap:4px}
+.datebar .ic{min-width:40px;width:40px;padding:0;font-size:22px;line-height:1}
+.datepick{position:relative;min-width:108px;min-height:40px;display:flex;align-items:center;justify-content:center;font-weight:600;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#0e1427}
+.datepick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
+.mapwrap{position:relative}
+.fab{position:absolute;left:8px;top:8px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:rgba(19,26,48,.92);display:flex;align-items:center;justify-content:center}
+.mapgo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap;padding:10px 20px;transition:opacity .2s}
+.mapgo.gone{opacity:0;pointer-events:none}
+.maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(11,17,38,.88);font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity .3s}
+.maphint.gone{opacity:0}
+#modes{margin-top:10px}
+#status:empty{display:none}#status{margin-top:6px}
+.moonsum{font-size:15px;margin-bottom:8px}
+.tnow{text-align:center;margin-top:8px;color:var(--mu)}
+.tnow b{color:var(--tx);font-size:18px;margin-right:4px}
+.row.nowrap{flex-wrap:nowrap}.row.nowrap>*{min-width:0}
+#v3speed{width:auto;flex:0 0 auto;padding:8px 6px}
+.reveal{animation:rise .35s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+details.card>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--tx);list-style:none;margin:0;display:flex;justify-content:space-between}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'›';color:var(--mu);font-size:20px;line-height:1;transition:transform .2s}
+details[open].card>summary::after{transform:rotate(90deg)}
+label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
+label.check input{min-height:0;width:18px;height:18px}
+.spotname{font-size:18px;font-weight:650}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+a.btnlink{display:inline-block;margin-top:10px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none}
+input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:transparent;accent-color:var(--moon);margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<header id="topbar">
+  <div class="brand">🌙 Moon spots</div>
+  <div class="datebar">
+    <button id="prev" class="ic" aria-label="Previous night">‹</button>
+    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a night"></div>
+    <button id="next" class="ic" aria-label="Next night">›</button>
+  </div>
+</header>
+
+<section class="card" id="mapCard">
+  <div class="mapwrap">
+    <canvas id="map" style="touch-action:none"></canvas>
+    <button id="loc" class="fab" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <div class="maphint" id="mapHint">Tap the map to pick a place</div>
+    <button id="go" class="primary mapgo">Find moon spots here</button>
+  </div>
+  <div class="bar hide" id="barWrap"><i id="bar"></i></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total">Whole night</button></div>
+  <div class="legend hide" id="legend"></div>
+  <div class="muted" id="status"></div>
+</section>
+
+<section class="card" id="moonCard">
+  <div id="moonSum" class="moonsum"></div>
+  <canvas id="tl" style="touch-action:pan-y"></canvas>
+  <div id="tNow" class="tnow"></div>
+  <h2 style="margin:14px 0 2px">Planets and stars to spot</h2>
+  <div id="stars" class="list"></div>
+</section>
+
+<section class="card hide reveal" id="spotCard">
+  <div id="spotInfo"></div>
+  <canvas id="pano" style="margin-top:10px"></canvas>
+</section>
+
+<section class="card hide reveal" id="topCard">
+  <h2>Best spots</h2>
+  <div id="top" class="list"></div>
+</section>
+
+<section class="card hide reveal" id="nightsCard">
+  <h2>Coming nights · best spot</h2>
+  <div id="nights" class="list"></div>
+</section>
+
+<section class="card" id="card3d">
+  <h2>The moon’s path in 3D</h2>
+  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit">Earth and orbit</button></div>
+  <canvas id="v3" style="touch-action:pan-y;cursor:grab"></canvas>
+  <div class="legend" id="v3leg"></div>
+  <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
+  <div id="v3t" class="tnow" style="margin-top:0"></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3back" aria-label="One day back">−1 d</button><button id="v3play" class="primary" style="flex:1">▶ Play</button><button id="v3fwd" aria-label="One day forward">+1 d</button>
+    <select id="v3speed" aria-label="Playback speed"><option value="0.5">½ h/s</option><option value="2">2 h/s</option><option value="6" selected>6 h/s</option><option value="24">1 day/s</option><option value="72">3 days/s</option></select></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset">Reset view</button></div>
+  <div id="v3cap" class="muted" style="margin-top:8px"></div>
+</section>
+
+<details class="card" id="settings">
+  <summary>Settings</summary>
+  <div class="grid" style="margin-top:10px">
+    <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
+    <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
+    <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Only count after dusk</label></div>
+    <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
+    <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
+    <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
+  </div>
+  <h2 style="margin-top:16px">Map data</h2>
+  <div id="dataInfo" class="muted">No data loaded yet.</div>
+  <div class="row" style="margin-top:8px">
+    <button id="btnDl">Download this area</button>
+    <button id="btnFile">Load file…</button>
+    <button id="btnDemo">Demo city</button>
+    <button id="btnSave" class="hide">Save data file</button>
+    <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
+  </div>
+  <div id="dlHelp" class="hide" style="margin-top:8px">
+    <div class="warn" id="dlMsg"></div>
+    <div class="muted" style="margin-top:6px">Or open <a id="ovLink" target="_blank" rel="noopener">this OpenStreetMap query</a> in a browser, save the result, and tap <b>Load file…</b>.</div>
+  </div>
+</details>
+
+<details class="card">
+  <summary>About</summary>
+  <ul class="notes">
+    <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
+    <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
+    <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
+    <li>Privacy: everything is calculated on your device, and your location is never sent or stored. Inside the built-in districts nothing goes online. Elsewhere, map data for a box around the pin (rounded to 500 m) is downloaded from OpenStreetMap (overpass-api.de, or the volunteer mirrors overpass.private.coffee and overpass.kumi.systems) and from gdi.berlin.de.</li>
+    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0).</li>
+  </ul>
+</details>
+<div id="err"></div>
+</main>
+
+<script>
+// Moon / sun position (Meeus, "Astronomical Algorithms" ch. 25 & 47, truncated series).
+// Output: apparent altitude (with refraction + parallax for the moon) and azimuth (deg, clockwise from north).
+const Astro = (function () {
+  'use strict';
+  const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+  const n360 = (x) => { x %= 360; return x < 0 ? x + 360 : x; };
+
+  // [D, M, M', F, sum_l (1e-6 deg), sum_r (1e-3 km)]
+  const LR = [
+    [0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],
+    [0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],
+    [2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],
+    [0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],
+    [4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],
+    [2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],
+    [2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403],[0,1,-2,0,-2689,-7003],
+    [2,0,-1,2,-2602,0],[2,-1,-2,0,2390,10056],[1,0,1,0,-2348,6322],[2,-2,0,0,2236,-9884],
+    [0,1,2,0,-2120,5751],[0,2,0,0,-2069,0],[2,-2,-1,0,2048,-4950],[2,0,1,-2,-1773,4130],
+    [2,0,0,2,-1595,0],[4,-1,-1,0,1215,-3958],[0,0,2,2,-1110,0],[3,0,-1,0,-892,3258],
+    [2,1,1,0,-810,2616],[4,-1,-2,0,759,-1897],[0,2,-1,0,-713,-2117],[2,2,-1,0,-700,2354],
+    [2,1,-2,0,691,0],[2,-1,0,-2,596,0],[4,0,1,0,549,-1423],[0,0,4,0,537,-1117],
+    [4,-1,0,0,520,-1571],[1,0,-2,0,-487,-1739]
+  ];
+  // [D, M, M', F, sum_b (1e-6 deg)]
+  const B = [
+    [0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],
+    [2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],
+    [2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200],[2,1,0,-1,-3359],[2,-1,-1,1,2463],
+    [2,-1,0,1,2211],[2,-1,-1,-1,2065],[0,1,-1,-1,-1870],[4,0,-1,-1,1828],[0,1,0,1,-1794],
+    [0,0,0,3,-1749],[0,1,-1,1,-1565],[1,0,0,1,-1491],[0,1,1,1,-1475],[0,1,1,-1,-1410],
+    [0,1,0,-1,-1344],[1,0,0,-1,-1335],[0,0,3,1,1107],[4,0,0,-1,1021],[4,0,-1,1,833]
+  ];
+
+  function timeArgs(ms) {
+    const jdUT = ms / 86400000 + 2440587.5;
+    const jde = jdUT + 69 / 86400; // TT-UT ~ 69 s in 2026
+    return { jdUT, T: (jde - 2451545) / 36525, TUT: (jdUT - 2451545) / 36525 };
+  }
+
+  // Geocentric apparent moon: ecliptic lon, equatorial ra/dec (rad), distance km
+  function moonGeo(ms) {
+    const { T, jdUT } = timeArgs(ms), T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+    const Lp = n360(218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841 - T4 / 65194000);
+    const D = n360(297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868 - T4 / 113065000) * RAD;
+    const M = n360(357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000) * RAD;
+    const Mp = n360(134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699 - T4 / 14712000) * RAD;
+    const F = n360(93.2720950 + 483202.0175233 * T - 0.0036539 * T2 - T3 / 3526000 + T4 / 863310000) * RAD;
+    const A1 = n360(119.75 + 131.849 * T) * RAD, A2 = n360(53.09 + 479264.290 * T) * RAD, A3 = n360(313.45 + 481266.484 * T) * RAD;
+    const E = 1 - 0.002516 * T - 0.0000074 * T2, Lr = Lp * RAD;
+    let sl = 0, sr = 0, sb = 0;
+    for (const r of LR) {
+      const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F;
+      const e = r[1] === 0 ? 1 : (Math.abs(r[1]) === 1 ? E : E * E);
+      sl += r[4] * e * Math.sin(a); sr += r[5] * e * Math.cos(a);
+    }
+    for (const r of B) {
+      const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F;
+      const e = r[1] === 0 ? 1 : (Math.abs(r[1]) === 1 ? E : E * E);
+      sb += r[4] * e * Math.sin(a);
+    }
+    sl += 3958 * Math.sin(A1) + 1962 * Math.sin(Lr - F) + 318 * Math.sin(A2);
+    sb += -2235 * Math.sin(Lr) + 382 * Math.sin(A3) + 175 * Math.sin(A1 - F) + 175 * Math.sin(A1 + F) + 127 * Math.sin(Lr - Mp) - 115 * Math.sin(Lr + Mp);
+    const omega = (125.04452 - 1934.136261 * T) * RAD;
+    const dpsi = -0.004778 * Math.sin(omega) - 0.000368 * Math.sin(2 * (280.4665 + 36000.7698 * T) * RAD); // deg, main terms
+    const lam = (Lp + sl / 1e6 + dpsi) * RAD, bet = (sb / 1e6) * RAD;
+    const dist = 385000.56 + sr / 1000;
+    const eps = (23.439291 - 0.0130042 * T + 0.00256 * Math.cos(omega)) * RAD;
+    const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam));
+    const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam));
+    // Greenwich apparent sidereal time (deg)
+    const gmst = n360(280.46061837 + 360.98564736629 * (jdUT - 2451545) + 0.000387933 * (timeArgs(ms).TUT ** 2));
+    const gast = gmst + dpsi * Math.cos(eps);
+    return { lam: n360(lam * DEG), ra, dec, dist, gast, eps };
+  }
+
+  function sunGeo(ms) {
+    const { T, jdUT } = timeArgs(ms);
+    const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+    const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * RAD;
+    const e = 0.016708634 - 0.000042037 * T;
+    const C = (1.914602 - 0.004817 * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+    const nu = M + C * RAD;
+    const R = 1.000001018 * (1 - e * e) / (1 + e * Math.cos(nu)); // AU
+    const omega = (125.04 - 1934.136 * T) * RAD;
+    const lam = (L0 + C - 0.00569 - 0.00478 * Math.sin(omega)) * RAD;
+    const eps = (23.439291 - 0.0130042 * T + 0.00256 * Math.cos(omega)) * RAD;
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    const gast = n360(280.46061837 + 360.98564736629 * (jdUT - 2451545)) + (-0.00478 * Math.sin(omega)) * Math.cos(eps);
+    return { lam: n360(lam * DEG), ra, dec, R, gast };
+  }
+
+  // refraction in degrees for true altitude h (deg), Saemundsson, standard atmosphere
+  function refraction(h) {
+    if (h < -1.5) return 0;
+    return (1.02 / Math.tan((h + 10.3 / (h + 5.11)) * RAD)) / 60;
+  }
+
+  function horizontal(ra, dec, gast, latDeg, lonDeg) {
+    const phi = latDeg * RAD, H = (gast + lonDeg) * RAD - ra;
+    const sinh = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
+    const alt = Math.asin(sinh);
+    const x = Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.sin(phi) * Math.cos(H);
+    const y = -Math.cos(dec) * Math.sin(H);
+    return { alt, az: n360(Math.atan2(y, x) * DEG) };
+  }
+
+  function moonPos(ms, lat, lon) {
+    const g = moonGeo(ms);
+    const h = horizontal(g.ra, g.dec, g.gast, lat, lon);
+    const sinPi = 6378.14 / g.dist;
+    const altTopo = Math.atan2(Math.sin(h.alt) - sinPi, Math.cos(h.alt)) * DEG; // parallax
+    const alt = altTopo + refraction(altTopo);
+    return { alt, az: h.az, altTrue: altTopo, dist: g.dist };
+  }
+
+  function sunPos(ms, lat, lon) {
+    const g = sunGeo(ms);
+    const h = horizontal(g.ra, g.dec, g.gast, lat, lon);
+    const a = h.alt * DEG;
+    return { alt: a + refraction(a), az: h.az };
+  }
+
+  // illuminated fraction (0..1), waxing flag, moon age fraction of the cycle (0..1)
+  function phase(ms) {
+    const m = moonGeo(ms), s = sunGeo(ms);
+    const cosPsi = Math.sin(m.dec) * Math.sin(s.dec) + Math.cos(m.dec) * Math.cos(s.dec) * Math.cos(m.ra - s.ra);
+    const psi = Math.acos(Math.max(-1, Math.min(1, cosPsi)));
+    const Rs = s.R * 149597870.7;
+    const i = Math.atan2(Rs * Math.sin(psi), m.dist - Rs * Math.cos(psi));
+    const frac = (1 + Math.cos(i)) / 2;
+    const elong = n360(m.lam - s.lam); // 0 new, 180 full
+    return { frac, waxing: elong < 180, cycle: elong / 360, elong };
+  }
+
+  function phaseName(p) {
+    const c = p.cycle;
+    const names = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
+    const glyph = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+    const i = Math.floor(((c * 8) + 0.5)) % 8;
+    return { name: names[i], glyph: glyph[i] };
+  }
+
+  // Naked-eye planets from JPL's approximate Keplerian elements (valid 1800-2050, error well under a degree).
+  // Per planet: a (AU), e, I, L, long. of perihelion, long. of node (deg), each [value at J2000, change per century].
+  const PLAN = [
+    ['Mercury', [0.38709927, 0.00000037], [0.20563593, 0.00001906], [7.00497902, -0.00594749], [252.25032350, 149472.67411175], [77.45779628, 0.16047689], [48.33076593, -0.12534081]],
+    ['Venus', [0.72333566, 0.00000390], [0.00677672, -0.00004107], [3.39467605, -0.00078890], [181.97909950, 58517.81538729], [131.60246718, 0.00268329], [76.67984255, -0.27769418]],
+    ['Earth', [1.00000261, 0.00000562], [0.01671123, -0.00004392], [-0.00001531, -0.01294668], [100.46457166, 35999.37244981], [102.93768193, 0.32327364], [0, 0]],
+    ['Mars', [1.52371034, 0.00001847], [0.09339410, 0.00007882], [1.84969142, -0.00813131], [-4.55343205, 19140.30268499], [-23.94362959, 0.44441088], [49.55953891, -0.29257343]],
+    ['Jupiter', [5.20288700, -0.00011607], [0.04838624, -0.00013253], [1.30439695, -0.00183714], [34.39644051, 3034.74612775], [14.72847983, 0.21252668], [100.47390909, 0.20469106]],
+    ['Saturn', [9.53667594, -0.00125060], [0.05386179, -0.00050991], [2.48599187, 0.00193609], [49.95424423, 1222.49362201], [92.59887831, -0.41897216], [113.66242448, -0.28867794]]
+  ];
+  function helio(p, T) {
+    const v = (k) => p[k][0] + p[k][1] * T, a = v(1), e = v(2), I = v(3) * RAD, w = v(5), O = v(6) * RAD, M = n360(v(4) - w) * RAD, wp = w * RAD - O;
+    let E = M + e * Math.sin(M); for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+    const cw = Math.cos(wp), sw = Math.sin(wp), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
+    return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, sw * sI * xp + cw * sI * yp];
+  }
+  // geocentric ra/dec (rad, equinox of date) and visual magnitude of Mercury..Saturn
+  function planets(ms) {
+    const { T } = timeArgs(ms), E = helio(PLAN[2], T), eps = (23.439291 - 0.0130042 * T) * RAD, R = Math.hypot(...E), out = [];
+    for (const p of PLAN) {
+      if (p[0] === 'Earth') continue;
+      const h = helio(p, T), g = [h[0] - E[0], h[1] - E[1], h[2] - E[2]], r = Math.hypot(...h), D = Math.hypot(...g);
+      const lam = Math.atan2(g[1], g[0]) + 1.3969 * T * RAD, bet = Math.asin(g[2] / D); // + precession J2000 -> date
+      const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam));
+      const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam));
+      const i = Math.acos(Math.max(-1, Math.min(1, (r * r + D * D - R * R) / (2 * r * D)))) * DEG, l5 = 5 * Math.log10(r * D);
+      let m; // magnitudes after Meeus ch. 41
+      if (p[0] === 'Mercury') m = -0.42 + l5 + 0.038 * i - 0.000273 * i * i + 0.000002 * i * i * i;
+      else if (p[0] === 'Venus') m = -4.40 + l5 + 0.0009 * i + 0.000239 * i * i - 0.00000065 * i * i * i;
+      else if (p[0] === 'Mars') m = -1.52 + l5 + 0.016 * i;
+      else if (p[0] === 'Jupiter') m = -9.40 + l5 + 0.005 * i;
+      else { // Saturn: its rings add light when tilted towards us
+        const ri = (28.075216 - 0.012998 * T) * RAD, rO = (169.508470 + 1.394681 * T) * RAD;
+        const sB = Math.abs(Math.sin(ri) * Math.cos(bet) * Math.sin(lam - rO) - Math.cos(ri) * Math.sin(bet));
+        m = -8.88 + l5 - 2.60 * sB + 1.25 * sB * sB;
+      }
+      out.push({ n: p[0], ra, dec, m });
+    }
+    return out;
+  }
+
+  return { moonPos, sunPos, phase, phaseName, moonGeo, sunGeo, planets };
+})();
+
+// Scene building, horizon profiles and moon visibility. No DOM, runs in node and in the browser.
+const Core = (function () {
+  'use strict';
+  const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+  const NB = 720;            // azimuth bins (0.5 deg)
+  const BIN = 360 / NB;
+
+  // ---------------- time (Berlin) ----------------
+  const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function berlinParts(ms) {
+    const p = {};
+    for (const x of dtf.formatToParts(new Date(ms))) p[x.type] = x.value;
+    return { y: +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute, s: +p.second };
+  }
+  function berlinOffsetMs(utc) {
+    const p = berlinParts(utc);
+    return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(utc / 1000) * 1000;
+  }
+  function berlinToUTC(y, m, d, h, mi) {
+    const naive = Date.UTC(y, m - 1, d, h, mi);
+    const u = naive - berlinOffsetMs(naive - 3600000);
+    return naive - berlinOffsetMs(u);
+  }
+  const two = (n) => (n < 10 ? '0' : '') + n;
+  function fmtHM(ms) { const p = berlinParts(ms); return two(p.h) + ':' + two(p.mi); }
+  function fmtDate(ms) { const p = berlinParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+
+  // ---------------- tag handling ----------------
+  const ROAD_OK = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'footway', 'path', 'cycleway', 'track', 'primary_link', 'secondary_link', 'tertiary_link']);
+  const GREEN_LEISURE = new Set(['park', 'garden', 'pitch', 'playground', 'common', 'recreation_ground', 'dog_park']);
+  const GREEN_LANDUSE = new Set(['grass', 'recreation_ground', 'village_green', 'cemetery', 'meadow']);
+  function classify(t) {
+    if (!t) return null;
+    if (t.building && t.building !== 'no') return 'building';
+    if (t['building:part'] && t['building:part'] !== 'no') return 'part';
+    if (t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir') return 'water';
+    if (t.access === 'private' || t.access === 'no') return null;
+    if (t.highway) {
+      if (t.area === 'yes') return 'green';
+      if (!ROAD_OK.has(t.highway)) return null;
+      if (t.footway === 'sidewalk' || t.footway === 'crossing' || t.tunnel === 'yes' || t.tunnel === 'building_passage' || t.indoor) return null;
+      return 'road';
+    }
+    if (t.leisure && GREEN_LEISURE.has(t.leisure)) return 'green';
+    if (t.landuse && GREEN_LANDUSE.has(t.landuse)) return 'green';
+    if (t.place === 'square') return 'green';
+    return null;
+  }
+  const KEEP = ['height', 'building:height', 'est_height', 'building:levels', 'roof:height', 'roof:levels', 'min_height', 'name', 'highway', 'bridge', 'layer', 'building', 'building:part', 'height:m', 'measuredHeight', 'Height'];
+  function slim(t) { const o = {}; for (const k of KEEP) if (t[k] != null) o[k] = t[k]; return o; }
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const m = String(v).replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+  function heightOf(t, defH) {
+    let h = parseNum(t.height);
+    if (!(h > 0)) h = parseNum(t['building:height']);
+    if (!(h > 0)) h = parseNum(t['height:m']);
+    if (!(h > 0)) h = parseNum(t.measuredHeight);
+    if (!(h > 0)) h = parseNum(t.Height);
+    if (!(h > 0)) h = parseNum(t.est_height);
+    if (h > 0) return { h, tagged: true };
+    const lv = parseNum(t['building:levels']);
+    if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: lv * 3.2 + (rh > 0 ? rh : rl > 0 ? rl * 2.8 : 1.5), tagged: true }; }
+    return { h: defH, tagged: false };
+  }
+  const levelsToH = (lv) => lv * 3.2 + 1.5;
+
+  // ---------------- input parsing -> features ----------------
+  // feature: { c: 'building'|'part'|'road'|'green'|'water', t: tags, rings: [{ pts: [[lat,lon],...], inner: bool }] }
+  function keyOf(p) { return p[0].toFixed(7) + ',' + p[1].toFixed(7); }
+  function stitch(ways) { // join open polylines into closed rings
+    const rings = [];
+    const open = ways.map((w) => w.slice());
+    while (open.length) {
+      let cur = open.pop();
+      let guard = 0;
+      while (keyOf(cur[0]) !== keyOf(cur[cur.length - 1]) && guard++ < 10000) {
+        const end = keyOf(cur[cur.length - 1]);
+        let found = -1, rev = false;
+        for (let i = 0; i < open.length; i++) {
+          if (keyOf(open[i][0]) === end) { found = i; break; }
+          if (keyOf(open[i][open[i].length - 1]) === end) { found = i; rev = true; break; }
+        }
+        if (found < 0) break;
+        let nxt = open.splice(found, 1)[0];
+        if (rev) nxt = nxt.reverse();
+        cur = cur.concat(nxt.slice(1));
+      }
+      if (cur.length >= 4 && keyOf(cur[0]) === keyOf(cur[cur.length - 1])) rings.push(cur);
+    }
+    return rings;
+  }
+  function featuresFromOverpass(json) {
+    const out = [];
+    for (const el of json.elements || []) {
+      const c = classify(el.tags);
+      if (!c) continue;
+      const t = slim(el.tags);
+      if (el.type === 'way' && el.geometry) {
+        const pts = el.geometry.map((g) => [g.lat, g.lon]);
+        if (pts.length < 2) continue;
+        const closed = keyOf(pts[0]) === keyOf(pts[pts.length - 1]);
+        const id = 'w' + el.id;
+        if (c === 'road') out.push({ id, c, t, rings: [{ pts, inner: false }] });
+        else if (closed && pts.length >= 4) out.push({ id, c, t, rings: [{ pts, inner: false }] });
+      } else if (el.type === 'relation' && el.members && c !== 'road') {
+        const outerW = [], innerW = [];
+        for (const m of el.members) {
+          if (m.type !== 'way' || !m.geometry) continue;
+          const pts = m.geometry.map((g) => [g.lat, g.lon]);
+          (m.role === 'inner' ? innerW : outerW).push(pts);
+        }
+        const rings = stitch(outerW).map((pts) => ({ pts, inner: false })).concat(stitch(innerW).map((pts) => ({ pts, inner: true })));
+        if (rings.length) out.push({ id: 'r' + el.id, c, t, rings });
+      }
+    }
+    return out;
+  }
+  function featuresFromGeoJSON(gj) {
+    const out = [];
+    const feats = gj.type === 'FeatureCollection' ? gj.features : (gj.type === 'Feature' ? [gj] : []);
+    const ll = (c) => [c[1], c[0]];
+    for (const f of feats) {
+      if (!f.geometry) continue;
+      const props = f.properties || {};
+      const tags = props.tags ? Object.assign({}, props, props.tags) : props;
+      let c = classify(tags);
+      if (!c) { // plain building footprints with only a height attribute
+        if (/Polygon/.test(f.geometry.type) && (tags.height != null || tags.measuredHeight != null || tags.Height != null || tags['building:levels'] != null)) c = 'building';
+        else continue;
+      }
+      const t = slim(tags);
+      const g = f.geometry;
+      if (g.type === 'LineString' && c === 'road') out.push({ c, t, rings: [{ pts: g.coordinates.map(ll), inner: false }] });
+      else if (g.type === 'MultiLineString' && c === 'road') for (const l of g.coordinates) out.push({ c, t, rings: [{ pts: l.map(ll), inner: false }] });
+      else if (g.type === 'Polygon' && c !== 'road') out.push({ c, t, rings: g.coordinates.map((r, i) => ({ pts: r.map(ll), inner: i > 0 })) });
+      else if (g.type === 'MultiPolygon' && c !== 'road') for (const poly of g.coordinates) out.push({ c, t, rings: poly.map((r, i) => ({ pts: r.map(ll), inner: i > 0 })) });
+    }
+    return out;
+  }
+  function featuresFromAny(json) {
+    if (json && json.elements) return featuresFromOverpass(json);
+    if (json && (json.type === 'FeatureCollection' || json.type === 'Feature')) return featuresFromGeoJSON(json);
+    throw new Error('Unrecognised file: expected Overpass JSON (out geom) or GeoJSON');
+  }
+
+  function overpassQuery(s, w, n, e) {
+    const bb = `(${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)})`;
+    return `[out:json][timeout:180];(` +
+      `way["building"]${bb};relation["building"]${bb};way["building:part"]${bb};` +
+      `way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway|track|primary_link|secondary_link|tertiary_link)$"]${bb};` +
+      `way["leisure"~"^(park|garden|pitch|playground|common|dog_park)$"]${bb};relation["leisure"="park"]${bb};` +
+      `way["landuse"~"^(grass|recreation_ground|village_green|cemetery|meadow|reservoir)$"]${bb};way["place"="square"]${bb};` +
+      `way["natural"="water"]${bb};relation["natural"="water"]${bb};way["waterway"="riverbank"]${bb};` +
+      `);out geom;`;
+  }
+
+  // ---------------- Berlin open data (Geoportal Berlin WFS, dl-de/zero-2-0) ----------------
+  // ALKIS cadastre: floor count (aog) for nearly every building. Tree register: height + crown width per tree.
+  const WFS = 'https://gdi.berlin.de/services/wfs/';
+  function wfsUrl(service, layer, props, s, w, n, e, filterXml) {
+    const p = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: service + ':' + layer, OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', PROPERTYNAME: props });
+    if (filterXml) p.set('FILTER', filterXml); else p.set('BBOX', [s, w, n, e].map((v) => v.toFixed(5)).join(',') + ',urn:ogc:def:crs:EPSG::4326');
+    return WFS + service + '?' + p.toString();
+  }
+  function berlinUrls(s, w, n, e) {
+    const f = '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:And>' +
+      '<fes:PropertyIsEqualTo><fes:ValueReference>bezeich</fes:ValueReference><fes:Literal>AX_Gebaeude</fes:Literal></fes:PropertyIsEqualTo>' +
+      '<fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326"><gml:lowerCorner>' + s.toFixed(5) + ' ' + w.toFixed(5) + '</gml:lowerCorner><gml:upperCorner>' + n.toFixed(5) + ' ' + e.toFixed(5) + '</gml:upperCorner></gml:Envelope></fes:BBOX>' +
+      '</fes:And></fes:Filter>';
+    return {
+      alkis: wfsUrl('alkis_gebaeude', 'gebaeude', 'aog,geom', s, w, n, e, f),
+      street: wfsUrl('baumbestand', 'strassenbaeume', 'baumhoehe,kronedurch,art_gruppe,geom', s, w, n, e),
+      park: wfsUrl('baumbestand', 'anlagenbaeume', 'baumhoehe,kronedurch,art_gruppe,geom', s, w, n, e)
+    };
+  }
+  const r6 = (v) => Math.round(v * 1e6) / 1e6;
+  // -> [{ a: floors, r: [[[lat,lon],...] outer, inner...] }]
+  function alkisFromGeoJSON(gj) {
+    const out = [];
+    for (const f of gj.features || []) {
+      const a = f.properties && f.properties.aog; if (!(a > 0) || !f.geometry) continue;
+      const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+      polys.forEach((poly, k) => out.push({ id: (f.id || '') + (k ? '#' + k : ''), a, r: poly.map((ring) => ring.map((c) => [r6(c[1]), r6(c[0])])) }));
+    }
+    return out;
+  }
+  // -> flat [lat, lon, height m, crown diameter m, conifer 0/1, ...]
+  function treesFromGeoJSON(gj, out) {
+    out = out || [];
+    for (const f of gj.features || []) {
+      if (!f.geometry || f.geometry.type !== 'Point') continue;
+      const p = f.properties || {}, c = f.geometry.coordinates;
+      let h = +p.baumhoehe, d = +p.kronedurch;
+      if (!(h > 0)) h = 10;
+      if (!(d > 0)) d = Math.max(3, 0.6 * h);
+      out.push(r6(c[1]), r6(c[0]), Math.round(h * 10) / 10, Math.round(d * 10) / 10, p.art_gruppe === 'Nadelbäume' ? 1 : 0);
+    }
+    return out;
+  }
+  // Combined data file written by "Save data file", or a plain Overpass / GeoJSON export.
+  function dataFromAny(json) {
+    if (json && typeof json.format === 'string' && json.format.indexOf('moonspots-data') === 0) {
+      if (!Array.isArray(json.features)) throw new Error('Data file has no features');
+      return { features: json.features, alkis: json.alkis || null, trees: json.trees || null, source: json.source || '' };
+    }
+    return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
+  }
+  // Deciduous trees count as in leaf from late April to early November (Berlin).
+  function inLeaf(y, m, d) { const md = m * 100 + d; return md >= 420 && md <= 1110; }
+
+  // ---------------- scene ----------------
+  function ringArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
+  function pointInRing(x, y, p) {
+    let ins = false;
+    for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) {
+      const xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+  function pointInPoly(x, y, rings) { let ins = false; for (const r of rings) if (pointInRing(x, y, r)) ins = !ins; return ins; }
+
+  class Grid {
+    constructor(cell) { this.cell = cell; this.m = new Map(); }
+    key(ix, iy) { return (ix + 20000) * 40000 + (iy + 20000); }
+    addBox(id, x0, y0, x1, y1) {
+      const c = this.cell, ix0 = Math.floor(x0 / c), ix1 = Math.floor(x1 / c), iy0 = Math.floor(y0 / c), iy1 = Math.floor(y1 / c);
+      for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+        const k = this.key(ix, iy); let a = this.m.get(k); if (!a) { a = []; this.m.set(k, a); } a.push(id);
+      }
+    }
+    get(ix, iy) { return this.m.get(this.key(ix, iy)); }
+  }
+
+  function buildScene(features, opts) {
+    opts = opts || {};
+    const defH = opts.defaultHeight || 18;
+    // origin = centre of data bbox (or given)
+    let s = 90, n = -90, w = 180, e = -180;
+    for (const f of features) for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+    if (!features.length) throw new Error('No usable features in data');
+    const lat0 = opts.lat0 != null ? opts.lat0 : (s + n) / 2, lon0 = opts.lon0 != null ? opts.lon0 : (w + e) / 2;
+    const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
+    const proj = { lat0, lon0, kx, ky, toXY: (lat, lon) => [(lon - lon0) * kx, (lat - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] };
+
+    const conv = (r, inner) => {
+      let pts = r.pts; if (pts.length > 1 && keyOf(pts[0]) === keyOf(pts[pts.length - 1])) pts = pts.slice(0, -1);
+      const a = new Float64Array(pts.length * 2);
+      for (let i = 0; i < pts.length; i++) { a[2 * i] = (pts[i][1] - lon0) * kx; a[2 * i + 1] = (pts[i][0] - lat0) * ky; }
+      const ar = ringArea(a);
+      // outer rings CCW (solid on the left), inner rings CW (solid still on the left)
+      if ((!inner && ar < 0) || (inner && ar > 0)) { const b = new Float64Array(a.length); const nn = a.length / 2; for (let i = 0; i < nn; i++) { b[2 * i] = a[2 * (nn - 1 - i)]; b[2 * i + 1] = a[2 * (nn - 1 - i) + 1]; } return b; }
+      return a;
+    };
+    const bbox = (rings) => { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (const r of rings) for (let i = 0; i < r.length; i += 2) { if (r[i] < x0) x0 = r[i]; if (r[i] > x1) x1 = r[i]; if (r[i + 1] < y0) y0 = r[i + 1]; if (r[i + 1] > y1) y1 = r[i + 1]; } return [x0, y0, x1, y1]; };
+
+    const buildings = [], parts = [], roads = [], greens = [], waters = [];
+    for (const f of features) {
+      if (f.c === 'road') {
+        const pts = f.rings[0].pts; const l = new Float64Array(pts.length * 2);
+        for (let i = 0; i < pts.length; i++) { l[2 * i] = (pts[i][1] - lon0) * kx; l[2 * i + 1] = (pts[i][0] - lat0) * ky; }
+        roads.push({ pts: l, name: f.t.name || '', bridge: f.t.bridge === 'yes', hw: f.t.highway || '' });
+      } else {
+        const rings = f.rings.map((r) => conv(r, r.inner));
+        if (rings.some((r) => r.length < 6)) continue;
+        const o = { rings, bb: bbox(rings), t: f.t };
+        if (f.c === 'building') buildings.push(o); else if (f.c === 'part') parts.push(o);
+        else if (f.c === 'green') { o.name = f.t.name || ''; greens.push(o); } else waters.push(o);
+      }
+    }
+    // heights; building:parts override untagged outlines they cover
+    const occ = [];
+    let nTagged = 0;
+    const partGrid = new Grid(100);
+    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
+    // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
+    let alkisAt = null;
+    if (opts.alkis && opts.alkis.length) {
+      const ag = new Grid(100), al = [];
+      for (const o of opts.alkis) {
+        const rings = o.r.map((r, i) => conv({ pts: r }, i > 0)); if (rings.some((r) => r.length < 6)) continue;
+        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, a: o.a });
+      }
+      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = 0; if (a) for (const id of a) { const o = al[id]; if (o.a > m && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o.a; } return m; };
+    }
+    // floors of the tallest cadastre building under a few points just inside the outline (centroids fall into courtyards)
+    const alkisFloors = (b) => {
+      const r = b.rings[0], nn = r.length / 2, es = [];
+      for (let i = 0; i < nn; i++) { const j = (i + 1) % nn, L = Math.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); if (L > 2.5) es.push([L, i, j]); }
+      es.sort((p, q) => q[0] - p[0]); let m = 0;
+      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex; m = Math.max(m, alkisAt(x, y)); }
+      return m;
+    };
+    let nAlkis = 0;
+    const fill = (b) => { if (b.tagged || !alkisAt) return; const f = alkisFloors(b); if (f > 0) { b.h = levelsToH(f); b.tagged = true; b.alkis = true; } };
+    for (const b of buildings) {
+      const hh = heightOf(b.t, defH); b.h = hh.h; b.tagged = hh.tagged;
+      if (!b.tagged) { // covered by parts?
+        const c = partGrid.cell; let covered = false;
+        for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
+          const a = partGrid.get(ix, iy); if (!a) continue;
+          for (const id of a) { const p = parts[id]; if (p.cx >= b.bb[0] && p.cx <= b.bb[2] && p.cy >= b.bb[1] && p.cy <= b.bb[3] && pointInPoly(p.cx, p.cy, b.rings)) { covered = true; break; } }
+        }
+        b.covered = covered;
+      }
+      if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
+    }
+    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.h; p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+
+    // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
+    const tr = opts.trees || [], nT = Math.floor(tr.length / 5);
+    const tx = new Float64Array(nT), ty = new Float64Array(nT), th = new Float32Array(nT), trad = new Float32Array(nT), tcon = new Uint8Array(nT), tgrid = new Grid(50);
+    for (let i = 0; i < nT; i++) {
+      tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
+      tgrid.addBox(i, tx[i], ty[i], tx[i], ty[i]);
+    }
+
+    // edges + indices
+    let nEdges = 0; for (const b of occ) for (const r of b.rings) nEdges += r.length / 2;
+    const ex1 = new Float64Array(nEdges), ey1 = new Float64Array(nEdges), ex2 = new Float64Array(nEdges), ey2 = new Float64Array(nEdges), eh = new Float32Array(nEdges);
+    const egrid = new Grid(100), bgrid = new Grid(100);
+    let k = 0;
+    occ.forEach((b, bi) => {
+      bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+      for (const r of b.rings) {
+        const nn = r.length / 2;
+        for (let i = 0; i < nn; i++) {
+          const j = (i + 1) % nn;
+          ex1[k] = r[2 * i]; ey1[k] = r[2 * i + 1]; ex2[k] = r[2 * j]; ey2[k] = r[2 * j + 1]; eh[k] = b.h;
+          egrid.addBox(k, Math.min(ex1[k], ex2[k]), Math.min(ey1[k], ey2[k]), Math.max(ex1[k], ex2[k]), Math.max(ey1[k], ey2[k]));
+          k++;
+        }
+      }
+    });
+    const cv = opts.cover || [s, w, n, e], [bx0, by0] = proj.toXY(cv[0], cv[1]), [bx1, by1] = proj.toXY(cv[2], cv[3]);
+    return {
+      proj, occ, buildings: occ, roads, greens, waters, nEdges, ex1, ey1, ex2, ey2, eh, egrid, bgrid, stamp: new Uint32Array(nEdges), stampId: 0,
+      trees: { n: nT, x: tx, y: ty, h: th, r: trad, con: tcon, grid: tgrid },
+      cover: [bx0, by0, bx1, by1], stats: { buildings: occ.length, tagged: nTagged, alkis: nAlkis, defaultHeight: defH, trees: nT }
+    };
+  }
+
+  function inBuilding(scene, x, y) {
+    const c = scene.bgrid.cell, a = scene.bgrid.get(Math.floor(x / c), Math.floor(y / c));
+    if (!a) return false;
+    for (const id of a) { const b = scene.occ[id]; if (x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && pointInPoly(x, y, b.rings)) return true; }
+    return false;
+  }
+  function inAny(list, x, y) { for (const o of list) if (x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) return o; return null; }
+
+  // ---------------- candidate spots ----------------
+  function candidates(scene, cx, cy, radius, spacing, maxN) {
+    maxN = maxN || 6000;
+    const xs = [], ys = [], type = [], name = [];
+    const seen = new Set(), q = spacing * 0.6;
+    const add = (x, y, t, nm) => {
+      const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > radius * radius) return;
+      const k = Math.round(x / q) + ',' + Math.round(y / q); if (seen.has(k)) return;
+      if (inBuilding(scene, x, y)) return;
+      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm);
+    };
+    for (const r of scene.roads) {
+      const p = r.pts; let carry = 0;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
+        if (L === 0) continue;
+        if (Math.min(x1, x2) > cx + radius || Math.max(x1, x2) < cx - radius || Math.min(y1, y2) > cy + radius || Math.max(y1, y2) < cy - radius) { carry = 0; continue; }
+        let d = carry;
+        while (d <= L) { const t = d / L; add(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, r.bridge ? 2 : (r.hw === 'pedestrian' || r.hw === 'footway' || r.hw === 'path' || r.hw === 'cycleway' ? 3 : 0), r.name); d += spacing; }
+        carry = d - L;
+      }
+    }
+    // open areas (parks, squares): grid, adaptively coarsened
+    let sg = spacing * 1.5;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let cnt = 0;
+      for (const g of scene.greens) {
+        if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
+        const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
+        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++;
+      }
+      if (cnt <= 1500) break; sg *= 1.4;
+    }
+    for (const g of scene.greens) {
+      if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
+      const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name);
+    }
+    let N = xs.length;
+    if (N > maxN) { // thin out deterministically
+      const step = N / maxN, keep = [];
+      for (let i = 0; i < maxN; i++) keep.push(Math.floor(i * step));
+      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), thinned: true };
+    }
+    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, thinned: false };
+  }
+
+  // ---------------- horizon ----------------
+  // Writes max elevation angle (deg) of any building edge for each azimuth bin into out[off .. off+NB)
+  function horizonAt(scene, px, py, eyeH, Rh, out, off) {
+    for (let i = 0; i < NB; i++) out[off + i] = 0;
+    const g = scene.egrid, c = g.cell, st = scene.stamp, sid = ++scene.stampId;
+    const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
+    const { ex1, ey1, ex2, ey2, eh } = scene;
+    const Rh2 = Rh * Rh;
+    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+      const a = g.get(ix, iy); if (!a) continue;
+      for (let q = 0; q < a.length; q++) {
+        const id = a[q]; if (st[id] === sid) continue; st[id] = sid;
+        const ehh = eh[id] - eyeH; if (ehh <= 0) continue;
+        const x1 = ex1[id] - px, y1 = ey1[id] - py, x2 = ex2[id] - px, y2 = ey2[id] - py;
+        const exx = x2 - x1, eyy = y2 - y1;
+        if (eyy * x1 - exx * y1 >= 0) continue;                 // faces away (observer on the solid side)
+        if (x1 * x1 + y1 * y1 > Rh2 && x2 * x2 + y2 * y2 > Rh2) continue;
+        let a1 = Math.atan2(x1, y1) * DEG, a2 = Math.atan2(x2, y2) * DEG;
+        let diff = a2 - a1; if (diff > 180) diff -= 360; else if (diff < -180) diff += 360;
+        const wdt = Math.abs(diff); if (wdt < 1e-7 || wdt > 179.9) continue;
+        let lo = diff > 0 ? a1 : a2; if (lo < 0) lo += 360;   // start azimuth in [0,360)
+        const hi = lo + wdt;
+        const b0 = Math.floor(lo / BIN), b1 = Math.floor(hi / BIN);
+        for (let b = b0; b <= b1; b++) {
+          let u = (b + 0.5) * BIN; if (u < lo) u = lo; else if (u > hi) u = hi;
+          const ur = u * RAD, dx = Math.sin(ur), dy = Math.cos(ur);
+          const den = dx * eyy - dy * exx; if (den > -1e-12 && den < 1e-12) continue;
+          let t = (x1 * eyy - y1 * exx) / den; if (t < 0.3) t = 0.3;
+          const ang = Math.atan(ehh / t) * DEG;
+          const bi = b % NB + off; if (ang > out[bi]) out[bi] = ang;
+        }
+      }
+    }
+  }
+
+  // Adds trees to two horizons that already hold the buildings: conifers go into both,
+  // deciduous trees only into outLeaf (the in-leaf horizon).
+  function treesAt(scene, px, py, eyeH, Rh, outBare, outLeaf, off) {
+    const T = scene.trees; if (!T || !T.n) return;
+    const g = T.grid, c = g.cell, Rh2 = Rh * Rh;
+    const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
+    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+      const a = g.get(ix, iy); if (!a) continue;
+      for (let q = 0; q < a.length; q++) {
+        const id = a[q], hh = T.h[id] - eyeH; if (hh <= 0) continue;
+        const dx = T.x[id] - px, dy = T.y[id] - py, d2 = dx * dx + dy * dy; if (d2 > Rh2) continue;
+        const d = Math.sqrt(d2), r = T.r[id], con = T.con[id];
+        let b0, b1, ang;
+        if (d <= r) { b0 = 0; b1 = NB - 1; ang = Math.atan(hh / Math.max(0.5, r - d)) * DEG; } // standing under the crown
+        else {
+          const az = Math.atan2(dx, dy) * DEG, half = Math.asin(r / d) * DEG;
+          ang = Math.atan(hh / Math.max(0.5, d - r)) * DEG;
+          b0 = Math.floor((az - half) / BIN); b1 = Math.floor((az + half) / BIN);
+        }
+        for (let b = b0; b <= b1; b++) {
+          const bi = ((b % NB) + NB) % NB + off;
+          if (ang > outLeaf[bi]) outLeaf[bi] = ang;
+          if (con && ang > outBare[bi]) outBare[bi] = ang;
+        }
+      }
+    }
+  }
+
+  function maxHorizon(hor, off, az) { // largest horizon angle across the moon disc (+-0.27 deg)
+    let i0 = Math.floor((az - 0.27) / BIN), i1 = Math.floor((az + 0.27) / BIN), m = 0;
+    for (let i = i0; i <= i1; i++) { const v = hor[off + ((i % NB) + NB) % NB]; if (v > m) m = v; }
+    return m;
+  }
+
+  // ---------------- track ----------------
+  function makeTrack(Astro, startMs, endMs, stepMin, lat, lon) {
+    const n = Math.floor((endMs - startMs) / (stepMin * 60000)) + 1;
+    const t = new Float64Array(n), alt = new Float32Array(n), az = new Float32Array(n), salt = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const ms = startMs + i * stepMin * 60000; t[i] = ms;
+      const m = Astro.moonPos(ms, lat, lon); alt[i] = m.alt; az[i] = m.az;
+      salt[i] = Astro.sunPos(ms, lat, lon).alt;
+    }
+    return { n, t, alt, az, salt, stepMin };
+  }
+
+  // visibility of each candidate over the track.
+  // clr[i*S+k] = (moon alt - 0.27) - horizon  (> 0 means the whole disc is clear)
+  function visibility(track, cand, hor, darkOnly) {
+    const S = track.n, N = cand.n;
+    const clr = new Float32Array(N * S);
+    const mins = new Float32Array(N), longest = new Float32Array(N), first = new Int32Array(N).fill(-1), last = new Int32Array(N).fill(-1);
+    const active = new Uint8Array(S);
+    for (let k = 0; k < S; k++) active[k] = (!darkOnly || track.salt[k] < -6) ? 1 : 0;
+    for (let i = 0; i < N; i++) {
+      let run = 0, best = 0, tot = 0;
+      for (let k = 0; k < S; k++) {
+        const h = maxHorizon(hor, i * NB, track.az[k]);
+        const cl = (track.alt[k] - 0.27) - h; clr[i * S + k] = cl;
+        if (cl > 0 && active[k]) { tot++; run++; if (run > best) best = run; if (first[i] < 0) first[i] = k; last[i] = k; } else run = 0;
+      }
+      mins[i] = tot * track.stepMin; longest[i] = best * track.stepMin;
+    }
+    return { clr, mins, longest, first, last, active, S };
+  }
+
+  function windows(track, clrRow, S, activeArr) { // list of [startIdx, endIdx] visible runs
+    const w = []; let s = -1;
+    for (let k = 0; k < S; k++) {
+      const ok = clrRow[k] > 0 && activeArr[k];
+      if (ok && s < 0) s = k; if ((!ok || k === S - 1) && s >= 0) { w.push([s, ok ? k : k - 1]); s = -1; }
+    }
+    return w;
+  }
+
+  // ---------------- demo scene (synthetic, NOT real Berlin) ----------------
+  function demoFeatures(lat0, lon0) {
+    const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
+    const ll = (x, y) => [lat0 + y / ky, lon0 + x / kx];
+    const rect = (x0, y0, x1, y1) => [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1), ll(x0, y0)];
+    const f = [];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = -5; i <= 4; i++) for (let j = -5; j <= 3; j++) {
+      const x0 = i * 120, y0 = j * 100;
+      if (i === 0 && j === 0) { f.push({ c: 'green', t: { name: 'Demo park' }, rings: [{ pts: rect(x0, y0, x0 + 100, y0 + 80), inner: false }] }); continue; }
+      if (j === -4) continue; // river band
+      const h = 16 + Math.round(rnd() * 8);
+      const tags = rnd() < 0.6 ? { building: 'yes', 'building:levels': String(Math.round((h - 1.5) / 3.2)) } : { building: 'yes' };
+      f.push({ c: 'building', t: tags, rings: [{ pts: rect(x0, y0, x0 + 100, y0 + 80), inner: false }, { pts: rect(x0 + 14, y0 + 14, x0 + 86, y0 + 66), inner: true }] });
+    }
+    f.push({ c: 'building', t: { building: 'yes', height: '80', name: 'Demo tower' }, rings: [{ pts: rect(130, 120, 150, 140), inner: false }] });
+    f.push({ c: 'water', t: { natural: 'water' }, rings: [{ pts: rect(-640, -390, 520, -330), inner: false }] });
+    for (let i = -5; i <= 5; i++) f.push({ c: 'road', t: { highway: 'residential', name: 'Demo Strasse ' + (i + 6), bridge: i === 1 ? 'yes' : undefined }, rings: [{ pts: [ll(i * 120 - 10, -520), ll(i * 120 - 10, 330)], inner: false }] });
+    for (let j = -5; j <= 3; j++) f.push({ c: 'road', t: { highway: 'residential', name: 'Demo Allee ' + (j + 6) }, rings: [{ pts: [ll(-640, j * 100 - 10), ll(520, j * 100 - 10)], inner: false }] });
+    return f;
+  }
+
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly };
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // inside the Android app
+window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + ' @' + (e.lineno || '') + '\n'; });
+window.addEventListener('unhandledrejection', (e) => { $('err').textContent += 'promise: ' + (e.reason && e.reason.message || e.reason) + '\n'; });
+
+const NB = Core.NB, BIN = Core.BIN;
+const PRESETS = [
+  ['Kreuzberg (Kottbusser Tor)', 52.4990, 13.4177], ['Mitte (Alexanderplatz)', 52.5219, 13.4132],
+  ['Friedrichshain', 52.5108, 13.4537], ['Prenzlauer Berg', 52.5413, 13.4185], ['Neukölln (Hermannplatz)', 52.4865, 13.4247],
+  ['Schöneberg', 52.4965, 13.3508], ['Charlottenburg', 52.5057, 13.3226], ['Tiergarten (Siegessäule)', 52.5145, 13.3501],
+  ['Wedding (Leopoldplatz)', 52.5426, 13.3592], ['Tempelhofer Feld', 52.4730, 13.4040], ['Treptower Park', 52.4887, 13.4693]
+];
+const S = {
+  features: null, alkis: null, trees: null, horBare: null, horLeaf: null, leafMode: 'auto', scene: null, sceneH: 0, source: '', lat: 52.4990, lon: 13.4177, radius: 1000, spacing: 30, defH: 18, eye: 1.6,
+  dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
+  view: { cx: 0, cy: 0, scale: 0 }, pending: true, runId: 0, nights: null, busy: false
+};
+// one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
+const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
+let OV = null; // overview base map of the built-in region (main streets, parks, water)
+const two = (n) => (n < 10 ? '0' : '') + n;
+const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };
+const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
+const compass = (az) => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][(Math.round(az / 22.5) % 16 + 16) % 16];
+function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
+function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320; cv.width = Math.round(w * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + 'px'; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
+// messages go under the map; progress shows on the search button and the bar
+function setStatus(msg, pct) {
+  const w = $('barWrap');
+  if (pct == null) { $('status').textContent = msg || ''; w.classList.add('hide'); return; }
+  $('status').textContent = ''; w.classList.remove('hide'); $('bar').style.width = Math.round(pct * 100) + '%';
+  $('go').textContent = 'Searching … ' + Math.round(pct * 100) + '%';
+}
+// the floating search button shows while the pin has no results yet
+function updateGo() {
+  const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending));
+  if (!S.busy) { b.disabled = false; b.textContent = 'Find moon spots here'; } else b.disabled = true;
+}
+function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }
+const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+function dateLabel() { const t = tonightStr(); $('dateLabel').textContent = S.date === t ? 'Tonight' : S.date === addDays(t, 1) ? 'Tomorrow' : fmtDate(S.date); }
+function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+// ---------- controls ----------
+PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
+$('preset').onchange = () => { const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
+function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); updateOverpassLink(); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
+// set the search point and glide the map there
+function moveTo(lat, lon) { setCenter(lat, lon); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
+$('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').selectedIndex = -1; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
+$('radius').onchange = () => { S.radius = +$('radius').value; updateOverpassLink(); markPending(); drawMap(); };
+$('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
+$('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
+$('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
+$('leaf').onchange = () => { S.leafMode = $('leaf').value; if (S.hor) refreshNight(); sync3D(); };
+function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d); }
+function horFor(ds) { return S.horLeaf && leafOn(ds) ? S.horLeaf : S.horBare; }
+$('date').onchange = () => { if ($('date').value) setDate($('date').value); };
+$('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });
+$('prev').onclick = () => setDate(addDays(S.date, -1));
+$('next').onclick = () => setDate(addDays(S.date, 1));
+document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
+$('loc').onclick = () => {
+  const fail = (e) => setStatus(NATIVE
+    ? 'Could not get your location' + (e && e.code === 1 ? ': allow it under Settings → Apps → Moon spots → Permissions.' : '. Is location switched on?')
+    : 'Location is blocked in this viewer. Tap the map instead.');
+  try { setStatus('Finding your location …'); navigator.geolocation.getCurrentPosition((p) => { $('preset').selectedIndex = -1; setStatus(''); moveTo(p.coords.latitude, p.coords.longitude); }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 }); }
+  catch (e) { fail(e); }
+};
+
+// ---------- data ----------
+function bboxFor(lat, lon, r) { const m = r + 600, dlat = m / 111195, dlon = m / (111195 * Math.cos(lat * Math.PI / 180)); return [lat - dlat, lon - dlon, lat + dlat, lon + dlon]; }
+// box sent to download servers: snapped outward to a 0.005° grid (about 550 × 340 m), so it does not reveal the exact centre (e.g. your location)
+function dlBox(lat, lon, r) { const b = bboxFor(lat, lon, r), G = 0.005, dn = (v) => Math.floor(v / G) * G, up = (v) => Math.ceil(v / G) * G; return [dn(b[0]), dn(b[1]), up(b[2]), up(b[3])]; }
+function updateOverpassLink() {
+  const b = dlBox(S.lat, S.lon, S.radius), q = Core.overpassQuery(b[0], b[1], b[2], b[3]);
+  $('ovLink').href = 'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q);
+}
+function dataInfo() {
+  const el = $('dataInfo');
+  if (!S.features) { el.innerHTML = S.baked ? 'Built in: ' + esc(S.baked.label) + ' (' + esc(S.baked.built) + '). Other areas are downloaded when you search there.' : 'No map data loaded yet.'; return; }
+  const sc = S.scene || Core.buildScene(S.features, { defaultHeight: S.defH }), st = sc.stats, pct = st.buildings ? Math.round(100 * st.tagged / st.buildings) : 0;
+  el.innerHTML = '<b>' + st.buildings.toLocaleString() + '</b> buildings (' + pct + '% with real heights)' + (st.trees ? ', <b>' + st.trees.toLocaleString() + '</b> trees' : '') + '. ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
+    (S.source.indexOf('Demo') >= 0 ? '<div class="warn">Synthetic demo city, not real Berlin.</div>' : '');
+  $('btnSave').classList.toggle('hide', S.source.indexOf('Demo') >= 0 || !!S.baked || NATIVE); // the hosted viewer and the app cannot save files
+}
+async function idb(op, key, val) {
+  return new Promise((res) => {
+    try {
+      const rq = indexedDB.open('moonspots', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+      rq.onerror = () => res(null);
+      rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'); const r = op === 'get' ? st.get(key) : st.put(val, key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); tx.onerror = () => res(null); } catch (e) { res(null); } };
+    } catch (e) { res(null); }
+  });
+}
+function buildSceneNow() { S.scene = Core.buildScene(S.features, { defaultHeight: S.defH, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = S.defH; S.sceneVer = (S.sceneVer || 0) + 1; }
+function adoptFeatures(features, source, persist, extra) {
+  if (!features.length) throw new Error('No buildings or streets found in that data');
+  S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
+  S.bakedKey = (extra && extra.bakedKey) || '';
+  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null;
+  buildSceneNow();
+  dataInfo();
+  $('dlHelp').classList.add('hide');
+  if (persist) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
+}
+$('btnSave').onclick = () => {
+  if (!S.features) return;
+  const blob = new Blob([JSON.stringify({ format: 'moonspots-data/1', source: S.source, saved: Date.now(), features: S.features, alkis: S.alkis, trees: S.trees })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'moon-spots-data.json'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  setStatus('Saved moon-spots-data.json (' + (blob.size / 1e6).toFixed(1) + ' MB). Send it to your phone and use “Load data file…” there.');
+};
+function coversArea() {
+  if (!S.scene) return false;
+  const [x, y] = S.scene.proj.toXY(S.lat, S.lon), c = S.scene.cover, r = S.radius;
+  return x - r >= c[0] - 1 && x + r <= c[2] + 1 && y - r >= c[1] - 1 && y + r <= c[3] + 1;
+}
+function centreOnData() { // move the centre into the loaded data if it is outside
+  const c = S.scene.cover, [x, y] = S.scene.proj.toXY(S.lat, S.lon);
+  if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) { const ll = S.scene.proj.toLL((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); setCenter(ll[0], ll[1]); $('preset').selectedIndex = -1; }
+}
+$('btnFile').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  try {
+    setStatus('Reading ' + f.name + ' …', 0.1); await tick();
+    const json = JSON.parse(await f.text()); setStatus('Parsing …', 0.5); await tick();
+    const d = Core.dataFromAny(json);
+    adoptFeatures(d.features, d.source ? d.source + ' via ' + f.name : 'file ' + f.name, true, d); centreOnData(); setStatus('Map data loaded.');
+  } catch (e) { setStatus('Could not use that file: ' + e.message); }
+  $('file').value = '';
+};
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; S.live = false; setStatus('Demo city loaded.'); moveTo(52.4990, 13.4177); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let cspBlocked = false;
+document.addEventListener('securitypolicyviolation', (e) => { if (/connect-src|default-src/.test(e.effectiveDirective || e.violatedDirective || '')) cspBlocked = true; });
+async function fetchJSON(url, opts, ms) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
+  try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }
+  finally { clearTimeout(to); }
+}
+// OpenStreetMap via Overpass. Public servers are often at capacity (HTTP 429/502/504) and ask clients to back off and retry.
+async function fetchOverpass(q) {
+  const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  const plan = [[0, 0], [1, 0], [2, 0], [0, 10], [1, 20], [0, 40]];
+  let lastErr = null;
+  for (let a = 0; a < plan.length; a++) {
+    const [hi, wait] = plan[a];
+    if (cspBlocked) break; // the page itself may not reach other sites: retrying will not help
+    for (let s = wait; s > 0; s--) { setStatus('OpenStreetMap servers are busy, retrying in ' + s + ' s …', 0.1); await sleep(1000); }
+    try {
+      setStatus('Downloading streets and buildings from ' + new URL(hosts[hi]).host + ' … (can take up to a minute)', 0.15);
+      return await fetchJSON(hosts[hi], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    } catch (e) { lastErr = e; }
+  }
+  const err = new Error(cspBlocked ? 'blocked' : (lastErr && lastErr.name === 'AbortError' ? 'timed out' : (lastErr && lastErr.message) || 'failed')); err.blocked = cspBlocked; throw err;
+}
+// Berlin open data: cadastre floor counts and the street/park tree register. Optional: failures only lose accuracy.
+async function fetchBerlin(b) {
+  const u = Core.berlinUrls(b[0], b[1], b[2], b[3]), res = { alkis: null, trees: null, notes: [] };
+  const [al, st, pk] = await Promise.allSettled([fetchJSON(u.alkis, null, 120000), fetchJSON(u.street, null, 120000), fetchJSON(u.park, null, 120000)]);
+  if (al.status === 'fulfilled') res.alkis = Core.alkisFromGeoJSON(al.value); else res.notes.push('building register');
+  const trees = [];
+  if (st.status === 'fulfilled') Core.treesFromGeoJSON(st.value, trees); else res.notes.push('street trees');
+  if (pk.status === 'fulfilled') Core.treesFromGeoJSON(pk.value, trees); else res.notes.push('park trees');
+  if (trees.length) res.trees = trees;
+  return res;
+}
+async function downloadOverpass() {
+  const b = dlBox(S.lat, S.lon, S.radius), q = Core.overpassQuery(b[0], b[1], b[2], b[3]);
+  const berlin = fetchBerlin(b); // in parallel with OSM
+  try {
+    const json = await fetchOverpass(q);
+    setStatus('Fetching Berlin building register and trees …', 0.6);
+    const ex = await berlin; setStatus('Parsing …', 0.8); await tick();
+    adoptFeatures(Core.featuresFromOverpass(json), 'OpenStreetMap' + (ex.alkis || ex.trees ? ' + Berlin open data' : '') + ' (downloaded ' + new Date().toLocaleDateString('en-GB') + ')', true, ex); S.live = true;
+    if (ex.notes.length) setStatus('Could not fetch the ' + ex.notes.join(', ') + ' from Berlin’s open-data server, so results are less accurate.');
+    return true;
+  } catch (e) {
+    berlin.catch(() => {});
+    $('dlMsg').textContent = e.blocked ? 'This page is not allowed to download from other sites here (it works when opened from your own computer).' : 'Download failed: ' + e.message + '. The public OpenStreetMap servers may be overloaded; try again in a few minutes.';
+    $('dlHelp').classList.remove('hide'); updateOverpassLink(); setStatus('');
+    return false;
+  }
+}
+$('btnDl').onclick = async () => { $('btnDl').disabled = true; try { if (await downloadOverpass()) setStatus('Map data loaded.'); } finally { $('btnDl').disabled = false; } };
+
+// ---------- built-in tiles (hosted page) ----------
+// tiles/index.json describes a grid of ~1 km tiles; each tile holds OSM features, cadastre outlines and trees
+// touching it. Features crossing tile edges appear in several tiles and are de-duplicated by id.
+function inBaked(lat, lon) { const r = S.baked && S.baked.region; return !!r && lat >= r.s && lat <= r.n && lon >= r.w && lon <= r.e; }
+async function loadBaked(runId) {
+  const B = S.baked, g = B.tile, bb = bboxFor(S.lat, S.lon, S.radius), have = new Set(B.have);
+  const i0 = Math.max(0, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
+  const j0 = Math.max(0, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
+  const keys = []; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (have.has(i + '_' + j)) keys.push(i + '_' + j);
+  if (!keys.length) { setStatus('No built-in data around this centre.'); return false; }
+  const key = keys.join(',');
+  if (S.bakedKey === key && S.features) return true;
+  let done = 0;
+  setStatus('', 0.02);
+  let tiles;
+  try {
+    tiles = await Promise.all(keys.map((k) => fetchJSON('tiles/t_' + k + '.json', { cache: 'force-cache' }, 120000).then((t) => { done++; setStatus('', 0.02 + 0.03 * done / keys.length); return t; })));
+  } catch (e) { setStatus('Could not load the built-in data: ' + e.message); return false; }
+  if (runId !== S.runId) return false;
+  const seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
+  for (const t of tiles) {
+    for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
+    for (const a of t.a) if (!seenA.has(a.id)) { seenA.add(a.id); alkis.push(a); }
+    for (let k = 0; k < t.t.length; k++) trees.push(t.t[k]);
+  }
+  const cover = [Math.max(B.region.s, g.s0 + i0 * g.dlat), Math.max(B.region.w, g.w0 + j0 * g.dlon), Math.min(B.region.n, g.s0 + (i1 + 1) * g.dlat), Math.min(B.region.e, g.w0 + (j1 + 1) * g.dlon)];
+  setStatus('', 0.05); await tick();
+  adoptFeatures(features, 'built-in data for ' + B.label + ' (' + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
+  S.live = false;
+  return true;
+}
+
+// ---------- compute ----------
+$('go').onclick = () => runAll();
+async function runAll() {
+  if (S.busy) { S.runId++; }
+  const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = 'Searching …'; $('mapHint').classList.add('gone');
+  try {
+    if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
+    else if (S.baked && inBaked(S.lat, S.lon)) { if (!(await loadBaked(id))) return; }
+    else if (!S.features || S.live || S.baked) {
+      if (S.baked) setStatus('Outside the built-in districts: downloading map data …', 0.05);
+      if (!(await downloadOverpass())) { setStatus(S.baked ? (NATIVE ? 'Download failed. Try again in a minute.' : 'That is outside the built-in districts. Pick a place in the bright area.') : 'Load map data first (Settings).'); return; }
+    }
+    if (S.sceneH !== S.defH || !S.scene) { buildSceneNow(); dataInfo(); }
+    const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
+    setStatus('Choosing spots …', 0.02); await tick();
+    const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
+    if (!cand.n) { setStatus('No streets or parks found here.'); return; }
+    S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; // old results stop being clickable
+    const c = sc.cover; S.edge = new Uint8Array(cand.n);
+    for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
+    // two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf)
+    const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null; let i = 0;
+    while (i < cand.n) {
+      const tEnd = performance.now() + 30;
+      while (i < cand.n && performance.now() < tEnd) {
+        Core.horizonAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, i * NB);
+        if (hasTrees) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, horL, i * NB); }
+        i++;
+      }
+      setStatus('', 0.05 + 0.9 * i / cand.n); await tick();
+      if (id !== S.runId) return;
+    }
+    S.horBare = hor; S.horLeaf = horL; S.hor = horFor(S.date);
+    S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
+    S.tIdx = -1;
+    refreshNight();
+    setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
+  } catch (e) { setStatus('Error: ' + e.message); $('err').textContent += (e.stack || e) + '\n'; }
+  finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
+}
+
+function defaultTimeIdx(track, vis) {
+  const now = Date.now();
+  if (now >= track.t[0] && now <= track.t[track.n - 1]) return Math.round((now - track.t[0]) / (track.stepMin * 60000));
+  if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && track.salt[k] < -6) ma = k; return ma; }
+  let best = -1, bestV = -1; // step where most spots see the moon (dark only)
+  for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
+  if (best >= 0) return best;
+  let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma]) ma = k; return ma;
+}
+// the moon for the chosen night, before any spots are known
+function refreshMoon() {
+  const [st, en] = nightWindow(S.date); S.track = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon);
+  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, null);
+  renderMoonSummary(); renderTime();
+}
+function refreshNight() {
+  const [st, en] = nightWindow(S.date);
+  S.track = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon);
+  S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
+  S.vis = Core.visibility(S.track, S.cand, S.hor, S.dark);
+  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, S.vis);
+  renderMoonSummary(); renderTime(); renderTop(); renderSpot();
+  S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
+}
+async function computeNights() {
+  if (!S.hor) return;
+  const gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date; // a newer call cancels this one
+  $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">Calculating …</span>';
+  for (let j = 0; j < 14; j++) {
+    const ds = addDays(date0, j), [st, en] = nightWindow(ds);
+    const tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon), v = Core.visibility(tr, S.cand, horFor(ds), S.dark);
+    let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
+    let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
+    const ph = Astro.phase(Core.berlinToUTC(...ds.split('-').map(Number), 22, 0));
+    rows.push({ ds, tr, mins: v.mins, best, bi, mx, up: upText(tr), ph, leaf: !!S.horLeaf && leafOn(ds) });
+    await tick(); if (gen !== S.nightsGen || !S.hor) return;
+  }
+  S.nights = rows; renderNights();
+}
+function upSegments(track) {
+  const segs = []; let s = -1;
+  for (let k = 0; k < track.n; k++) { const u = track.alt[k] > -0.27; if (u && s < 0) s = k; if ((!u || k === track.n - 1) && s >= 0) { segs.push([s, u ? k : k - 1]); s = -1; } }
+  return segs;
+}
+// short form for the summary line
+function upShort(track) {
+  const segs = upSegments(track); if (!segs.length) return 'not up tonight';
+  const [a, b] = segs[0], last = track.n - 1, hm = (k) => Core.fmtHM(track.t[k]);
+  return a === 0 && b === last ? 'up all night' : a === 0 ? 'up until ' + hm(b) : b === last ? 'rises ' + hm(a) : 'up ' + hm(a) + '–' + hm(b);
+}
+function upText(track) {
+  const segs = upSegments(track); if (!segs.length) return 'not up';
+  return segs.map(([a, b]) => (a === 0 ? '≤16:00' : Core.fmtHM(track.t[a])) + '–' + (b === track.n - 1 ? '≥08:00' : Core.fmtHM(track.t[b]))).join(', ');
+}
+
+// ---------- moon summary + timeline ----------
+function renderMoonSummary() {
+  const tr = S.track; if (!tr) return;
+  const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = Astro.phaseName(ph);
+  let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
+  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? ' · highest ' + tr.alt[mx].toFixed(0) + '°' : '');
+}
+function drawTimeline() {
+  const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
+  if (!tr) return;
+  const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
+  for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
+  c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
+  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 2, Y(a) + 4); }
+  for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(245,211,107,.18)'; c.fill();
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = '#f5d36b'; c.lineWidth = 2; c.stroke();
+  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
+  const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
+}
+// a touch drag counts once it has gone 6 px, mostly sideways (vertical swipes belong to page scrolling)
+const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); return dx > 6 && dx > dy; };
+(function () { // scrub the timeline
+  // a finger only scrubs once it moves sideways (or taps), so a vertical swipe that starts here just scrolls the page
+  const cv = $('tl'); let down = null;
+  const at = (e) => { if (!S.track) return; const r = cv.getBoundingClientRect(), L = 30, R = 8, x = (e.clientX - r.left - L) / (r.width - L - R); S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round(x * (S.track.n - 1)))); renderTime(); };
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch' }; capture(cv, e.pointerId); if (down.on) at(e); });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; if (!down.on && sideways(down, e)) down.on = true; if (down.on) at(e); });
+  cv.addEventListener('pointerup', (e) => { if (down && (down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8)) at(e); down = null; });
+  cv.addEventListener('pointercancel', () => { down = null; });
+})();
+function renderTime() {
+  const tr = S.track; if (!tr) return;
+  const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? 'moon ' + Math.round(alt) + '° high in the ' + compass(az) : 'moon below the horizon') + (tr.salt[S.tIdx] > -6 ? ' · not dark yet' : '');
+  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
+}
+
+// ---------- map ----------
+const mapCv = $('map');
+// Static layers (water, parks, streets, trees, buildings) are drawn once into an offscreen canvas per view.
+// While a pan or zoom gesture is running the cached image is just moved and scaled; it is redrawn once the gesture stops.
+let base = null, gestureOn = false, gestureT = 0, mapQueued = false;
+function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
+function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
+function drawBase(c, W, H, sc, V) {
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + !!S.live + '|' + W + '|' + H + '|' + dpr;
+  const same = base && base.key === key;
+  if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
+  if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
+  const cv = (base && base.cv) || document.createElement('canvas'); cv.width = mapCv.width; cv.height = mapCv.height;
+  const b = cv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+  drawStatic(b, W, H, sc, V);
+  base = { cv, key, cx: V.cx, cy: V.cy, scale: V.scale };
+  c.drawImage(cv, 0, 0, W, H);
+}
+function drawStatic(c, W, H, sc, V) {
+  const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
+  const vis = (bb) => sx(bb[2]) >= 0 && sx(bb[0]) <= W && sy(bb[1]) >= 0 && sy(bb[3]) <= H;
+  const poly = (list, fill, minPx) => { c.fillStyle = fill; for (const o of list) { if (!vis(o.bb) || (o.bb[2] - o.bb[0]) * V.scale < minPx && (o.bb[3] - o.bb[1]) * V.scale < minPx) continue; c.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) c.lineTo(sx(r[i]), sy(r[i + 1])); else c.moveTo(sx(r[i]), sy(r[i + 1])); } c.closePath(); } c.fill('evenodd'); } };
+  // overview of the built-in region underneath, then the loaded detail; outside the built-in region is dimmed
+  if (OV) {
+    const line = (pts) => { c.beginPath(); for (let i = 0; i < pts.length; i += 2) { if (i) c.lineTo(sx(pts[i]), sy(pts[i + 1])); else c.moveTo(sx(pts[i]), sy(pts[i + 1])); } };
+    c.fillStyle = '#14304f'; for (const o of OV.water) if (vis(o.bb)) { line(o.pts); c.fill(); }
+    c.fillStyle = '#15321f'; for (const o of OV.green) if (vis(o.bb)) { line(o.pts); c.fill(); }
+    const maxCls = V.scale > 0.09 ? 3 : V.scale > 0.045 ? 2 : 1; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let cls = maxCls; cls >= 1; cls--) { c.strokeStyle = cls === 1 ? '#39456e' : '#2a3354'; c.lineWidth = Math.max(cls === 1 ? 1.6 : 1, V.scale * (cls === 1 ? 7 : 4)); for (const o of OV.roads) if (o.cls === cls && vis(o.bb)) { line(o.pts); c.stroke(); } }
+  }
+  if (!sc) { dim(); return; }
+  poly(sc.waters, '#14304f', 0); poly(sc.greens, '#15321f', 0);
+  c.strokeStyle = '#2a3354'; c.lineWidth = Math.max(1, V.scale * 4); c.lineCap = 'round';
+  for (const r of sc.roads) {
+    if (!r.bb) { const p = r.pts; let x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1]; } r.bb = [x0, y0, x1, y1]; }
+    if (!vis(r.bb)) continue; const p = r.pts; c.beginPath(); for (let i = 0; i < p.length; i += 2) { if (i) c.lineTo(sx(p[i]), sy(p[i + 1])); else c.moveTo(sx(p[i]), sy(p[i + 1])); } c.stroke();
+  }
+  // tree crowns, once zoomed in far enough to tell them apart
+  const T = sc.trees;
+  if (T && T.n && V.scale > 0.25) {
+    c.fillStyle = 'rgba(56,128,78,.42)';
+    for (let i = 0; i < T.n; i++) { const x = sx(T.x[i]), y = sy(T.y[i]), r = Math.max(1, T.r[i] * V.scale); if (x < -r || y < -r || x > W + r || y > H + r) continue; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  }
+  // buildings by height class
+  const hs = [[0, 12, '#2a3252'], [12, 25, '#37426a'], [25, 45, '#4a5788'], [45, 1e9, '#6a79b0']];
+  if (!sc._cls) sc._cls = hs.map(([lo, hi]) => sc.occ.filter((b) => b.h >= lo && b.h < hi));
+  hs.forEach((h, q) => poly(sc._cls[q], h[2], 0.6));
+  dim();
+  function dim() {
+    if (!S.baked || S.live) return; const r = S.baked.region, [x0, y0] = MP.toXY(r.s, r.w), [x1, y1] = MP.toXY(r.n, r.e);
+    c.fillStyle = 'rgba(4,6,14,.6)'; c.beginPath(); c.rect(0, 0, W, H); c.rect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1)); c.fill('evenodd');
+  }
+}
+function colorFor(i) {
+  const tr = S.track, v = S.vis, n = tr.n;
+  if (S.mode === 'now') {
+    if (tr.alt[S.tIdx] <= 0.27) return '#4a4f66';
+    const cl = v.clr[i * n + S.tIdx];
+    if (cl > 0) { const f = Math.min(cl, 20) / 20; return 'rgb(' + Math.round(40 + 140 * f) + ',' + Math.round(170 + 80 * f) + ',' + Math.round(100 + 90 * f) + ')'; }
+    return '#9a3a52';
+  }
+  const val = S.mode === 'total' ? v.mins[i] : v.longest[i];
+  if (val <= 0) return '#4a4f66';
+  const f = Math.min(1, val / (S.maxVal || 1));
+  return 'rgb(' + Math.round(80 + 165 * f) + ',' + Math.round(50 + 160 * f) + ',' + Math.round(150 - 40 * f) + ')';
+}
+function drawMap() {
+  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
+  c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
+  const sc = S.scene, V = S.view;
+  if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
+  const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
+  drawBase(c, W, H, sc, V);
+  if (S.cand && S.vis && S.track) {
+    if (S.mode !== 'now') { let m = 0; const a = S.mode === 'total' ? S.vis.mins : S.vis.longest; for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
+    const rad = Math.max(2, Math.min(7, V.scale * S.spacing * 0.42));
+    for (let i = 0; i < S.cand.n; i++) { const x = sx(S.cand.x[i]), y = sy(S.cand.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = S.edge[i] ? 0.4 : 1; c.fillStyle = colorFor(i); c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    if (S.sel >= 0) {
+      const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
+      if (alt > 0) { const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0; c.strokeStyle = ok ? '#f5d36b' : '#f0647e'; c.lineWidth = 2; c.setLineDash(ok ? [] : [5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(az) * L, y - Math.cos(az) * L); c.stroke(); c.setLineDash([]); c.fillStyle = '#f5d36b'; c.beginPath(); c.arc(x + Math.sin(az) * L, y - Math.cos(az) * L, 6, 0, 7); c.fill(); }
+      c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
+    }
+  }
+  // the pin (search centre) and its circle
+  { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
+    c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
+    c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
+    c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
+  // compass with moon direction
+  const tr = S.track; c.save(); c.translate(W - 34, 34); c.fillStyle = 'rgba(11,17,38,.8)'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = '#27304e'; c.stroke();
+  c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -13);
+  if (tr && tr.alt[S.tIdx] > 0) { const a = tr.az[S.tIdx] * Math.PI / 180; c.fillStyle = '#f5d36b'; c.beginPath(); c.arc(Math.sin(a) * 15, -Math.cos(a) * 15 + 4, 5, 0, 7); c.fill(); }
+  c.restore();
+  // legend
+  const lg = $('legend');
+  if (S.mode === 'now') lg.innerHTML = '<span><i class="sw" style="background:#4ade80"></i>moon visible</span><span><i class="sw" style="background:#9a3a52"></i>blocked</span><span><i class="sw" style="background:#4a4f66"></i>moon down</span>';
+  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>longest</span><span><i class="sw" style="background:#6a4a96"></i>shorter</span><span><i class="sw" style="background:#4a4f66"></i>none</span>';
+}
+(function () { // pan / zoom / tap
+  const ptrs = new Map(); let lastD = 0, moved = false, start = null;
+  const pos = (e) => { const r = mapCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  mapCv.addEventListener('pointerdown', (e) => { capture(mapCv, e.pointerId); ptrs.set(e.pointerId, pos(e)); start = pos(e); moved = false; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastD = Math.hypot(a.x - b.x, a.y - b.y); } });
+  mapCv.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; const p = pos(e), old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
+    if (Math.hypot(p.x - start.x, p.y - start.y) > 6) moved = true;
+    if (ptrs.size === 1 && moved) { S.view.cx -= (p.x - old.x) / S.view.scale; S.view.cy += (p.y - old.y) / S.view.scale; gesture(); scheduleMap(); }
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastD) { S.view.scale = Math.max(0.05, Math.min(8, S.view.scale * d / lastD)); gesture(); scheduleMap(); } lastD = d; moved = true; }
+  });
+  const up = (e) => { if (ptrs.size === 1 && !moved) tap(pos(e)); ptrs.delete(e.pointerId); lastD = 0; };
+  mapCv.addEventListener('pointerup', up); mapCv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
+  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015); S.view.scale = Math.max(0.05, Math.min(8, S.view.scale * f)); gesture(); scheduleMap(); }, { passive: false });
+  // tap a dot to inspect it; tap anywhere else to move the pin there
+  function tap(p) {
+    const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight;
+    if (S.cand && S.vis) {
+      let best = -1, bd = 22 * 22;
+      for (let i = 0; i < S.cand.n; i++) { const x = (S.cand.x[i] - V.cx) * V.scale + W / 2, y = H / 2 - (S.cand.y[i] - V.cy) * V.scale, d = (x - p.x) ** 2 + (y - p.y) ** 2; if (d < bd) { bd = d; best = i; } }
+      if (best >= 0) { select(best); return; }
+    }
+    const ll = MP.toLL(V.cx + (p.x - W / 2) / V.scale, V.cy - (p.y - H / 2) / V.scale);
+    $('preset').selectedIndex = -1; $('mapHint').classList.add('gone'); setCenter(ll[0], ll[1]); setStatus(''); drawMap();
+  }
+})();
+function fitScale() { const W = mapCv.clientWidth || 320, H = parseFloat(mapCv.style.height) || 320; return Math.min(W, H) / 2 / (S.radius * 1.12); }
+// glide the map to a point and zoom (eased; the cached map image is moved during the flight, then redrawn)
+let flyId = 0;
+function flyTo(x, y, scale) {
+  const V = S.view; if (!V.scale) { V.cx = x; V.cy = y; V.scale = scale; drawMap(); return; }
+  const a = { cx: V.cx, cy: V.cy, s: Math.log(V.scale) }, b = { s: Math.log(scale) }, t0 = performance.now(), id = ++flyId;
+  const stepF = (now) => { if (id !== flyId) return; const f = smooth(0, 1, (now - t0) / 500); V.cx = a.cx + (x - a.cx) * f; V.cy = a.cy + (y - a.cy) * f; V.scale = Math.exp(a.s + (b.s - a.s) * f); gesture(); drawMap(); if (f < 1) requestAnimationFrame(stepF); };
+  requestAnimationFrame(stepF);
+}
+// a spot's name; unnamed paths and parks borrow the nearest named place within 300 m ("Park near Michaelkirchplatz")
+function spotLabel(i, types) {
+  const C = S.cand; if (C.name[i]) return C.name[i];
+  let best = '', bd = 300 * 300;
+  for (let j = 0; j < C.n; j++) if (C.name[j]) { const d = (C.x[j] - C.x[i]) ** 2 + (C.y[j] - C.y[i]) ** 2; if (d < bd) { bd = d; best = C.name[j]; } }
+  return types[C.type[i]] + (best ? ' near ' + best : '');
+}
+function select(i, center) {
+  if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
+  S.sel = i; if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));
+  renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
+}
+
+// ---------- spot detail ----------
+function spotWindows(i) {
+  const tr = S.track, n = tr.n; return Core.windows(tr, S.vis.clr.subarray(i * n, (i + 1) * n), n, S.vis.active);
+}
+function renderSpot() {
+  const el = $('spotInfo'), card = $('spotCard');
+  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); drawPano(); return; }
+  card.classList.remove('hide');
+  const i = S.sel, tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]);
+  const name = spotLabel(i, ['Street', 'Park or square', 'Bridge', 'Path']);
+  const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
+  el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
+    '<div style="margin-top:4px">' + (w.length ? 'Moon in view <b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : 'No clear view of the moon this night') + '</div>' +
+    '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
+    (S.edge[i] ? '<div class="warn" style="margin-top:4px">Near the edge of the map data, so maybe too optimistic.</div>' : '') +
+    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Open in Google Maps</a>';
+  renderSpotLine();
+}
+function renderSpotLine() {
+  const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
+  const tr = S.track, k = S.tIdx, h = Core.maxHorizon(S.hor, S.sel * NB, tr.az[k]), hb = Core.maxHorizon(S.horBare, S.sel * NB, tr.az[k]), a = tr.alt[k];
+  const why = S.leafNow && a - 0.27 > hb ? 'hidden behind trees' : 'hidden behind buildings';
+  el.innerHTML = 'At ' + Core.fmtHM(tr.t[k]) + ': ' + (a <= 0.27 ? 'moon below the horizon' : a - 0.27 > h ? '<b class="okc">visible</b>' : '<b class="badc">' + why + '</b>');
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function drawPano() {
+  const cv = $('pano'), { c, W, H } = fitCanvas(cv, 190); c.clearRect(0, 0, W, H);
+  if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
+  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 6, R = 6, pw = W - L - R, ph = H - T - B;
+  const X = (az) => L + pw * (az - A0) / (A1 - A0), Y = (a) => T + ph * (1 - a / maxA);
+  const g = c.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, '#0b1126'); g.addColorStop(1, '#1f2a52'); c.fillStyle = g; c.fillRect(L, T, pw, ph);
+  c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1; c.textAlign = 'center';
+  for (let a = 45; a <= 315; a += 45) { c.beginPath(); c.moveTo(X(a), T); c.lineTo(X(a), T + ph); c.stroke(); c.fillText(compass(a), X(a), H - 4); }
+  c.textAlign = 'left'; for (let a = 0; a <= 60; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 1, Y(a) + 4); }
+  // moon track
+  const n = tr.n; let prev = null;
+  for (let k = 0; k < n; k++) {
+    if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
+    const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
+    c.fillStyle = ok ? (act ? '#f5d36b' : '#a58c45') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
+    const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
+  }
+  // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
+  const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor(az / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
+  if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
+  sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
+  // now marker
+  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? '#f5d36b' : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
+}
+
+// ---------- lists ----------
+function renderTop() {
+  const el = $('top'); $('topCard').classList.toggle('hide', !S.cand); if (!S.cand || !S.vis) return;
+  const n = S.track.n, N = S.cand.n, v = S.vis; let score;
+  if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= 0.27) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? cl + v.mins[i] / 1000 : -1; };
+  else score = (i) => v.mins[i];
+  const idx = Array.from({ length: N }, (_, i) => i).filter((i) => score(i) > 0 && !S.edge[i]).sort((a, b) => score(b) - score(a));
+  const out = [];
+  const names = new Set(); // one entry per named street or park, and unnamed ones at least 120 m apart
+  for (const i of idx) { const nm = S.cand.name[i]; if (nm ? !names.has(nm) : out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120)) { out.push(i); if (nm) names.add(nm); } if (out.length >= 3) break; }
+  if (!out.length) { el.innerHTML = '<span class="muted">' + (S.mode === 'now' ? 'No spot here sees the moon at this time.' : 'No spot here sees the moon this night.') + '</span>'; return; }
+  const types = ['Street', 'Park', 'Bridge', 'Path'];
+  el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(v.mins[i]) + '</span></div>').join('');
+  el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+function renderNights() {
+  const el = $('nights'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) return;
+  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + Astro.phaseName(r.ph).glyph + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">none</span>') + '</span></div>').join('');
+  el.querySelectorAll('.it').forEach((d) => d.onclick = () => { S.tIdx = -1; setDate(d.dataset.d); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
+
+// ---------- 3D view ----------
+// Two hand-rolled 3D scenes on a 2D canvas (no library): the sky dome over the observer, and Earth with the moon's orbit.
+// The view has its own clock (V3.t) spanning 30 days from the selected night, driven by play/pause, speed, a scrubber and day steps.
+const cv3 = $('v3');
+const V3D = { sky: [Math.PI, 0.42], orbit: [-0.6, 0.38] }; // default [yaw, pitch]: sky looks south from a little above
+const DAY = 86400000, SPAN_D = 30, SLIDE_MS = 600000; // scrubber step: 10 min
+const V3 = { view: 'sky', ang: { sky: V3D.sky.slice(), orbit: V3D.orbit.slice() }, zoom: { sky: 1, orbit: 1 }, t: 0, t0: 0, t1: 0, playing: false, passes: new Map(), orbKey: '', orb: null, capAt: 0, capKey: '', month: true, stars: false, w: 0, h: 0, dpr: 0, queued: false };
+function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.berlinToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
+function cur3Time() {
+  if (S.track && S.track.n) return S.track.t[Math.max(0, Math.min(S.track.n - 1, S.tIdx))];
+  const [y, m, d] = S.date.split('-').map(Number); return Core.berlinToUTC(y, m, d, 22, 0);
+}
+function setT3(t) { range3(); V3.t = Math.max(V3.t0, Math.min(V3.t1, t)); $('v3slider').value = Math.round((V3.t - V3.t0) / SLIDE_MS); }
+// follows the page's date and timeline, except while playing
+function sync3D() { if (!S.date) return; if (V3.playing) range3(); else setT3(cur3Time()); draw3D(); }
+function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requestAnimationFrame(() => { V3.queued = false; draw3D(); }); }
+// the night a moment belongs to: before noon counts as the previous evening's night
+// calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
+function calDay(t) { const p = Core.berlinParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function nightOf(t) { const p = Core.berlinParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
+const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
+// perspective projection: yaw around the vertical axis, then tilt the camera down by pitch
+function camera() {
+  const [yaw, p] = V3.ang[V3.view], cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(p), sp = Math.sin(p);
+  return { cy, sy, cp, sp, right: [cy, -sy, 0], up: [sy * sp, cy * sp, cp], toCam: [-sy * cp, -cy * cp, sp] };
+}
+function makeProj(cx, cyy, scale) {
+  const k0 = camera(), D = 4.5;
+  return (x, y, z) => { const x1 = x * k0.cy - y * k0.sy, y1 = x * k0.sy + y * k0.cy, u = y1 * k0.sp + z * k0.cp, dep = y1 * k0.cp - z * k0.sp, k = D / (D + dep); return [cx + x1 * k * scale, cyy - u * k * scale, dep, k]; };
+}
+const RADc = Math.PI / 180;
+const dome = (alt, az) => [Math.cos(alt * RADc) * Math.sin(az * RADc), Math.cos(alt * RADc) * Math.cos(az * RADc), Math.sin(alt * RADc)];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// text with a dark halo so it stays readable over arcs and walls
+function label(c, txt, x, y, col, size, align) {
+  c.font = (size || 11) + 'px system-ui'; c.textAlign = align || 'center'; c.lineJoin = 'round';
+  const w = c.measureText(txt).width, Wc = V3.w || 9999; x = (align === 'left') ? Math.max(4, Math.min(x, Wc - w - 4)) : Math.max(w / 2 + 4, Math.min(x, Wc - w / 2 - 4));
+  c.lineWidth = 3.5; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(txt, x, y); c.fillStyle = col; c.fillText(txt, x, y);
+}
+// queued labels, placed most important first; a label that would overlap one already placed (or a box in `keep`,
+// e.g. the moon and sun discs) tries its fallback offsets `dys`, then is dropped. Keeps a small canvas readable.
+function placeLabels(c, labs, keep) {
+  const boxes = keep.slice(), Wc = V3.w || 9999;
+  labs.sort((a, b) => b.pri - a.pri);
+  for (const L of labs) {
+    c.font = L.size + 'px system-ui'; const w = c.measureText(L.txt).width, x = Math.max(w / 2 + 4, Math.min(L.x, Wc - w / 2 - 4));
+    for (const dy of L.dys || [0]) {
+      const y = L.y + dy, b = [x - w / 2 - 2, y - L.size * 0.8 - 1, x + w / 2 + 2, y + 3];
+      if (b[1] < 2 || b[3] > (V3.h || 9999) - 2 || boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+      boxes.push(b); label(c, L.txt, x, y, L.col, L.size); break;
+    }
+  }
+}
+// a fixed random star field (right ascension, declination, brightness)
+const STARS = (() => { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const a = []; for (let i = 0; i < 420; i++) { const b = r(); a.push([r() * 2 * Math.PI, Math.asin(2 * r() - 1), 0.25 + 0.75 * b * b * b]); } return a; })();
+// Bright stars that show through Berlin's light pollution (magnitude ~3.5 and brighter) and the well-known figures they
+// form. Positions for 2026 (equinox of date) from PyEphem's catalogue; [name, RA°, Dec°, magnitude].
+const SKYCAT = (() => {
+  const d = {"stars":[["Adhara",104.912,-29.008,1.5],["Albireo",292.955,28.015,3.05],["Alcyone",57.264,24.186,2.85],["Aldebaran",69.358,16.562,0.87],["Algenib",3.653,15.331,2.83],["Algieba",155.357,19.708,2.01],["Algol",47.473,41.055,2.09],["Alhena",99.807,16.376,1.93],["Alioth",193.803,55.82,1.76],["Aljanah",311.824,34.066,2.48],["Alkaid",207.152,49.184,1.85],["Almach",31.382,42.454,2.1],["Alnilam",84.386,-1.185,1.69],["Alnitak",85.521,-1.928,1.74],["Alpheratz",2.442,29.235,2.07],["Alshain",299.161,6.473,3.71],["Altair",298.026,8.939,0.76],["Aludra",111.281,-29.355,2.45],["Antares",247.767,-26.492,1.06],["Arcturus",214.223,19.046,-0.05],["Bellatrix",81.635,6.374,1.64],["Betelgeuse",89.148,7.412,0.45],["Capella",79.658,46.023,0.08],["Caph",2.652,59.292,2.28],["Castor",114.068,31.83,1.58],["Chertan",168.908,15.286,3.33],["Delta Per",56.201,47.87,3.01],["Deneb",310.591,45.373,1.25],["Denebola",177.604,14.425,2.14],["Dubhe",166.337,61.612,1.81],["Elnath",81.989,28.629,1.65],["Enif",326.377,9.997,2.38],["Fawaris",296.458,45.194,2.87],["Gamma Per",46.679,53.607,2.91],["Gomeisa",112.144,8.236,2.89],["Hamal",32.167,23.587,2.01],["Hassaleh",74.677,33.207,2.69],["Izar",221.542,26.964,2.35],["Kochab",222.681,74.05,2.07],["Mahasim",90.378,37.214,2.62],["Markab",346.524,15.348,2.49],["Mebsuta",101.387,25.105,2.98],["Megrez",184.186,56.889,3.32],["Menkalinan",90.363,44.949,1.9],["Merak",165.857,56.244,2.34],["Mintaka",83.337,-0.279,2.25],["Mirach",17.806,35.759,2.07],["Mirfak",51.553,49.952,1.79],["Mirzam",95.963,-17.968,1.98],["Mizar",201.254,54.791,2.23],["Muphrid",208.992,18.269,2.68],["Navi",14.58,60.856,2.47],["Phecda",178.807,53.551,2.41],["Pherkad",230.193,71.741,3.0],["Polaris",46.291,89.371,1.97],["Pollux",116.73,27.963,1.16],["Procyon",115.169,5.157,0.4],["Ras Elased",146.837,23.653,2.98],["Regulus",152.444,11.838,1.36],["Rigel",78.95,-8.17,0.18],["Ruchbah",21.885,60.369,2.68],["Sadr",305.802,40.34,2.23],["Saiph",87.25,-9.659,2.07],["Scheat",346.269,28.225,2.44],["Schedar",10.506,56.679,2.24],["Segin",29.077,63.796,3.37],["Seginus",218.294,38.194,3.03],["Sheliak",282.773,33.393,3.52],["Sheratan",29.026,20.938,2.64],["Sirius",101.575,-16.752,-1.44],["Spica",201.651,-11.301,0.98],["Sulafat",284.992,32.726,3.25],["Tarazed",296.887,10.678,2.72],["Tianguan",84.804,21.158,3.03],["Vega",279.468,38.808,0.03],["Wasat",110.423,21.934,3.53],["Wezen",107.362,-26.435,1.83],["Zosma",168.878,20.381,2.56]],"const":[["Orion","the Hunter",[[21,20],[21,13],[20,45],[45,12],[12,13],[13,62],[45,59]],[]],["Big Dipper","Ursa Major",[[29,44],[44,52],[52,42],[42,29],[42,8],[8,49],[49,10]],[]],["Cassiopeia","the W",[[23,64],[64,51],[51,60],[60,65]],[]],["Cygnus","the Northern Cross",[[27,61],[61,1],[61,9],[61,32]],[]],["Lyra","with Vega",[[74,67],[67,71],[71,74]],[]],["Aquila","the Eagle",[[72,16],[16,15]],[]],["Leo","the Lion",[[58,5],[5,77],[77,28],[28,25],[25,58],[5,57]],[]],["Gemini","the Twins",[[24,55],[24,41],[55,75],[75,7]],[]],["Taurus","the Bull",[[3,30],[3,73]],[2]],["Auriga","with Capella",[[22,43],[43,39],[39,30],[30,36],[36,22]],[]],["Canis Major","with Sirius",[[69,48],[69,76],[76,0],[76,17]],[]],["Canis Minor","with Procyon",[[56,34]],[]],["Boötes","with Arcturus",[[19,37],[37,66],[19,50]],[]],["Perseus","",[[33,47],[47,26],[47,6]],[]],["Pegasus","the Great Square",[[40,63],[63,14],[14,4],[4,40],[40,31]],[]],["Andromeda","",[[14,46],[46,11]],[]],["Little Dipper","with Polaris",[[38,53]],[54]],["Virgo","with Spica",[],[70]],["Scorpius","with Antares",[],[18]],["Aries","",[[35,68]],[]]]};
+  const stars = d.stars.map(([n, ra, de, m]) => ({ n, ra: ra * RADc, de: de * RADc, m }));
+  return { stars, con: d.const.map(([name, nick, lines, extra]) => ({ name, nick, lines, mem: [...new Set(lines.flat().concat(extra))] })) };
+})();
+// alt/az (degrees) of every catalogue star at time t, plus how far above the city's visibility limit each one is
+function skyNow(t) {
+  const gast = Astro.moonGeo(t).gast, phi = S.lat * RADc, sphi = Math.sin(phi), cphi = Math.cos(phi);
+  const sun = Astro.sunPos(t, S.lat, S.lon), moon = Astro.moonPos(t, S.lat, S.lon), mf = moon.alt > 0 ? Astro.phase(t).frac : 0;
+  // faintest star a city-centre observer sees: about magnitude 3 when dark, brighter in twilight and under a bright moon
+  const lim = (sun.alt > -1 ? -9 : sun.alt > -6 ? -3 : sun.alt > -12 ? 3 * (-6 - sun.alt) / 6 : 3) - 0.6 * mf; // daylight: nothing; civil twilight: Venus, Jupiter
+  const ma = moon.alt * RADc, mz = moon.az * RADc;
+  const see = (ra, de, mag) => {
+    const Hh = (gast + S.lon) * RADc - ra, sd = Math.sin(de), cd = Math.cos(de), sa = sphi * sd + cphi * cd * Math.cos(Hh);
+    const alt = Math.asin(Math.max(-1, Math.min(1, sa))), az = Math.atan2(-cd * Math.sin(Hh), sd * cphi - cd * sphi * Math.cos(Hh));
+    let margin = -9;
+    if (alt > 10 * RADc) { // above the rooftops; haze dims stars low down; the moon's glare hides stars near it
+      let l = lim; if (mf) { const dm = Math.acos(Math.max(-1, Math.min(1, Math.sin(alt) * Math.sin(ma) + Math.cos(alt) * Math.cos(ma) * Math.cos(az - mz)))) / RADc; if (dm < 25) l -= 1.5 * mf * (1 - dm / 25); }
+      margin = l - (mag + 0.25 * (1 / Math.sin(alt) - 1));
+    }
+    return { alt, az, margin };
+  };
+  return { sun, lim, s: SKYCAT.stars.map((st) => see(st.ra, st.de, st.m)), p: Astro.planets(t).map((q) => Object.assign(see(q.ra, q.dec, q.m), { n: q.n, m: q.m })) };
+}
+// the figures you can actually see, ranked by the light of their visible stars
+function bestConstellations(t) {
+  const sky = skyNow(t), out = [];
+  for (const c of SKYCAT.con) {
+    const seen = c.mem.filter((i) => sky.s[i].margin > 0); if (seen.length < Math.min(2, c.mem.length)) continue;
+    let score = 0, x = 0, y = 0, z = 0;
+    for (const i of seen) { const h = sky.s[i]; score += Math.pow(10, -0.2 * SKYCAT.stars[i].m); /* √brightness: a whole figure counts, not just one bright star */ x += Math.cos(h.alt) * Math.sin(h.az); y += Math.cos(h.alt) * Math.cos(h.az); z += Math.sin(h.alt); }
+    const r = Math.hypot(x, y, z);
+    out.push({ c, score, seen: seen.sort((a, b) => SKYCAT.stars[a].m - SKYCAT.stars[b].m), alt: Math.asin(z / r) / RADc, az: (Math.atan2(x, y) / RADc + 360) % 360 });
+  }
+  return { sky, list: out.sort((a, b) => b.score - a.score).slice(0, 3) };
+}
+// the figure a planet sits in or next to, so it can be found ("near Leo")
+function nearFigure(sky, h) {
+  let best = null, bd = 12 * RADc;
+  for (const c of SKYCAT.con) for (const i of c.mem) {
+    const o = sky.s[i], d = Math.acos(Math.max(-1, Math.min(1, Math.sin(h.alt) * Math.sin(o.alt) + Math.cos(h.alt) * Math.cos(o.alt) * Math.cos(h.az - o.az))));
+    if (d < bd) { bd = d; best = c.name; }
+  }
+  return best;
+}
+function renderStars() {
+  const el = $('stars'), tr = S.track; if (!el || !tr) return;
+  const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = ' at ' + Core.fmtHM(t) + '.';
+  const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
+  const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
+  const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(p.n, ' class="pl"', (p.m < -3 ? 'brightest point in the sky' : 'planet') + (f ? ', near ' + f : ''), p.az / RADc, p.alt / RADc); })
+    .concat(list.map((r) => row(r.c.name, '', r.seen.slice(0, 2).map((i) => SKYCAT.stars[i].n).join(', '), r.az, r.alt)));
+  el.innerHTML = rows.length ? rows.join('') : '<span class="muted">' + (sky.sun.alt > -6 ? 'Too bright for stars' : 'Nothing bright enough high up') + at + '</span>';
+}
+// moon drawn with its phase: lit fraction `frac`, bright limb pointing at screen angle `ang`
+function drawPhase(c, x, y, r, frac, ang, glow) {
+  if (glow) { const g = c.createRadialGradient(x, y, r * 0.6, x, y, r * 3.4); g.addColorStop(0, 'rgba(255,240,200,' + (0.18 + 0.4 * frac).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.4, 0, 7); c.fill(); }
+  c.save(); c.translate(x, y); c.rotate(ang);
+  c.fillStyle = '#2c3048'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+  const rx = r * Math.abs(1 - 2 * frac);
+  c.fillStyle = '#fff4d2'; c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  if (frac >= 0.5) c.ellipse(0, 0, Math.max(0.01, rx), r, 0, Math.PI / 2, 3 * Math.PI / 2, false); else c.ellipse(0, 0, Math.max(0.01, rx), r, 0, Math.PI / 2, -Math.PI / 2, true);
+  c.fill(); c.restore();
+}
+// smoothly shaded sphere rendered per pixel (Earth or moon), lit from world direction `sun`
+const sphereCv = { earth: document.createElement('canvas'), moon: document.createElement('canvas') };
+function shadeSphere(c, kind, x, y, rpx, sun, cam) {
+  const dpr = V3.dpr, R = Math.max(2, rpx * dpr), n = Math.ceil(2 * R) + 2, cv = sphereCv[kind];
+  if (cv.width !== n) { cv.width = n; cv.height = n; }
+  const g = cv.getContext('2d'), img = g.createImageData(n, n), d = img.data, h = n / 2;
+  const ls = [dot3(sun, cam.right), dot3(sun, cam.up), dot3(sun, cam.toCam)]; // sun direction in screen axes
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+    const nx = (px + 0.5 - h) / R, ny = -(py + 0.5 - h) / R, r2 = nx * nx + ny * ny; if (r2 > 1.04) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - r2)), l = nx * ls[0] + ny * ls[1] + nz * ls[2], i = (py * n + px) * 4;
+    const edge = clamp01((1 - Math.sqrt(r2)) * R + 0.5), limb = 0.55 + 0.45 * nz;
+    let rr, gg, bb;
+    if (kind === 'earth') { const day = smooth(-0.12, 0.18, l), lit = (0.35 + 0.65 * clamp01(l)) * limb; rr = 14 + day * (40 * lit + 20); gg = 26 + day * (95 * lit + 30); bb = 52 + day * (170 * lit + 30); }
+    else { const day = smooth(-0.04, 0.1, l), lit = (0.55 + 0.45 * clamp01(l)) * limb; rr = 32 + day * 205 * lit; gg = 35 + day * 198 * lit; bb = 52 + day * 172 * lit; }
+    d[i] = rr; d[i + 1] = gg; d[i + 2] = bb; d[i + 3] = 255 * edge;
+  }
+  g.putImageData(img, 0, 0);
+  c.drawImage(cv, x - n / 2 / dpr, y - n / 2 / dpr, n / dpr, n / dpr);
+}
+// One full moon pass (rise to set) for the night starting on date ds: the culmination closest to that midnight.
+function moonPass(ds) {
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), step = 600000, n = 48 * 6 + 1, midnight = 24 * 6; // 10-min samples over 48 h from 00:00
+  const T = [], A = [], Z = [];
+  for (let i = 0; i < n; i++) { const ms = t0 + i * step, p = Astro.moonPos(ms, S.lat, S.lon); T.push(ms); A.push(p.alt); Z.push(p.az); }
+  let best = -1; for (let i = 1; i < n - 1; i++) if (A[i] > 0 && A[i] >= A[i - 1] && A[i] > A[i + 1] && (best < 0 || Math.abs(i - midnight) < Math.abs(best - midnight))) best = i;
+  if (best < 0) return null;
+  let l = best, r = best; while (l > 0 && A[l - 1] > -0.5) l--; while (r < n - 1 && A[r + 1] > -0.5) r++;
+  const pts = []; for (let i = l; i <= r; i++) pts.push({ t: T[i], alt: A[i], az: Z[i], dark: Astro.sunPos(T[i], S.lat, S.lon).alt < -6 });
+  return { ds, pts, top: pts.reduce((a, b) => (b.alt > a.alt ? b : a)) };
+}
+function passFor(ds) {
+  const key = ds + '|' + S.lat.toFixed(3) + '|' + S.lon.toFixed(3);
+  if (!V3.passes.has(key)) { if (V3.passes.size > 90) V3.passes.delete(V3.passes.keys().next().value); V3.passes.set(key, moonPass(ds)); }
+  return V3.passes.get(key);
+}
+// the pass the moon is on at time t (rise to set), or the next one if it is below the horizon
+function passAt(t) {
+  const ds = nightOf(t), all = [addDays(ds, -1), ds, addDays(ds, 1)].map(passFor).filter(Boolean);
+  return all.find((p) => t >= p.pts[0].t && t <= p.pts[p.pts.length - 1].t) || all.filter((p) => p.pts[0].t > t).sort((a, b) => a.pts[0].t - b.pts[0].t)[0] || all[0] || null;
+}
+function monthPasses() { const a = []; for (let k = 0; k < 28; k += 3) a.push(passFor(addDays(S.date, k))); return a; }
+// sky colours (zenith, horizon) following the sun's altitude
+const SKY = [[-18, [5, 8, 20], [9, 13, 30]], [-12, [7, 11, 28], [14, 20, 44]], [-6, [12, 19, 46], [36, 42, 82]], [-2, [20, 32, 70], [86, 70, 98]], [1, [30, 52, 102], [140, 112, 112]], [8, [40, 72, 132], [104, 134, 180]], [30, [44, 80, 146], [112, 146, 196]]];
+function skyCols(a) {
+  if (a <= SKY[0][0]) return [SKY[0][1], SKY[0][2]];
+  for (let i = 1; i < SKY.length; i++) if (a <= SKY[i][0]) { const f = (a - SKY[i - 1][0]) / (SKY[i][0] - SKY[i - 1][0]), mix = (p, q) => p.map((v, j) => Math.round(v + (q[j] - v) * f)); return [mix(SKY[i - 1][1], SKY[i][1]), mix(SKY[i - 1][2], SKY[i][2])]; }
+  return [SKY[SKY.length - 1][1], SKY[SKY.length - 1][2]];
+}
+const rgb = (a, al) => 'rgba(' + a[0] + ',' + a[1] + ',' + a[2] + ',' + (al == null ? 1 : al) + ')';
+function drawSky(c, W, H, sun) {
+  const sc = Math.min(W * 0.4, H * 0.56) * V3.zoom.sky, P = makeProj(W / 2, H * 0.6, sc), cur = passAt(V3.t), month = V3.month ? monthPasses() : [];
+  const fade = (d) => 1 - 0.4 * clamp01((d + 0.6) / 1.6); // far side of the dome is dimmer
+  // ground disc with compass
+  c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(...dome(0, a)); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath();
+  { const o = P(0, 0, 0), g = c.createRadialGradient(o[0], o[1], 4, o[0], o[1], sc * 1.1); g.addColorStop(0, '#182036'); g.addColorStop(1, '#0b1020'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(120,135,190,.55)'; c.lineWidth = 1.2; c.stroke(); }
+  const labs = [], keep = [], lab = (txt, x, y, col, size, pri, dys) => labs.push({ txt, x, y, col, size, pri, dys });
+  for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) { const q = P(1.12 * Math.sin(a * RADc), 1.12 * Math.cos(a * RADc), 0); lab(t, q[0], q[1] + 4, '#c8cde3', 12, 7); }
+  // faint dome grid: 30° and 60° circles and two meridians
+  c.strokeStyle = 'rgba(170,180,215,.16)'; c.lineWidth = 1; c.setLineDash([2, 5]);
+  for (const al of [30, 60]) { c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(...dome(al, a)); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
+  for (const a of [0, 90]) { c.beginPath(); for (let al = 0; al <= 180; al += 4) { const q = P(...dome(al <= 90 ? al : 180 - al, al <= 90 ? a : a + 180)); al ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
+  c.setLineDash([]);
+  { const q = P(...dome(30, 140)), q2 = P(...dome(60, 140)); lab('30°', q[0], q[1], 'rgba(170,180,215,.6)', 10, 1); lab('60°', q2[0], q2[1], 'rgba(170,180,215,.6)', 10, 1); }
+  // (drawn over the ground disc: seen from above, anything in the sky is in front of the ground)
+  // the bright stars a city observer can see, turning with the sky and fading in twilight; figures and names when toggled on
+  const night = smooth(-4, -14, sun.alt), sky = (sun.alt < 1 || V3.stars) ? skyNow(V3.t) : null;
+  if (sky) {
+    const at = (h) => { const ca = Math.cos(h.alt); return P(ca * Math.sin(h.az), ca * Math.cos(h.az), Math.sin(h.alt)); };
+    if (V3.stars) {
+      c.strokeStyle = 'rgba(150,180,255,' + (0.5 * Math.max(night, 0.45)).toFixed(2) + ')'; c.lineWidth = 1.1;
+      for (const k of SKYCAT.con) {
+        let n = 0, x = 0, y = 0;
+        for (const [a, b] of k.lines) { const ha = sky.s[a], hb = sky.s[b]; if (ha.alt < 0 || hb.alt < 0) continue; const qa = at(ha), qb = at(hb); c.beginPath(); c.moveTo(qa[0], qa[1]); c.lineTo(qb[0], qb[1]); c.stroke(); }
+        for (const i of k.mem) if (sky.s[i].alt > 0.05) { const q = at(sky.s[i]); x += q[0]; y += q[1]; n++; }
+        if (n) lab(k.name, x / n, y / n + 14, 'rgba(170,195,255,.95)', 11, 3, [0, -28]);
+      }
+    }
+    for (let i = 0; i < SKYCAT.stars.length; i++) {
+      const h = sky.s[i]; if (h.alt < 0.02) continue; const q = at(h), st = SKYCAT.stars[i];
+      const vis = clamp01((h.margin + 1) / 1.5), al = Math.max(night * (0.2 + 0.8 * vis), V3.stars ? 0.45 : 0) * fade(q[2]);
+      if (al < 0.03) continue; const r = 0.7 + Math.max(0, 2.6 - st.m) * 0.45;
+      c.fillStyle = 'rgba(232,238,255,' + al.toFixed(2) + ')'; c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill();
+    }
+    for (const h of sky.p) {
+      if (h.alt < 0.02) continue; const q = at(h), vis = clamp01((h.margin + 1) / 1.5);
+      const al = Math.max(smooth(1, -8, sun.alt) * (0.25 + 0.75 * vis), V3.stars ? 0.5 : 0) * fade(q[2]); if (al < 0.03) continue;
+      c.fillStyle = 'rgba(255,214,140,' + al.toFixed(2) + ')'; c.beginPath(); c.arc(q[0], q[1], 1.6 + Math.max(0, 1 - h.m) * 0.55, 0, 7); c.fill();
+      if (V3.stars) lab(h.n, q[0], q[1] - 9, 'rgba(255,214,140,.95)', 11, 4 - 0.1 * h.m, [0, 20, -14, 34]); // brighter planet wins a crowded spot
+    }
+  }
+  // depth-sorted primitives (far first): skyline wall, arcs, sun, moon
+  const prims = [], hasSpot = S.sel >= 0 && S.hor && S.cand;
+  if (hasSpot) {
+    const hb = S.horBare, hl = S.leafNow ? S.horLeaf : null, off = S.sel * NB;
+    for (let a = 0; a < 360; a += 2) {
+      let mb = 0, ml = 0; for (let b = a / BIN; b < (a + 2) / BIN; b++) { if (hb[off + b] > mb) mb = hb[off + b]; if (hl && hl[off + b] > ml) ml = hl[off + b]; }
+      const quad = (h) => [dome(0, a), dome(0, a + 2.05), dome(h, a + 2.05), dome(h, a)].map((v) => P(...v));
+      const fillQ = (q, col, top) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = top; c.lineWidth = 1; c.beginPath(); c.moveTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.stroke(); };
+      if (hl && ml > mb) { const q = quad(ml), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2 + 0.001, f: () => fillQ(q, 'rgba(30,86,52,' + (0.82 * f).toFixed(2) + ')', 'rgba(90,170,110,.6)') }); }
+      if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, 'rgba(42,50,84,' + (0.9 * f).toFixed(2) + ')', 'rgba(140,155,210,.55)') }); }
+    }
+  }
+  const hues = (k) => 'hsl(' + (190 + k * 14) + ',55%,64%)';
+  let kHi = -1, kLo = -1; month.forEach((ps, k) => { if (!ps) return; if (kHi < 0 || ps.top.alt > month[kHi].top.alt) kHi = k; if (kLo < 0 || ps.top.alt < month[kLo].top.alt) kLo = k; });
+  // an arc as depth-sorted segments; styleOf(point, i) -> [colour, dash?] or null to skip
+  const arc = (ps, styleOf, w, alpha) => {
+    const pts = ps.pts.map((p) => ({ p, q: P(...dome(Math.max(0, p.alt), p.az)) }));
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], st = styleOf(a.p, b.p); if (!st) continue; const d = (a.q[2] + b.q[2]) / 2, al = alpha * fade(d);
+      prims.push({ d, f: () => { c.strokeStyle = st[0]; c.lineWidth = w; c.globalAlpha = al; c.setLineDash(st[1] ? [5, 5] : []); c.beginPath(); c.moveTo(a.q[0], a.q[1]); c.lineTo(b.q[0], b.q[1]); c.stroke(); c.globalAlpha = 1; c.setLineDash([]); } });
+    }
+    return pts;
+  };
+  month.forEach((ps, k) => {
+    if (!ps) return; arc(ps, () => [hues(k)], 1.2, 0.42);
+    if ((k === kHi || k === kLo) && !(cur && Math.abs(ps.top.t - cur.top.t) < 1.5 * DAY)) { const tq = P(...dome(ps.top.alt, ps.top.az)); lab(fmtDay(calDay(ps.top.t)) + (k === kHi ? ' · highest' : ' · lowest'), tq[0], k === kHi ? tq[1] - 16 : tq[1] - 6, hues(k), 11, 4, k === kHi ? [0, 32, -12] : [0, 18]); }
+  });
+  if (cur) {
+    // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
+    const seen = new Set([cur.top.t]);
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => ['#f5d36b'], 1.6, al); } });
+    // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
+    const blocked = (p) => hasSpot && p.alt - 0.27 <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : '#f5d36b', ahead]; }, 3, 1);
+    pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
+  }
+  if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => { const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(255,196,90,.75)'); g.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = '#ffcd66'; c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
+  const mp = Astro.moonPos(V3.t, S.lat, S.lon);
+  if (mp.alt > -0.5) {
+    const m = dome(Math.max(0, mp.alt), mp.az), q = P(...m), o = P(0, 0, 0);
+    // bright limb toward the sun: step from the moon a little along the great circle to the sun
+    const s = dome(sun.alt, sun.az), dd = [s[0] - m[0] * dot3(m, s), s[1] - m[1] * dot3(m, s), s[2] - m[2] * dot3(m, s)], dl = Math.hypot(...dd) || 1;
+    const q2 = P(m[0] + 0.05 * dd[0] / dl, m[1] + 0.05 * dd[1] / dl, m[2] + 0.05 * dd[2] / dl), ang = Math.atan2(q2[1] - q[1], q2[0] - q[0]), ph = Astro.phase(V3.t);
+    prims.push({ d: q[2] - 0.05, f: () => { c.strokeStyle = 'rgba(245,211,107,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
+    keep.push([q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11]);
+    if (ph.frac < 0.04) lab('new moon: unlit, lost in the sun’s glare', q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
+  }
+  prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
+  const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? 'you' : 'Berlin', o[0], o[1] + 16, '#c8cde3', 10, 8);
+  placeLabels(c, labs, keep);
+  // caption (rebuilt only when its content can change)
+  const capKey = 'sky|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
+  if (V3.capKey !== capKey) {
+    V3.capKey = capKey;
+    const last = cur && cur.pts[cur.pts.length - 1];
+    // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
+    const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
+    const nm = !thin ? '' : !dk ? 'New moon: it is only up in daytime, next to the sun, so it cannot be seen. ' : 'Thin crescent: look low in the ' + compass(dk.az) + (dk.t < cur.top.t ? ' before dawn' : ' after dusk') + '. ';
+    $('v3cap').innerHTML = (cur ? nm + 'Rises ' + Core.fmtHM(cur.pts[0].t) + ' in the ' + compass(cur.pts[0].az) + ', highest ' + Math.round(cur.top.alt) + '° at ' + Core.fmtHM(cur.top.t) + ', sets ' + Core.fmtHM(last.t) + ' in the ' + compass(last.az) + '. ' : '') + 'Press Play to watch four weeks.';
+  }
+}
+function getOrbit() {
+  if (V3.orbKey !== S.date) {
+    const pts = [];
+    for (let t = V3.t0 - 15 * DAY; t <= V3.t1 + 15 * DAY; t += 2 * 3600000) { const g = Astro.moonGeo(t), r = g.dist / 406000; pts.push({ t, dec: g.dec, v: [r * Math.cos(g.dec) * Math.cos(g.ra), r * Math.cos(g.dec) * Math.sin(g.ra), r * Math.sin(g.dec)] }); }
+    V3.orbKey = S.date; V3.orb = { pts, maxDec: Math.max(...pts.map((p) => Math.abs(p.dec))) / RADc };
+  }
+  return V3.orb;
+}
+function drawOrbit(c, W, H) {
+  const sc = Math.min(W, H) * 0.4 * V3.zoom.orbit, P = makeProj(W / 2, H / 2, sc), cam = camera(), orb = getOrbit(), Re = 0.12, HALF = 13.66 * DAY;
+  const g = Astro.moonGeo(V3.t), sg = Astro.sunGeo(V3.t), r = g.dist / 406000;
+  const mv = [r * Math.cos(g.dec) * Math.cos(g.ra), r * Math.cos(g.dec) * Math.sin(g.ra), r * Math.sin(g.dec)];
+  const sv = [Math.cos(sg.dec) * Math.cos(sg.ra), Math.cos(sg.dec) * Math.sin(sg.ra), Math.sin(sg.dec)];
+  // background stars: fixed directions in space, so they turn when you rotate the view (not with time)
+  for (const [ra, de, b] of STARS) {
+    const v = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)]; if (dot3(v, cam.toCam) > -0.05) continue;
+    const x = W / 2 + dot3(v, cam.right) * Math.max(W, H) * 0.75, y = H / 2 - dot3(v, cam.up) * Math.max(W, H) * 0.75; if (x < 0 || y < 0 || x > W || y > H) continue;
+    c.fillStyle = 'rgba(220,228,255,' + (b * 0.8).toFixed(2) + ')'; const s = 0.6 + b * 1.2; c.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  // sunlight comes from this side
+  { const e = P(sv[0] * 1.45, sv[1] * 1.45, sv[2] * 1.45), gr = c.createRadialGradient(e[0], e[1], 0, e[0], e[1], sc * 0.9); gr.addColorStop(0, 'rgba(255,200,100,.16)'); gr.addColorStop(1, 'rgba(255,200,100,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
+  // equator plane with rings
+  c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(1.14 * Math.cos(a * RADc), 1.14 * Math.sin(a * RADc), 0); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath();
+  c.fillStyle = 'rgba(90,110,180,.09)'; c.fill(); c.strokeStyle = 'rgba(140,160,220,.35)'; c.lineWidth = 1; c.stroke();
+  c.strokeStyle = 'rgba(140,160,220,.12)'; c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(0.57 * Math.cos(a * RADc), 0.57 * Math.sin(a * RADc), 0); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke();
+  { const q = P(1.14 * Math.cos(250 * RADc), 1.14 * Math.sin(250 * RADc), 0); label(c, 'plane of Earth’s equator', q[0], q[1] + 15, 'rgba(170,180,215,.8)', 10); }
+  { const b = P(sv[0] * 1.32, sv[1] * 1.32, sv[2] * 1.32), a = P(sv[0] * 0.3, sv[1] * 0.3, sv[2] * 0.3); c.strokeStyle = 'rgba(255,200,90,.5)'; c.setLineDash([5, 5]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]); label(c, '☀ sunlight from here', b[0], b[1] - 8, '#ffc85a', 11); }
+  const prims = [];
+  // one orbit centred on the clock: past half faint. Yellow north of the equator, blue south; daily drop lines; arrows show the direction
+  const op = orb.pts.filter((p) => Math.abs(p.t - V3.t) <= HALF).map((p) => ({ p, q: P(...p.v) }));
+  for (let i = 0; i + 1 < op.length; i++) {
+    const a = op[i], b = op[i + 1], col = a.p.dec >= 0 ? '#f5d36b' : '#6fa8ff', past = a.p.t < V3.t, al = (past ? 0.28 : 0.95) * (1 - 0.35 * clamp01((a.q[2] + 1) / 2));
+    prims.push({ d: (a.q[2] + b.q[2]) / 2, f: () => { c.strokeStyle = col; c.globalAlpha = al; c.lineWidth = 2.2; c.beginPath(); c.moveTo(a.q[0], a.q[1]); c.lineTo(b.q[0], b.q[1]); c.stroke(); c.globalAlpha = 1; } });
+    const hrs = Math.round((a.p.t - V3.t0) / 3600000);
+    if (hrs % 24 === 0) { const f = P(a.p.v[0], a.p.v[1], 0); prims.push({ d: a.q[2] + 0.001, f: () => { c.strokeStyle = col; c.globalAlpha = past ? 0.1 : 0.3; c.lineWidth = 1; c.beginPath(); c.moveTo(a.q[0], a.q[1]); c.lineTo(f[0], f[1]); c.stroke(); c.globalAlpha = 1; } }); }
+    if (!past && hrs % 48 === 24) { const ang = Math.atan2(b.q[1] - a.q[1], b.q[0] - a.q[0]); prims.push({ d: a.q[2] - 0.002, f: () => { c.save(); c.translate(a.q[0], a.q[1]); c.rotate(ang); c.fillStyle = col; c.globalAlpha = 0.9; c.beginPath(); c.moveTo(5, 0); c.lineTo(-3, -4); c.lineTo(-3, 4); c.closePath(); c.fill(); c.restore(); } }); }
+  }
+  for (const k of [-7, 7]) { // where the moon was a week ago and will be in a week
+    const tt = V3.t + k * DAY, a = op.reduce((x, y) => (Math.abs(y.p.t - tt) < Math.abs(x.p.t - tt) ? y : x), op[0]);
+    if (a) prims.push({ d: a.q[2] - 0.01, f: () => label(c, (k > 0 ? 'in 1 week' : '1 week ago'), a.q[0], a.q[1] - 9, k > 0 ? '#dfe3f2' : 'rgba(200,205,227,.6)', 10) });
+  }
+  // Earth: shaded sphere with atmosphere rim, rotating graticule (equator, Berlin's latitude and meridian) and Berlin
+  prims.push({ d: 0, f: () => {
+    const o = P(0, 0, 0), rp = Re * sc * o[3];
+    const at = c.createRadialGradient(o[0], o[1], rp * 0.95, o[0], o[1], rp * 1.35); at.addColorStop(0, 'rgba(110,170,255,.35)'); at.addColorStop(1, 'rgba(110,170,255,0)'); c.fillStyle = at; c.beginPath(); c.arc(o[0], o[1], rp * 1.35, 0, 7); c.fill();
+    shadeSphere(c, 'earth', o[0], o[1], rp, sv, cam);
+    const rot = (g.gast + S.lon) * RADc, ph = S.lat * RADc, line = (fn, col) => { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); let pen = false; for (let i = 0; i <= 72; i++) { const v = fn(i / 72 * 2 * Math.PI); if (dot3(v, cam.toCam) < 0.02) { pen = false; continue; } const q = P(v[0] * Re, v[1] * Re, v[2] * Re); pen ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); pen = true; } c.stroke(); };
+    line((u) => [Math.cos(u), Math.sin(u), 0], 'rgba(200,215,255,.45)');
+    line((u) => [Math.cos(ph) * Math.cos(u), Math.cos(ph) * Math.sin(u), Math.sin(ph)], 'rgba(255,140,170,.35)');
+    line((u) => [Math.cos(u) * Math.cos(rot), Math.cos(u) * Math.sin(rot), Math.sin(u)], 'rgba(255,140,170,.35)');
+    const a = P(0, 0, -Re * 1.6), b = P(0, 0, Re * 1.8); c.strokeStyle = 'rgba(200,205,227,.7)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); label(c, 'N', b[0], b[1] - 4, '#c8cde3', 10);
+    const bn = [Math.cos(ph) * Math.cos(rot), Math.cos(ph) * Math.sin(rot), Math.sin(ph)], bq = P(bn[0] * Re, bn[1] * Re, bn[2] * Re), front = dot3(bn, cam.toCam) > 0;
+    const up = Astro.moonPos(V3.t, S.lat, S.lon).alt > 0, mq = P(...mv);
+    c.strokeStyle = up ? '#4ade80' : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.fillStyle = front ? '#ff6b8a' : 'rgba(255,107,138,.4)'; c.beginPath(); c.arc(bq[0], bq[1], 3.5, 0, 7); c.fill(); label(c, 'Berlin', bq[0] + (bq[0] > o[0] ? 24 : -24), bq[1] + 4, '#eef0fa', 11);
+  } });
+  // the moon, shaded by the sun (its phase as seen from Earth follows)
+  const mq = P(...mv);
+  prims.push({ d: mq[2], f: () => { const rp = Math.max(6, 0.068 * sc * mq[3]); shadeSphere(c, 'moon', mq[0], mq[1], rp, sv, cam); label(c, 'Moon', mq[0], mq[1] - rp - 6, '#eef0fa', 11); } });
+  prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
+  label(c, 'Not to scale', 8, H - 8, 'rgba(170,180,215,.75)', 10, 'left');
+  const now = performance.now();
+  if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
+    V3.capAt = now; V3.capKey = '';
+    const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
+    $('v3cap').innerHTML = 'The moon circles Earth every 27.3 days on a tilted orbit. Now it is <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'north' : 'south') + '</b> of the equator, so Berlin sees ' + (dec >= 0 ? 'high, long arcs.' : 'low, short arcs.');
+  }
+}
+function fit3() {
+  const w = cv3.clientWidth || 360, h = Math.round(Math.min(w, 640) * 0.85), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); cv3.style.height = h + 'px'; V3.w = w; V3.h = h; V3.dpr = dpr; }
+  const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
+}
+function legend3() {
+  $('v3leg').innerHTML = V3.view === 'sky'
+    ? '<span><i class="ln"></i>path</span><span><i class="ln dash"></i>to come</span><span><i class="ln" style="background:#f0647e"></i>hidden</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> 4 weeks</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> Constellations</label>'
+    : '<span><i class="ln"></i>high arcs</span><span><i class="ln" style="background:#6fa8ff"></i>low arcs</span><span><i class="ln" style="background:#4ade80"></i>Berlin sees it</span>';
+  const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
+  const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
+}
+function draw3D() {
+  if (!cv3 || !S.date) return;
+  if (!V3.t0) setT3(cur3Time());
+  const { c, W, H } = fit3(), sun = Astro.sunPos(V3.t, S.lat, S.lon);
+  if (V3.view === 'sky') { const [top, hor] = skyCols(sun.alt), gr = c.createLinearGradient(0, 0, 0, H * 0.75); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hor)); c.fillStyle = gr; } else c.fillStyle = '#070b1a';
+  c.fillRect(0, 0, W, H);
+  if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
+  const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
+  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (mp.alt > 0 ? 'moon ' + Math.round(mp.alt) + '° ' + compass(mp.az) : 'moon down') + (sun.alt > -6 ? (sun.alt > 0 ? ' · day' : ' · twilight') : '');
+}
+// ---- controls ----
+function setPlaying(on) {
+  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : '▶ Play';
+  if (!on) { draw3D(); return; }
+  if (V3.t >= V3.t1 - SLIDE_MS) setT3(V3.t0); // at the end: start over
+  let last = performance.now();
+  const stepF = (now) => {
+    if (!V3.playing) return;
+    const dt = Math.min(100, now - last); last = now;
+    setT3(V3.t + dt / 1000 * +$('v3speed').value * 3600000); // speed = hours of moon time per second
+    draw3D();
+    if (V3.t >= V3.t1) { setPlaying(false); return; }
+    requestAnimationFrame(stepF);
+  };
+  requestAnimationFrame(stepF);
+}
+$('v3slider').max = SPAN_D * DAY / SLIDE_MS;
+$('v3play').onclick = () => setPlaying(!V3.playing);
+$('v3slider').oninput = () => { range3(); V3.t = V3.t0 + +$('v3slider').value * SLIDE_MS; queue3D(); };
+$('v3back').onclick = () => { setT3(V3.t - DAY); queue3D(); };
+$('v3fwd').onclick = () => { setT3(V3.t + DAY); queue3D(); };
+$('v3use').onclick = () => { // make the rest of the page show the night the 3D clock is in
+  const t = V3.t, ds = nightOf(t); setPlaying(false);
+  S.date = ds; $('date').value = ds; dateLabel();
+  if (S.hor) refreshNight(); else refreshMoon();
+  S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round((t - S.track.t[0]) / (S.track.stepMin * 60000)))); renderTime();
+  $('moonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setT3(t); draw3D();
+};
+document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => { V3.view = b.dataset.v; V3.capKey = ''; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x === b)); legend3(); draw3D(); });
+$('v3reset').onclick = () => { // ease the camera back to its default angle and zoom
+  const v = V3.view, a0 = V3.ang[v].slice(), z0 = V3.zoom[v], a1 = V3D[v], t0 = performance.now();
+  let dy = a1[0] - a0[0]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest way round
+  const stepF = (now) => { const f = smooth(0, 1, (now - t0) / 450); V3.ang[v] = [a0[0] + dy * f, a0[1] + (a1[1] - a0[1]) * f]; V3.zoom[v] = z0 + (1 - z0) * f; draw3D(); if (f < 1) requestAnimationFrame(stepF); };
+  requestAnimationFrame(stepF);
+};
+(function () { // drag to rotate, pinch or scroll to zoom
+  const ptrs = new Map(); let pinch = 0, start = null;
+  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch' } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
+  cv3.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) {
+      if (!start) return; // a finger left over from a pinch
+      if (!start.on) { if (!sideways(start, e)) return; start.on = true; } // one finger turns the view only once it moves sideways
+      const a = V3.ang[V3.view]; a[0] -= (e.clientX - old[0]) * 0.009; a[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, a[1] + (e.clientY - old[1]) * 0.007));
+    } else if (ptrs.size === 2) { // pinch to zoom; both fingers up or down together to tilt (one-finger vertical swipes scroll the page on phones)
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * d / pinch)); pinch = d;
+      const an = V3.ang[V3.view]; an[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, an[1] + (e.clientY - old[1]) * 0.0035));
+    }
+    queue3D();
+  });
+  const end = (e) => { ptrs.delete(e.pointerId); pinch = 0; start = null; if (!ptrs.size) cv3.style.cursor = 'grab'; };
+  cv3.addEventListener('pointerup', end); cv3.addEventListener('pointercancel', end);
+  cv3.addEventListener('wheel', (e) => { e.preventDefault(); V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * Math.exp(-e.deltaY * 0.0015))); queue3D(); }, { passive: false });
+})();
+legend3();
+
+// ---------- init ----------
+window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
+S.date = tonightStr(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+// the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
+async function loadOverview() {
+  try {
+    const o = await fetchJSON('tiles/overview.json', { cache: 'force-cache' }, 30000); if (!o || o.format !== 'moonspots-overview/1') return;
+    const dec = (arr) => { const pts = new Float32Array(arr.length); let a = 0, b = 0, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+      for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return { pts, bb: [x0, y0, x1, y1] }; };
+    OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec) };
+    drawMap();
+  } catch (e) { /* the map still works without it */ }
+}
+(async function boot() {
+  const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
+  try { // built-in tiles next to this page?
+    const r = await race(fetch('tiles/index.json', { cache: 'no-store' }), 4000);
+    if (r && r.ok) {
+      const ix = await r.json();
+      if (ix && ix.format === 'moonspots-tiles/1') {
+        S.baked = ix;
+        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + ' · built in'; });
+        dataInfo(); drawMap();
+        loadOverview(); // light base map for picking a place
+      }
+    }
+  } catch (e) { /* none */ }
+  if (S.baked && !S.features) return;
+  try { // single data file shipped next to this page?
+    const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
+    if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || 'bundled OpenStreetMap data', false, d); centreOnData(); setStatus('Data ready. Tap “Find moon spots”.'); return; }
+  } catch (e) { /* none */ }
+  const saved = await race(idb('get', 'features'), 3000);
+  if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
+})();
+window.__S = S;
+})();
+</script>
+</body>
+</html>

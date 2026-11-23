@@ -1,0 +1,20 @@
+.DS_Store
+node_modules/
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties
+moonspots-release.properties
+
+# copied in by android-app/build.sh
+android-app/www/index.html
+
+# downloaded raw data and generated files
+tools/bake/raw/*.json
+tools/starcat.json
+venv/
+
+# test output
+tests/chrome-prof*/
+tests/*.png

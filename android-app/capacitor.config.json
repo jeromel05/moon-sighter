@@ -1,0 +1,16 @@
+{
+  "appId": "app.moonspots.berlin",
+  "appName": "Moon spots",
+  "webDir": "www",
+  "backgroundColor": "#0a0f1e",
+  "android": {
+    "backgroundColor": "#0a0f1e",
+    "webContentsDebuggingEnabled": false,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}
