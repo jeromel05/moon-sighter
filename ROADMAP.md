@@ -1,6 +1,6 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
@@ -19,9 +19,8 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 ### For people using the app
 - **Saved spots and reminders.** Star a spot; get a local notification for a good night there ("your spot sees the full moon tonight from 18:10, clear sky forecast"). Local notifications need no server. *M*
 - **Landmark alignments for photographers.** "Stand here at 17:42 to see the moon rise next to the TV tower." The ephemeris and skylines already do the hard part; needs a small list of landmarks with heights. *M*
-- **Sun along the street.** The days when the sun rises or sets exactly along a given street (a Berlin version of Manhattanhenge). *S–M*
 - **Live direction.** Use the phone's compass to show which way to face, or overlay the moon's or sun's path on the camera view. *M–L*
-- **Share a spot.** A link or a picture of the spot card with the time window, to send to a friend. *S*
+- **Share a spot as a picture** of its card, not just as text and a link. *S*
 - **Home-screen widget.** Tonight's moon, clouds and the best nearby spot at a glance. *M*
 - **Shade planner for summer.** In sun mode, the reverse question: where is it shady at 15:00 in July? *S*
 
@@ -30,13 +29,10 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 - **Occultations in detail.** The moon passing in front of the Pleiades, Regulus or a planet, with exact disappearance and reappearance times for Berlin. *M*
 - **Comets and novae** when one is bright enough, from a small list kept with the app data. *S per event*
 - **Aurora alerts** from the NOAA Kp forecast, which occasionally reach Berlin. *S–M*
-- **New moon nights** as "darkest nights of the month" for star-gazing and meteors. *S*
 - **Events per spot.** Check each event against the selected spot's skyline ("from Görlitzer Park the eclipse is visible until 06:05"). *M*
 
 ### Weather
-- **Separate thin high cloud from thick low cloud on the timeline** (two bands, or a hatch for high cloud). *S*
-- **Fog and haze.** Visibility forecasts matter for a low moon. *S*
-- **Hourly sunshine duration** in sun mode, next to cloud cover. *S*
+- **Rain and showers** for the coming hours, next to the clouds. *S*
 
 ## Better results
 
@@ -50,7 +46,7 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 ## Engineering
 
 - **Smaller tiles.** Delta-encode coordinates like the overview map; tiles and packs would shrink by about half on the phone. *M*
-- **"New map data available".** Offer to update downloaded districts when a newer build of the packs is published. *S*
+- **Check the data site for newer packs** without an app update (one small file with the pack list). The app already offers an update when a new app version brings newer data. *S*
 - **Low-memory phones.** Measure the largest search (1.5 km radius in a dense district) on an older phone and limit the radius if needed. *S*
 - **Storage that Android might clear.** Ask for persistent storage at the first download (already done) and handle a district that has disappeared by offering to download it again (already done); test both on a real phone. *S*
 - **The hosted claude.ai page** still has the old map format; republish it with the new tiles or retire it. *S*

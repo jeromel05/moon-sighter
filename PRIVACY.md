@@ -26,6 +26,8 @@ The app connects to three services. None of the requests contains your location,
 2. **Cloud forecast** (Open-Meteo, open-meteo.com). The app asks for the forecast at the same nine fixed points across Berlin on every phone, so the request says nothing about where you are. You can turn the forecast off under **Settings**; then no request is made. [Open-Meteo's terms and privacy policy](https://open-meteo.com/en/terms) apply.
 3. **Google Maps**, only if you tap **Open in Google Maps** on a spot. That opens Google Maps with the coordinates of the spot you chose. [Google's privacy policy](https://policies.google.com/privacy) applies.
 
+If you tap **Share** on a spot, its name, times and a map link go to the app you choose in Android's share menu, and nowhere else. In a web browser without a share menu, they are copied to the clipboard instead.
+
 ## Sharing and selling
 
 The developer receives no data from the app, so there is nothing to share or sell.

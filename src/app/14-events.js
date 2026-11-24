@@ -94,7 +94,11 @@ async function computeEvents() {
     list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
-  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) { const e = solarEclipse(t); if (e) list.push(e); }
+  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) {
+    const e = solarEclipse(t); if (e) list.push(e);
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number); // no moonlight for a few nights around new moon
+    list.push({ t: Core.berlinToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
+  }
   // solstices and equinoxes
   const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
   const SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX], [90, TX('Longest day', 'Längster Tag'), ''], [180, TX('Autumn equinox', 'Herbstanfang'), EQX], [270, TX('Shortest day', 'Kürzester Tag'), '']];

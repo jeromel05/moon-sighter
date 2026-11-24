@@ -25,6 +25,14 @@ module.exports = [
   L.pin(la, lo, true),
   { wait: "(__S.cand && __S.vis && !__S.busy && document.querySelector('#nights .it')) || " + asked, label: 'second search', ms: 120000 },
   { eval: asked, label: 'no second question', expect: (v) => v === false },
+  // pretend the app was updated with newer data for it: after a reload it offers the update, which replaces it
+  { eval: "await new Promise((r) => { const q = indexedDB.open('moonspots-packs'); q.onsuccess = () => { const st = q.result.transaction('packs', 'readwrite').objectStore('packs'); const g = st.get('test-north'); g.onsuccess = () => { g.result.file = 'packs/test-north-old.ndjson.gz'; st.put(g.result, 'test-north').onsuccess = () => r(1); }; }; })", label: 'make the stored district older' },
+  { cdp: 'Page.reload' }, { sleep: 500 }, ...L.ready,
+  { eval: "[!document.getElementById('updAsk').classList.contains('hide'), document.getElementById('updMsg').textContent]", label: 'update offered', expect: (v) => (v[0] && /^Newer map data is available for Test north \([\d.]+ MB\)\.$/.test(v[1])) || v },
+  { eval: "document.getElementById('updYes').click(); 1" },
+  { wait: "__S.packsHave.get('test-north').file === 'packs/test-north.ndjson.gz' && /updated/.test(document.getElementById('status').textContent)", label: 'updated', ms: 60000 },
+  { eval: "[document.getElementById('updAsk').classList.contains('hide'), document.getElementById('status').textContent]", label: 'offer gone', expect: (v) => (v[0] && v[1] === 'Map data updated.') || v },
+  { eval: tilesStored, label: 'still 10 tiles stored', expect: (v) => v === 10 || v + ' tiles' },
   // remove it in Settings: the stored tiles go too
   { eval: "document.getElementById('settings').open = true; document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
   { eval: tilesStored, label: 'nothing left stored', expect: (v) => v === 0 || v + ' tiles left' },

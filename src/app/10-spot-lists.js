@@ -14,8 +14,51 @@ function renderSpot() {
     ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + '</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
-    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a>';
+    (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
+    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a> ' +
+    '<button class="btnlink" id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button>';
+  $('shareSpot').onclick = shareSpot;
   renderSpotLine();
+}
+// sun mode: forecast minutes of real sunshine while the spot is in the sun
+function sunshineLine(i, w) {
+  if (!w.length) return ''; const tr = S.track, m = sunshine(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]);
+  return m == null ? '' : '<div class="muted" style="margin-top:2px">☀ ' + TX('Forecast: about ', 'Vorhersage: etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of real sunshine in those hours', ' echter Sonnenschein in diesen Stunden') + '</div>';
+}
+// sun mode: the days of the coming year when the sun rises or sets in line with the spot's street
+const ALIGN = { key: '', runs: null, street: null };
+function streetLine(i) {
+  const key = S.sceneVer + '|' + S.cand.x[i].toFixed(1) + ',' + S.cand.y[i].toFixed(1) + '|' + todayStr(); // a new search reuses indices
+  if (ALIGN.key !== key) {
+    ALIGN.key = key; ALIGN.street = Core.streetAt(S.scene, S.cand.x[i], S.cand.y[i]);
+    const [y, m, d] = todayStr().split('-').map(Number);
+    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(S.horBare, i * NB, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
+  }
+  if (!ALIGN.runs.length) return '';
+  const day0 = todayStr(), when = (r) => { const a = fmtDay(addDays(day0, r.first)), b = fmtDay(addDays(day0, r.last)), mid = fmtDay(addDays(day0, r.best.j));
+    return (r.last - r.first > 10 ? TX('from ', 'vom ') + a + TX(' to ', ' bis ') + b + TX(', best around ', ', am besten um den ') + mid : TX('around ', 'um den ') + mid) + ' (' + Core.fmtHM(r.best.t) + ')'; };
+  const part = (set) => { const rs = ALIGN.runs.filter((r) => r.set === set); return rs.length ? (set ? TX('sets', 'Untergang') : TX('rises', 'Aufgang')) + ' ' + rs.map(when).join(TX(' and ', ' und ')) : ''; };
+  const name = ALIGN.street.name ? ' (' + esc(ALIGN.street.name) + ')' : '';
+  return '<div class="muted" style="margin-top:2px">☀ ' + TX('Sun along the street', 'Sonne in Straßenachse') + name + ': ' + [part(false), part(true)].filter(Boolean).join('; ') + '</div>';
+}
+// share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
+async function shareSpot() {
+  const i = S.sel; if (i < 0) return;
+  const tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]), w = spotWindows(i);
+  const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
+  const when = w.map(([a, b]) => Core.fmtHM(tr.t[a]) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ');
+  const text = (isSun() ? TX('Sunny spot: ', 'Sonnenplatz: ') : TX('Moon spot: ', 'Mondplatz: ')) + name + (when ? ', ' + (isSun() ? TX('in the sun ', 'in der Sonne ') : TX('moon in view ', 'Mond sichtbar ')) + when + ' (' + fmtDate(S.date) + ')' : '');
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  try {
+    if (P) await P.share({ title: name, text, url, dialogTitle: TX('Share this spot', 'Platz teilen') });
+    else if (navigator.share) await navigator.share({ title: name, text, url });
+    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text + '\n' + url); setStatus(TX('Copied to the clipboard.', 'In die Zwischenablage kopiert.')); }
+    else setStatus(TX('Sharing is not available here. The map link: ', 'Teilen geht hier nicht. Der Kartenlink: ') + url);
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || /cancel/i.test(e.message || ''))) return; // the share sheet was closed
+    setStatus(TX('Could not share: ', 'Teilen ging nicht: ') + (e && e.message || e));
+  }
 }
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;

@@ -43,4 +43,4 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select }; // for the test scripts

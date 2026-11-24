@@ -74,3 +74,14 @@ test('the moon track samples the night every 5 minutes', () => {
   assert.ok(Math.max(...tr.alt) > 55, 'the full moon of 24 Nov 2026 stands high'); // it culminates near 63°
   assert.deepEqual([...sun.alt], [...sun.salt], 'in sun mode the track is the sun');
 });
+
+test('sun along a street: an east–west street lines up near the equinoxes, a north–south one never', () => {
+  const day0 = Core.berlinToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
+  const ew = Core.sunAlignments(Astro, 52.5, 13.4, 90, flat, day0, 365);
+  assert.deepEqual(ew.map((r) => (r.set ? 'set ' : 'rise ') + month(r.best.j)), ['rise 3', 'set 3', 'rise 9', 'set 9']);
+  for (const r of ew) assert.ok(r.best.alt > 1.8 && r.best.alt < 7.5, 'low over the skyline: ' + r.best.alt.toFixed(1) + '°');
+  assert.deepEqual(Core.sunAlignments(Astro, 52.5, 13.4, 0, flat, day0, 365), []);
+  // a street pointing 120° catches the summer sunsets (towards 300°) for weeks around the solstice
+  const se = Core.sunAlignments(Astro, 52.5, 13.4, 120, flat, day0, 365).filter((r) => r.set);
+  assert.ok(se.length === 1 && month(se[0].first) === 5 && month(se[0].last) === 7, JSON.stringify(se));
+});

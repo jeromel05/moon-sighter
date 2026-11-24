@@ -17,7 +17,7 @@ const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
-  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
   ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],

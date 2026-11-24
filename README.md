@@ -46,7 +46,7 @@ A spot is placed every 30 m along each street, path and park in the circle. For 
 The map zooms in and draws a line towards the moon. The spot card shows:
 - when the moon is in view there;
 - whether it is visible at the chosen time;
-- a link to open the spot in Google Maps.
+- a link to open the spot in Google Maps, and **Share** to send the spot and its times to someone.
 
 Below that is the skyline from that spot. The yellow line is the moon's path across the night, with its hours marked. Dark shapes are buildings, and the dashed green outline shows trees (dashed while they have no leaves).
 
@@ -108,7 +108,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
 
-Trees in leaf count as shade from late April to early November. Clouds are not included.
+Trees in leaf count as shade from late April to early November. With the forecast on, the summary and the spot card also give the hours of real sunshine expected. For a spot on a street, the card lists the days of the coming year when the sun rises or sets in line with it, low enough to shine down the street.
 
 <p align="center">
   <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: yellow spots in the sun, blue spots in shade">
@@ -119,7 +119,7 @@ Trees in leaf count as shade from late April to early November. Clouds are not i
 ### 8. Sky events and clouds
 
 **Coming up in the sky** lists the year ahead for Berlin. Tap an event to jump to that night and time.
-- full moons and supermoons;
+- full moons and supermoons, and the dark nights around each new moon;
 - lunar eclipses, and solar eclipses as seen from Berlin, with how much of the sun is covered;
 - the moon passing close to a planet or a bright star, and planets meeting each other;
 - oppositions of Mars, Jupiter and Saturn, and the best evenings or mornings for Mercury and Venus;
@@ -127,8 +127,8 @@ Trees in leaf count as shade from late April to early November. Clouds are not i
 - in sun mode: solstices, equinoxes and solar eclipses.
 
 The cloud forecast for the next 16 days appears in several places:
-- as a band along the top of the timeline;
-- as a one-line summary ("cloudy until 20:40, then partly cloudy");
+- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber;
+- as a one-line summary ("cloudy until 20:40, then partly cloudy"), which also warns of fog and haze;
 - next to each coming night;
 - on each spot card;
 - next to each event.
@@ -158,7 +158,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Trees** | Height and crown width of every street and park tree from Berlin's tree register. Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
 | **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
-| **Clouds** | Hourly total, low, mid and high cloud from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
+| **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 1,205 tiles of about 1 km covering Berlin, grouped into one pack per district (6 to 12 MB compressed, 109 MB for the whole city). Buildings just over the city boundary in Brandenburg are not included. |
 
 **Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes two kinds of request, and neither contains anything about you:

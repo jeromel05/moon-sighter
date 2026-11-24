@@ -510,6 +510,48 @@ const Core = (function () {
     return w;
   }
 
+  // ---------------- sun along a street ----------------
+  // Direction (deg from north, 0–180) of the road nearest to (x, y) within 25 m, and its name; null if none.
+  function streetAt(scene, x, y) {
+    let best = null, bd = 25 * 25;
+    for (const r of scene.roads) {
+      const p = r.pts;
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const ax = p[k], ay = p[k + 1], dx = p[k + 2] - ax, dy = p[k + 3] - ay, L2 = dx * dx + dy * dy; if (L2 < 25) continue;
+        const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), qx = ax + f * dx - x, qy = ay + f * dy - y, d = qx * qx + qy * qy;
+        if (d < bd) { bd = d; best = { bearing: (Math.atan2(dx, dy) * DEG + 360) % 180, name: r.name }; }
+      }
+    }
+    return best;
+  }
+  // The days, from day0 (ms, Berlin midnight) on, when the sun crosses the street's line low over the skyline, so it
+  // shines down the street: its altitude at that azimuth is 0.3–6° above horizonAt(az) (in degrees).
+  // -> [{ set: bool, first, last, best }] runs of days; best = { t, alt } on the middle day of the run.
+  function sunAlignments(Astro, lat, lon, bearing, horizonAt, day0, days) {
+    const hits = []; // { j, set, t, alt }
+    const w180 = (a) => ((a % 360) + 540) % 360 - 180;
+    for (let j = 0; j < days; j++) {
+      let prev = null;
+      for (let t = day0 + j * 86400000 + 3 * 3600000; t <= day0 + j * 86400000 + 23 * 3600000; t += 600000) {
+        const p = Astro.sunPos(t, lat, lon);
+        if (prev && Math.max(p.alt, prev.alt) > -1) for (const b of [bearing, bearing + 180]) {
+          const d0 = w180(prev.az - b), d1 = w180(p.az - b);
+          if (d0 <= 0 && d1 > 0 && d1 - d0 < 30) { // the sun's azimuth passes the street's direction b
+            const f = -d0 / (d1 - d0), alt = prev.alt + f * (p.alt - prev.alt), h = horizonAt(b % 360);
+            if (alt > h + 0.3 && alt < Math.max(h, 0) + 6) hits.push({ j, set: (b % 360) > 180, t: prev.t + f * (t - prev.t), alt });
+          }
+        }
+        prev = { t, az: p.az, alt: p.alt };
+      }
+    }
+    const runs = [];
+    for (const set of [false, true]) {
+      const hs = hits.filter((h) => h.set === set);
+      for (let k = 0; k < hs.length;) { let e = k; while (e + 1 < hs.length && hs[e + 1].j - hs[e].j <= 2) e++; runs.push({ set, first: hs[k].j, last: hs[e].j, best: hs[(k + e) >> 1] }); k = e + 1; }
+    }
+    return runs.sort((a, b) => a.first - b.first);
+  }
+
   // ---------------- demo scene (synthetic, NOT real Berlin) ----------------
   function demoFeatures(lat0, lon0) {
     const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
@@ -532,6 +574,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly };
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments };
 })();
 

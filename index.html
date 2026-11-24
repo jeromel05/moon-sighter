@@ -117,6 +117,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <button id="go" class="primary mapgo">Find moon spots here</button>
   </div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
+  <div class="ask hide" id="updAsk"><div id="updMsg"></div><div class="row" style="margin-top:8px"><button id="updYes" class="primary">Update</button><button id="updNo">Later</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
   <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button></div>
   <div class="legend hide" id="legend"></div>
@@ -909,6 +910,48 @@ const Core = (function () {
     return w;
   }
 
+  // ---------------- sun along a street ----------------
+  // Direction (deg from north, 0–180) of the road nearest to (x, y) within 25 m, and its name; null if none.
+  function streetAt(scene, x, y) {
+    let best = null, bd = 25 * 25;
+    for (const r of scene.roads) {
+      const p = r.pts;
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const ax = p[k], ay = p[k + 1], dx = p[k + 2] - ax, dy = p[k + 3] - ay, L2 = dx * dx + dy * dy; if (L2 < 25) continue;
+        const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), qx = ax + f * dx - x, qy = ay + f * dy - y, d = qx * qx + qy * qy;
+        if (d < bd) { bd = d; best = { bearing: (Math.atan2(dx, dy) * DEG + 360) % 180, name: r.name }; }
+      }
+    }
+    return best;
+  }
+  // The days, from day0 (ms, Berlin midnight) on, when the sun crosses the street's line low over the skyline, so it
+  // shines down the street: its altitude at that azimuth is 0.3–6° above horizonAt(az) (in degrees).
+  // -> [{ set: bool, first, last, best }] runs of days; best = { t, alt } on the middle day of the run.
+  function sunAlignments(Astro, lat, lon, bearing, horizonAt, day0, days) {
+    const hits = []; // { j, set, t, alt }
+    const w180 = (a) => ((a % 360) + 540) % 360 - 180;
+    for (let j = 0; j < days; j++) {
+      let prev = null;
+      for (let t = day0 + j * 86400000 + 3 * 3600000; t <= day0 + j * 86400000 + 23 * 3600000; t += 600000) {
+        const p = Astro.sunPos(t, lat, lon);
+        if (prev && Math.max(p.alt, prev.alt) > -1) for (const b of [bearing, bearing + 180]) {
+          const d0 = w180(prev.az - b), d1 = w180(p.az - b);
+          if (d0 <= 0 && d1 > 0 && d1 - d0 < 30) { // the sun's azimuth passes the street's direction b
+            const f = -d0 / (d1 - d0), alt = prev.alt + f * (p.alt - prev.alt), h = horizonAt(b % 360);
+            if (alt > h + 0.3 && alt < Math.max(h, 0) + 6) hits.push({ j, set: (b % 360) > 180, t: prev.t + f * (t - prev.t), alt });
+          }
+        }
+        prev = { t, az: p.az, alt: p.alt };
+      }
+    }
+    const runs = [];
+    for (const set of [false, true]) {
+      const hs = hits.filter((h) => h.set === set);
+      for (let k = 0; k < hs.length;) { let e = k; while (e + 1 < hs.length && hs[e + 1].j - hs[e].j <= 2) e++; runs.push({ set, first: hs[k].j, last: hs[e].j, best: hs[(k + e) >> 1] }); k = e + 1; }
+    }
+    return runs.sort((a, b) => a.first - b.first);
+  }
+
   // ---------------- demo scene (synthetic, NOT real Berlin) ----------------
   function demoFeatures(lat0, lon0) {
     const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
@@ -931,7 +974,7 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly };
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments };
 })();
 
 </script>
@@ -957,7 +1000,7 @@ const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
-  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
   ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
@@ -1198,8 +1241,22 @@ async function loadPackState() {
 }
 function packsChanged() {
   S.local = new Set(S.bundled); for (const r of S.packsHave.values()) for (const k of r.tiles) S.local.add(k);
-  S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap();
+  S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap(); offerUpdate();
 }
+// downloaded districts whose data is older than the data this version of the app knows about
+const outdated = () => (S.baked ? S.baked.packs.filter((p) => S.packsHave.has(p.id) && S.packsHave.get(p.id).file !== p.file) : []);
+function offerUpdate() {
+  const old = outdated(), el = $('updAsk'); if (!el) return;
+  if (!old.length || S.updLater || ASK.res || S.fetching) { el.classList.add('hide'); return; }
+  $('updMsg').innerHTML = TX('Newer map data is available for ', 'Neuere Kartendaten gibt es für ') + '<b>' + esc(old.map((p) => p.name).join(TX(' and ', ' und '))) + '</b> (' + mb(old.reduce((a, p) => a + p.bytes, 0)) + ').';
+  el.classList.remove('hide');
+}
+$('updYes').onclick = async () => {
+  $('updAsk').classList.add('hide'); if (S.fetching) return;
+  try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
+  catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
+};
+$('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
 function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
 async function downloadPack(p, onFrac) {
@@ -1232,6 +1289,7 @@ async function downloadPack(p, onFrac) {
     }
   } catch (e) { // do not leave half a district behind (unless this district was already complete from before)
     if (!S.packsHave.has(p.id)) { const keep = others(); await pdo('tiles', 'readwrite', (st) => { for (const k of wrote) if (!keep.has(k)) st.delete(k); }).catch(() => {}); }
+    else if (wrote.length) { S.packsHave.delete(p.id); await pdo('packs', 'readwrite', (st) => st.delete(p.id)).catch(() => {}); } // an update failed halfway: old and new tiles mixed
     throw e;
   }
   const old = S.packsHave.get(p.id), rec = { id: p.id, file: p.file, tiles: p.tiles, bytes: p.raw, at: Date.now() };
@@ -1261,18 +1319,19 @@ function askDownload(packs) { // resolves true (download) or false (not now, or 
   const total = packs.reduce((a, p) => a + p.bytes, 0), names = packs.map((p) => p.name);
   $('packMsg').innerHTML = GER ? 'Die Kartendaten für <b>' + esc(names.join(' und ')) + '</b> sind noch nicht auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + '. Einmal laden (' + mb(total) + '), danach geht es auch offline.'
     : 'Map data for <b>' + esc(names.join(' and ')) + '</b> isn’t on this ' + (NATIVE ? 'phone' : 'device') + ' yet. Download it once (' + mb(total) + ') and it works offline from then on.';
-  $('packAsk').classList.remove('hide'); $('go').classList.add('gone');
-  return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); res(v); }; });
+  $('packAsk').classList.remove('hide'); $('go').classList.add('gone'); $('updAsk').classList.add('hide');
+  return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); offerUpdate(); res(v); }; });
 }
 $('packYes').onclick = () => ASK.res && ASK.res(true);
 $('packNo').onclick = () => ASK.res && ASK.res(false);
 async function fetchPacks(packs, runId) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
-  for (const p of packs) {
+  S.fetching = true; $('updAsk').classList.add('hide');
+  try { for (const p of packs) {
     await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
-  }
+  } } finally { S.fetching = false; }
   packsChanged();
 }
 async function getTile(k) {
@@ -1460,7 +1519,11 @@ function drawTimeline() {
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
-  for (let k = 0; k < tr.n - 1; k++) { const cl = cloudAt(tr.t[k]); if (!cl) continue; c.fillStyle = 'rgba(214,220,240,' + (0.08 + 0.72 * cl.c / 100).toFixed(2) + ')'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, 7); } // cloud cover band
+  for (let k = 0; k < tr.n - 1; k++) { // cloud band: thin high cloud on top, thick low and mid cloud below, fog in amber
+    const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
+    c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
+    c.fillStyle = foggy(cl) ? 'rgba(226,182,112,.9)' : 'rgba(214,220,240,' + (0.08 + 0.82 * Math.max(cl.lo, cl.mi) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
+  }
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
@@ -1670,8 +1733,51 @@ function renderSpot() {
     ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + '</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
-    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a>';
+    (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
+    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a> ' +
+    '<button class="btnlink" id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button>';
+  $('shareSpot').onclick = shareSpot;
   renderSpotLine();
+}
+// sun mode: forecast minutes of real sunshine while the spot is in the sun
+function sunshineLine(i, w) {
+  if (!w.length) return ''; const tr = S.track, m = sunshine(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]);
+  return m == null ? '' : '<div class="muted" style="margin-top:2px">☀ ' + TX('Forecast: about ', 'Vorhersage: etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of real sunshine in those hours', ' echter Sonnenschein in diesen Stunden') + '</div>';
+}
+// sun mode: the days of the coming year when the sun rises or sets in line with the spot's street
+const ALIGN = { key: '', runs: null, street: null };
+function streetLine(i) {
+  const key = S.sceneVer + '|' + S.cand.x[i].toFixed(1) + ',' + S.cand.y[i].toFixed(1) + '|' + todayStr(); // a new search reuses indices
+  if (ALIGN.key !== key) {
+    ALIGN.key = key; ALIGN.street = Core.streetAt(S.scene, S.cand.x[i], S.cand.y[i]);
+    const [y, m, d] = todayStr().split('-').map(Number);
+    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(S.horBare, i * NB, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
+  }
+  if (!ALIGN.runs.length) return '';
+  const day0 = todayStr(), when = (r) => { const a = fmtDay(addDays(day0, r.first)), b = fmtDay(addDays(day0, r.last)), mid = fmtDay(addDays(day0, r.best.j));
+    return (r.last - r.first > 10 ? TX('from ', 'vom ') + a + TX(' to ', ' bis ') + b + TX(', best around ', ', am besten um den ') + mid : TX('around ', 'um den ') + mid) + ' (' + Core.fmtHM(r.best.t) + ')'; };
+  const part = (set) => { const rs = ALIGN.runs.filter((r) => r.set === set); return rs.length ? (set ? TX('sets', 'Untergang') : TX('rises', 'Aufgang')) + ' ' + rs.map(when).join(TX(' and ', ' und ')) : ''; };
+  const name = ALIGN.street.name ? ' (' + esc(ALIGN.street.name) + ')' : '';
+  return '<div class="muted" style="margin-top:2px">☀ ' + TX('Sun along the street', 'Sonne in Straßenachse') + name + ': ' + [part(false), part(true)].filter(Boolean).join('; ') + '</div>';
+}
+// share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
+async function shareSpot() {
+  const i = S.sel; if (i < 0) return;
+  const tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]), w = spotWindows(i);
+  const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
+  const when = w.map(([a, b]) => Core.fmtHM(tr.t[a]) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ');
+  const text = (isSun() ? TX('Sunny spot: ', 'Sonnenplatz: ') : TX('Moon spot: ', 'Mondplatz: ')) + name + (when ? ', ' + (isSun() ? TX('in the sun ', 'in der Sonne ') : TX('moon in view ', 'Mond sichtbar ')) + when + ' (' + fmtDate(S.date) + ')' : '');
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  try {
+    if (P) await P.share({ title: name, text, url, dialogTitle: TX('Share this spot', 'Platz teilen') });
+    else if (navigator.share) await navigator.share({ title: name, text, url });
+    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text + '\n' + url); setStatus(TX('Copied to the clipboard.', 'In die Zwischenablage kopiert.')); }
+    else setStatus(TX('Sharing is not available here. The map link: ', 'Teilen geht hier nicht. Der Kartenlink: ') + url);
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || /cancel/i.test(e.message || ''))) return; // the share sheet was closed
+    setStatus(TX('Could not share: ', 'Teilen ging nicht: ') + (e && e.message || e));
+  }
 }
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
@@ -2255,7 +2361,11 @@ async function computeEvents() {
     list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
-  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) { const e = solarEclipse(t); if (e) list.push(e); }
+  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) {
+    const e = solarEclipse(t); if (e) list.push(e);
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number); // no moonlight for a few nights around new moon
+    list.push({ t: Core.berlinToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
+  }
   // solstices and equinoxes
   const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
   const SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX], [90, TX('Longest day', 'Längster Tag'), ''], [180, TX('Autumn equinox', 'Herbstanfang'), EQX], [270, TX('Shortest day', 'Kürzester Tag'), '']];
@@ -2355,12 +2465,12 @@ for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) 
 async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
-  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR) { S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
-  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun) { /* a forecast cached by an older version lacks fog and sunshine */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
+  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration&forecast_days=16&timeformat=unixtime&timezone=GMT';
   try {
     const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
     if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
-    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high })) };
+    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null })) };
     try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
     S.cloudErr = '';
   } catch (e) { S.cloudErr = e.message; }
@@ -2371,11 +2481,15 @@ function cloudAt(t) {
   const C = S.cloudOn && S.clouds; if (!C) return null;
   let p = C.pts[0], bd = 1e9; for (const q of C.pts) { const d = (q.lat - S.lat) ** 2 + ((q.lon - S.lon) * 0.61) ** 2; if (d < bd) { bd = d; p = q; } }
   const x = (t - p.t0) / HR, i = Math.floor(x); if (i < 0 || i + 1 >= p.c.length || p.c[i] == null || p.c[i + 1] == null) return null;
-  const f = x - i, v = (a) => a[i] + (a[i + 1] - a[i]) * f;
-  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi) };
+  const f = x - i, v = (a) => (a && a[i] != null && a[i + 1] != null ? a[i] + (a[i + 1] - a[i]) * f : null);
+  // sunshine_duration at time stamp m is the seconds of sun in the hour before it, so a moment in (m-1, m] reads index m
+  const sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
+  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun };
 }
-const cloudCat = (c) => (c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy
-const cloudWord = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
+const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;
+const cloudCat = (c) => (foggy(c) ? 3 : c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy, fog
+const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(c) ? TX(', hazy', ', dunstig') : ''));
+const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
 // "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
 function cloudStory(tr, use) {
   let runs = [];
@@ -2388,19 +2502,22 @@ function cloudStory(tr, use) {
     runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
     runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
   }
-  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt'] : ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
+  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt', 'neblig'] : ['clear', 'partly cloudy', 'cloudy', 'foggy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
   if (runs.length === 1) return GER ? whole + ' ' + W[runs[0].cat] : W[runs[0].cat] + ' ' + whole;
   if (runs.length === 2) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + TX(', then ', ', danach ') + W[runs[1].cat];
   if (runs.length === 3) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + ', ' + W[runs[1].cat] + TX(' until ', ' bis ') + hm(runs[2].a) + TX(', then ', ', danach ') + W[runs[2].cat];
   const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
   return TX('changeable', 'wechselhaft') + (clear ? TX(', clearest ', ', am klarsten ') + hm(clear.a) + '–' + hm(clear.b) : '');
 }
+// forecast minutes of real sunshine over the steps that count
+function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function renderCloudSum() {
   const el = $('cloudSum'), tr = S.track; if (!el) return;
   const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
-  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
+  const sh = st && isSun() ? sunshine(tr, matters(tr)) : null;
+  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? (sh != null ? TX(', about ', ', etwa ') + fmtMin(Math.round(sh / 5) * 5) + TX(' of sunshine', ' Sonnenschein') : '') : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
   el.classList.toggle('hide', !st);
 }
 function cloudsChanged() {
@@ -2459,7 +2576,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select }; // for the test scripts
 })();
 </script>
 </body>

@@ -26,6 +26,8 @@ Die App verbindet sich mit drei Diensten. Keine der Anfragen enthält deinen Sta
 2. **Wolkenvorhersage** (Open-Meteo, open-meteo.com). Die App fragt auf jedem Handy die Vorhersage für dieselben neun festen Punkte in Berlin ab, daher verrät die Anfrage nichts darüber, wo du bist. Du kannst die Vorhersage unter **Einstellungen** ausschalten; dann wird nichts abgefragt. Es gelten die [Nutzungsbedingungen und die Datenschutzerklärung von Open-Meteo](https://open-meteo.com/en/terms).
 3. **Google Maps**, nur wenn du bei einem Platz auf **In Google Maps öffnen** tippst. Dann öffnet sich Google Maps mit den Koordinaten des gewählten Platzes. Es gilt die [Datenschutzerklärung von Google](https://policies.google.com/privacy?hl=de).
 
+Wenn du bei einem Platz auf **Teilen** tippst, gehen sein Name, die Zeiten und ein Kartenlink an die App, die du im Android-Teilen-Menü auswählst, und sonst nirgendwohin. In einem Webbrowser ohne Teilen-Menü werden sie stattdessen in die Zwischenablage kopiert.
+
 ## Weitergabe und Verkauf
 
 Der Entwickler erhält keine Daten von der App, daher gibt es nichts weiterzugeben oder zu verkaufen.

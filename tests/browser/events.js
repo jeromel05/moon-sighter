@@ -14,12 +14,16 @@ module.exports = [
   ecl('lunarEclipse', '2026-03-03T11:38:00Z', 'lunar eclipse not visible in Berlin', (v) => v === null || JSON.stringify(v)),
   ecl('solarEclipse', '2025-03-29T10:58:00Z', 'solar eclipse 2025', desc(/covers 1[4-6]% of the sun/)),
   ecl('solarEclipse', '2026-08-12T17:37:00Z', 'solar eclipse 2026', desc(/covers 8[3-6]% of the sun at 20:\d\d/)),
-  { eval: "const l = __ev.list(), k = (re) => l.filter((e) => re.test(e.title)).length; ({ all: l.length, full: k(/Full moon|Supermoon/), meteors: k(/meteor/), seasons: k(/equinox|Longest|Shortest/), pairs: k(/near|meets/), sorted: l.every((e, i) => !i || l[i - 1].t <= e.t) })", label: 'the coming year', expect: (v) => (v.all >= 25 && v.full >= 12 && v.meteors >= 3 && v.seasons === 4 && v.pairs >= 5 && v.sorted) || JSON.stringify(v) },
+  { eval: "const l = __ev.list(), k = (re) => l.filter((e) => re.test(e.title)).length; ({ all: l.length, full: k(/Full moon|Supermoon/), meteors: k(/meteor/), seasons: k(/equinox|Longest|Shortest/), pairs: k(/near|meets/), dark: k(/New moon: dark nights/), sorted: l.every((e, i) => !i || l[i - 1].t <= e.t) })", label: 'the coming year', expect: (v) => (v.all >= 25 && v.full >= 12 && v.meteors >= 3 && v.seasons === 4 && v.pairs >= 5 && v.dark >= 12 && v.sorted) || JSON.stringify(v) },
   { eval: "__ev.list().filter((e) => /Pleiades/.test(e.title)).length", label: 'the moon by the Pleiades', expect: (v) => v >= 1 || 'none' },
   { eval: "[...document.querySelectorAll('#events .it')].length + ' rows; ' + document.getElementById('evMore').textContent", label: 'events card', expect: (v) => /^5 rows; Show all \d+ in the next year$/.test(v) || v },
   { eval: "document.getElementById('evMore').click(); document.querySelectorAll('#events .it').length", label: 'show all', expect: (v) => v > 5 },
   // the forecast from the test site
   { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, sum: document.getElementById('cloudSum').textContent, now: document.getElementById('tNow').textContent })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /^☁ Forecast: /.test(v.sum) && /☁ \d+% /.test(v.now)) || JSON.stringify(v) },
+  { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },
+  // the test forecast has fog every morning from 04:00 to 07:00 UTC
+  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => / · ☁ \d+% fog$/.test(v) || v),
+  { eval: "document.getElementById('cloudSum').textContent", label: 'cloud story mentions the fog', expect: (v) => /foggy/.test(v) || v },
   { eval: "const e = document.querySelector('#events .it'); const b = e.querySelector('b').textContent; e.click(); await new Promise((r) => setTimeout(r, 900)); [b, document.getElementById('dateLabel').textContent]", label: 'jump to the first event', expect: (v) => v[0].replace(/^\w+ /, '') === v[1].replace(/^\w+ /, '') || v[1] === 'Tonight' || v },
   ...L.search,
   { eval: "[...document.querySelectorAll('#nights .it')].slice(0, 3).map((d) => d.innerText.replace(/\\n/g, ' '))", label: 'clouds in the coming nights', expect: (v) => v.every((r) => /☁ \d+%/.test(r)) || v },

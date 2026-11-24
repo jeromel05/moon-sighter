@@ -30,8 +30,22 @@ async function loadPackState() {
 }
 function packsChanged() {
   S.local = new Set(S.bundled); for (const r of S.packsHave.values()) for (const k of r.tiles) S.local.add(k);
-  S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap();
+  S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap(); offerUpdate();
 }
+// downloaded districts whose data is older than the data this version of the app knows about
+const outdated = () => (S.baked ? S.baked.packs.filter((p) => S.packsHave.has(p.id) && S.packsHave.get(p.id).file !== p.file) : []);
+function offerUpdate() {
+  const old = outdated(), el = $('updAsk'); if (!el) return;
+  if (!old.length || S.updLater || ASK.res || S.fetching) { el.classList.add('hide'); return; }
+  $('updMsg').innerHTML = TX('Newer map data is available for ', 'Neuere Kartendaten gibt es für ') + '<b>' + esc(old.map((p) => p.name).join(TX(' and ', ' und '))) + '</b> (' + mb(old.reduce((a, p) => a + p.bytes, 0)) + ').';
+  el.classList.remove('hide');
+}
+$('updYes').onclick = async () => {
+  $('updAsk').classList.add('hide'); if (S.fetching) return;
+  try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
+  catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
+};
+$('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
 function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
 async function downloadPack(p, onFrac) {
@@ -64,6 +78,7 @@ async function downloadPack(p, onFrac) {
     }
   } catch (e) { // do not leave half a district behind (unless this district was already complete from before)
     if (!S.packsHave.has(p.id)) { const keep = others(); await pdo('tiles', 'readwrite', (st) => { for (const k of wrote) if (!keep.has(k)) st.delete(k); }).catch(() => {}); }
+    else if (wrote.length) { S.packsHave.delete(p.id); await pdo('packs', 'readwrite', (st) => st.delete(p.id)).catch(() => {}); } // an update failed halfway: old and new tiles mixed
     throw e;
   }
   const old = S.packsHave.get(p.id), rec = { id: p.id, file: p.file, tiles: p.tiles, bytes: p.raw, at: Date.now() };
@@ -93,18 +108,19 @@ function askDownload(packs) { // resolves true (download) or false (not now, or 
   const total = packs.reduce((a, p) => a + p.bytes, 0), names = packs.map((p) => p.name);
   $('packMsg').innerHTML = GER ? 'Die Kartendaten für <b>' + esc(names.join(' und ')) + '</b> sind noch nicht auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + '. Einmal laden (' + mb(total) + '), danach geht es auch offline.'
     : 'Map data for <b>' + esc(names.join(' and ')) + '</b> isn’t on this ' + (NATIVE ? 'phone' : 'device') + ' yet. Download it once (' + mb(total) + ') and it works offline from then on.';
-  $('packAsk').classList.remove('hide'); $('go').classList.add('gone');
-  return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); res(v); }; });
+  $('packAsk').classList.remove('hide'); $('go').classList.add('gone'); $('updAsk').classList.add('hide');
+  return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); offerUpdate(); res(v); }; });
 }
 $('packYes').onclick = () => ASK.res && ASK.res(true);
 $('packNo').onclick = () => ASK.res && ASK.res(false);
 async function fetchPacks(packs, runId) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
-  for (const p of packs) {
+  S.fetching = true; $('updAsk').classList.add('hide');
+  try { for (const p of packs) {
     await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
-  }
+  } } finally { S.fetching = false; }
   packsChanged();
 }
 async function getTile(k) {

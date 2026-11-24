@@ -6,12 +6,12 @@ for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) 
 async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
-  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR) { S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
-  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun) { /* a forecast cached by an older version lacks fog and sunshine */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
+  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration&forecast_days=16&timeformat=unixtime&timezone=GMT';
   try {
     const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
     if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
-    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high })) };
+    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null })) };
     try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
     S.cloudErr = '';
   } catch (e) { S.cloudErr = e.message; }
@@ -22,11 +22,15 @@ function cloudAt(t) {
   const C = S.cloudOn && S.clouds; if (!C) return null;
   let p = C.pts[0], bd = 1e9; for (const q of C.pts) { const d = (q.lat - S.lat) ** 2 + ((q.lon - S.lon) * 0.61) ** 2; if (d < bd) { bd = d; p = q; } }
   const x = (t - p.t0) / HR, i = Math.floor(x); if (i < 0 || i + 1 >= p.c.length || p.c[i] == null || p.c[i + 1] == null) return null;
-  const f = x - i, v = (a) => a[i] + (a[i + 1] - a[i]) * f;
-  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi) };
+  const f = x - i, v = (a) => (a && a[i] != null && a[i + 1] != null ? a[i] + (a[i + 1] - a[i]) * f : null);
+  // sunshine_duration at time stamp m is the seconds of sun in the hour before it, so a moment in (m-1, m] reads index m
+  const sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
+  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun };
 }
-const cloudCat = (c) => (c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy
-const cloudWord = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
+const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;
+const cloudCat = (c) => (foggy(c) ? 3 : c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy, fog
+const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(c) ? TX(', hazy', ', dunstig') : ''));
+const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
 // "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
 function cloudStory(tr, use) {
   let runs = [];
@@ -39,19 +43,22 @@ function cloudStory(tr, use) {
     runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
     runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
   }
-  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt'] : ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
+  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt', 'neblig'] : ['clear', 'partly cloudy', 'cloudy', 'foggy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
   if (runs.length === 1) return GER ? whole + ' ' + W[runs[0].cat] : W[runs[0].cat] + ' ' + whole;
   if (runs.length === 2) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + TX(', then ', ', danach ') + W[runs[1].cat];
   if (runs.length === 3) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + ', ' + W[runs[1].cat] + TX(' until ', ' bis ') + hm(runs[2].a) + TX(', then ', ', danach ') + W[runs[2].cat];
   const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
   return TX('changeable', 'wechselhaft') + (clear ? TX(', clearest ', ', am klarsten ') + hm(clear.a) + '–' + hm(clear.b) : '');
 }
+// forecast minutes of real sunshine over the steps that count
+function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function renderCloudSum() {
   const el = $('cloudSum'), tr = S.track; if (!el) return;
   const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
-  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
+  const sh = st && isSun() ? sunshine(tr, matters(tr)) : null;
+  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? (sh != null ? TX(', about ', ', etwa ') + fmtMin(Math.round(sh / 5) * 5) + TX(' of sunshine', ' Sonnenschein') : '') : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
   el.classList.toggle('hide', !st);
 }
 function cloudsChanged() {
