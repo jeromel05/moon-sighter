@@ -5,12 +5,12 @@
 <h1 align="center">Moon spots Berlin</h1>
 
 <p align="center">
-  <b>Where in the city can you actually see the moon tonight?</b><br>
-  For thousands of spots on the streets and in the parks of Kreuzberg, north Neukölln and Friedrichshain, the app works out whether buildings and trees hide the moon, minute by minute.
+  <b>Where in the city can you actually see the moon tonight? And where is it sunny right now?</b><br>
+  For every street, path and park across Berlin, the app works out whether buildings and trees hide the moon or the sun, minute by minute.
 </p>
 
 <p align="center">
-  Runs on your phone, works offline · one HTML file · Android app included
+  Runs on your phone, works offline · all of Berlin, one district at a time · one HTML file · Android app included
 </p>
 
 ---
@@ -21,8 +21,12 @@
 
 Tap the map to drop the pin, or use the location button. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
+Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see all twelve districts: the first time you search in another one, the app offers to download that district's map data (6 to 12 MB). After that it works offline there too. Districts that are not on the phone yet are shaded darker.
+
 <p align="center">
-  <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Kreuzberg with a pin, the search circle and the Find moon spots here button">
+  <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Berlin with the twelve districts named, the pin in Kreuzberg and the Find moon spots here button">
+  &nbsp;
+  <img src="docs/screenshots/1-download.png" width="300" alt="Map of Steglitz with the question: download the map data for Steglitz-Zehlendorf (11 MB)?">
 </p>
 
 ### 2. See where the moon is visible
@@ -96,6 +100,45 @@ The three spots with the longest view of the moon tonight, and the best spot for
   <img src="docs/screenshots/7-orbit.png" width="300" alt="3D view of Earth with the moon's tilted orbit and the direction of sunlight">
 </p>
 
+### 7. Or find the sun
+
+Switch the top bar from **Moon** to **Sun** and the same skylines answer a daytime question: which benches, terraces and corners of a park get direct sun, and when. Everything above works the same way, for the day instead of the night:
+- the map shows spots in the sun and in shade;
+- **Whole day** colours each spot by its hours of sun;
+- the spot card lists when the sun reaches it;
+- the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
+
+Trees in leaf count as shade from late April to early November. Clouds are not included.
+
+<p align="center">
+  <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: yellow spots in the sun, blue spots in shade">
+  &nbsp;
+  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Urbanstraße in sun mode: in the sun 05:35 to 20:45, with the sun's arc over the skyline">
+</p>
+
+### 8. Sky events and clouds
+
+**Coming up in the sky** lists the year ahead for Berlin. Tap an event to jump to that night and time.
+- full moons and supermoons;
+- lunar eclipses, and solar eclipses as seen from Berlin, with how much of the sun is covered;
+- the moon passing close to a planet or a bright star, and planets meeting each other;
+- oppositions of Mars, Jupiter and Saturn, and the best evenings or mornings for Mercury and Venus;
+- meteor showers, with an honest estimate of how many you might catch from a city park, given the moon;
+- in sun mode: solstices, equinoxes and solar eclipses.
+
+The cloud forecast for the next 16 days appears in several places:
+- as a band along the top of the timeline;
+- as a one-line summary ("cloudy until 20:40, then partly cloudy");
+- next to each coming night;
+- on each spot card;
+- next to each event.
+
+<p align="center">
+  <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band and the forecast line: cloudy until 20:40, partly cloudy until 22:55">
+  &nbsp;
+  <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky: full moon, the moon near Jupiter, the Geminids, a supermoon">
+</p>
+
 ---
 
 ## What's under the hood
@@ -105,11 +148,16 @@ The three spots with the longest view of the moon tonight, and the best spot for
 | **Moon and sun** | Positions from Meeus's lunar theory (*Astronomical Algorithms*), corrected for parallax and refraction. Matches PyEphem to within 0.01°. |
 | **Planets** | Mercury to Saturn from JPL's Keplerian elements, with brightness after Meeus. Checked against PyEphem to within 0.07°. |
 | **Stars** | 79 bright stars and 20 well-known figures, positions from PyEphem for this epoch. |
-| **Buildings** | Shapes from OpenStreetMap. Heights from Berlin's ALKIS building register (number of floors × 3.2 m plus the roof), which covers about 97 % of buildings. |
+| **Buildings** | Shapes from OpenStreetMap (Geofabrik's Berlin extract). Heights from Berlin's ALKIS building register (number of floors × 3.2 m plus the roof), which covers about 97 % of buildings. |
 | **Trees** | Height and crown width of every street and park tree from Berlin's tree register. Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
-| **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline. |
+| **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
+| **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
+| **Clouds** | Hourly total, low, mid and high cloud from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
+| **Map data** | 1,205 tiles of about 1 km covering Berlin, grouped into one pack per district (6 to 12 MB compressed, 109 MB for the whole city). Buildings just over the city boundary in Brandenburg are not included. |
 
-**Privacy.** Everything is calculated on your device. Inside the built-in districts the app makes no network requests at all. If you search somewhere else in Berlin, it downloads map data for that area. The area is rounded to a coarse grid, so the request never reveals your exact position. Your location is never sent or stored.
+**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The app makes two kinds of request, and neither contains anything about you:
+- **District packs:** a fixed file per district on a static site. The request names the district and nothing else.
+- **Cloud forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
 
 ---
 
@@ -130,12 +178,29 @@ python3 -m http.server 8767   # then open http://localhost:8767/
 | `index.html` | The whole app: ephemeris, horizon engine and interface, with no dependencies |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
-| `tools/bake/dl.sh` | Downloads raw chunks from Overpass (OpenStreetMap) and Geoportal Berlin into `tools/bake/raw/` |
-| `tools/bake.js <outDir>` | Builds `tiles/` from those chunks using the app's own engine |
-| `tools/overview.js <tilesDir>` | Bakes `overview.json` |
+| `tools/bake/` | The data pipeline's inputs: `grid.json` (the tile grid and the built-in area), `osm_split.py`, `urls.js`, `dl.sh` |
+| `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the district packs |
+| `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tests/` | Headless-Chrome test scripts |
+
+### Rebuilding the map data
+
+```sh
+cd tools/bake
+curl -LO https://download.geofabrik.de/europe/germany/berlin-latest.osm.pbf     # OpenStreetMap, about 100 MB
+python osm_split.py berlin-latest.osm.pbf grid.json raw   # pip install osmium; 4 × 4 km blocks + district outlines
+node urls.js && ./dl.sh                                   # building and tree registers for each block (about 1 GB)
+cd .. && OUT=/tmp/moonspots
+node bake.js $OUT && node overview.js $OUT && node packs.js $OUT
+cp $OUT/app/tiles/* ../android-app/www/tiles/            # built-in tiles, index and base map
+tools/publish-data.sh $OUT                                # district packs to the data site
+```
+
+### The data site
+
+The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet.
 
 ### Building the Android app
 
@@ -143,7 +208,7 @@ You need JDK 21 and the Android SDK; their paths are set in `build.sh`. Release 
 
 ### Tests
 
-`tests/cdp.js` drives headless Chrome over the DevTools protocol. It needs Node 22+ and Chrome installed, and emulates a Samsung Galaxy S25 with touch:
+`tests/cdp.js` drives headless Chrome over the DevTools protocol. It needs Node 22+ and Chrome installed, and emulates a Samsung Galaxy S25 with touch. `stepsPacks.js` covers district downloads (serve the packs locally and point `host` in `tiles/index.json` at them), `stepsSun.js` covers sun mode, and `stepsEvents.js` covers events (including past eclipses checked against published times) and clouds:
 
 ```sh
 W=360 H=780 DPR=3 node tests/cdp.js "http://localhost:8767/?v=1" /tmp/shot stepsUI.js
@@ -152,5 +217,7 @@ W=360 H=780 DPR=3 node tests/cdp.js "http://localhost:8767/?v=1" /tmp/shot steps
 ## Data and credits
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
-- Building heights and trees: Geoportal Berlin, ALKIS and Baumbestand, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0).
+- Building heights and trees: Geoportal Berlin, ALKIS and Baumbestand, [Datenlizenz Deutschland – Zero – 2.0](https://www.govdata.de/dl-de/zero-2-0).
+- Weather data by [Open-Meteo.com](https://open-meteo.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The district packs are a derived database of OpenStreetMap and are available under the ODbL at the data site above.
 - Astronomy: Jean Meeus, *Astronomical Algorithms*; JPL *Approximate Positions of the Planets*; star positions from [PyEphem](https://rhodesmill.org/pyephem/).

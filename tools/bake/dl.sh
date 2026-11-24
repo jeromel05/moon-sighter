@@ -1,14 +1,12 @@
 #!/bin/bash
-# downloads every chunk: Overpass (with backoff) and three Berlin WFS layers
-cd "$(dirname "$0")/raw"
-for k in $(cat ../chunks.txt); do
-  i=0; for u in $(cat u_$k.txt); do i=$((i+1)); n=(x alkis street park); f=${n[$i]}_$k.json
-    [ -s $f ] || curl -s -m 300 -A "moon-spots-app/0.1" "$u" -o $f -w "$f %{http_code} %{size_download}\n"; done
-  f=osm_$k.json; w=10
-  for t in 1 2 3 4 5 6 7 8; do
-    if [ -s $f ] && head -c 20 $f | grep -q '{'; then break; fi
-    c=$(curl -s -m 300 -A "moon-spots-app/0.1" --data-urlencode "data@q_$k.txt" https://overpass-api.de/api/interpreter -o $f -w "%{http_code}")
-    echo "$f try $t -> $c $(wc -c < $f)"; [ "$c" = 200 ] && break; rm -f $f; sleep $w; w=$((w*2)); done
-  sleep 5
+# Downloads Berlin's building register (ALKIS floor counts) and tree register for every block listed in blocks.txt.
+# Run after osm_split.py and urls.js. Skips files that are already there, so it can be re-run after a failure.
+cd "$(dirname "$0")/raw" && rm -f ../failed.txt
+ok() { [ -s $1 ] && head -c 40 $1 | grep -q FeatureCollection; }
+get() { local f=$1 u=$2; ok $f && return; for t in 1 2 3 4; do
+  curl -s -m 600 -A "moon-spots-bake/1.0" "$u" -o $f -w "$f %{http_code} %{size_download}\n"; ok $f && return; sleep $((t * 5)); done; echo "FAILED $f"; echo $f >> ../failed.txt; }
+for k in $(cat ../blocks.txt); do
+  i=0; for u in $(cat u_$k.txt); do i=$((i+1)); n=(x alkis street park); get ${n[$i]}_$k.json "$u" & done; wait
 done
+[ -s ../failed.txt ] && { echo "$(wc -l < ../failed.txt) downloads failed (listed in tools/bake/failed.txt): run dl.sh again"; exit 1; }
 echo ALL DONE

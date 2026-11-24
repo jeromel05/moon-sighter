@@ -1,0 +1,17 @@
+#!/bin/bash
+# Publishes the district packs as a static site on GitHub Pages:  tools/publish-data.sh <outDir>   (after packs.js)
+# The site is a public repo (REPO, default jeromel05/moon-spots-data) with one commit, force-pushed each time, so it never
+# grows with old data. Packs from the previous build stay online for copies of the app that have not been updated yet.
+set -e
+OUT=$1; REPO=${REPO:-jeromel05/moon-spots-data}; W=$(mktemp -d)
+[ -f "$OUT/host/packs.json" ] || { echo "no $OUT/host/packs.json: run packs.js first"; exit 1; }
+gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Map data packs for the Moon spots Berlin app (OSM ODbL, Geoportal Berlin dl-de/zero-2-0)"
+git clone -q --depth 1 "https://github.com/$REPO.git" "$W" 2>/dev/null || true
+mkdir -p "$W/packs"
+NEW=$(ls "$OUT/host/packs" | sed -E 's/.*-([0-9]{8})\.ndjson\.gz/\1/' | sort -u | tail -1)
+PREV=$(ls "$W/packs" 2>/dev/null | sed -E 's/.*-([0-9]{8})\.ndjson\.gz/\1/' | grep -v "$NEW" | sort -u | tail -1 || true)
+for f in "$W"/packs/*.ndjson.gz; do [ -e "$f" ] || continue; case "$f" in *"-$NEW.ndjson.gz"|*"-$PREV.ndjson.gz") ;; *) rm "$f";; esac; done
+cp "$OUT"/host/packs/*.ndjson.gz "$W/packs/"; cp "$OUT/host/README.md" "$OUT/host/packs.json" "$W/"
+cd "$W" && rm -rf .git && git init -q -b main && git add -A && git commit -q -m "District packs $NEW" && git remote add origin "https://github.com/$REPO.git" && git push -q -f origin main
+gh api "repos/$REPO/pages" >/dev/null 2>&1 || gh api -X POST "repos/$REPO/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null
+echo "Published $NEW (kept ${PREV:-nothing older}) to https://${REPO%%/*}.github.io/${REPO#*/}/"

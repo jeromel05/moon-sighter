@@ -11,10 +11,12 @@ moonspots-release.properties
 android-app/www/index.html
 
 # downloaded raw data and generated files
-tools/bake/raw/*.json
+tools/bake/raw/
+tools/bake/*.osm.pbf
 tools/starcat.json
 venv/
 
 # test output
 tests/chrome-prof*/
 tests/*.png
+tools/bake/failed.txt

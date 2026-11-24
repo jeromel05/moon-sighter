@@ -45,7 +45,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:#f5d36b;margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,#f5d36b 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -80,17 +80,25 @@ label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
 a.btnlink{display:inline-block;margin-top:10px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none}
+body.sun{--moon:#ffb547}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
+.seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
+.seg button.on{background:var(--moon);color:#1a1630;font-weight:650}
+.ask{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0e1427;font-size:14px}
+.list .it.ev{justify-content:flex-start;align-items:flex-start}.evi{flex:0 0 22px;text-align:center}.evt{flex:1;min-width:0}.evt .muted{margin-top:2px}
+#cloudSum{font-size:13px;color:var(--mu);margin:-4px 0 8px}
+.list .it .sz{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}.list .it button{min-height:34px;padding:4px 12px;font-size:13px}
 input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:transparent;accent-color:var(--moon);margin:6px 0 0}
 </style>
 </head>
 <body>
 <main>
 <header id="topbar">
-  <div class="brand">🌙 Moon spots</div>
+  <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on">🌙 Moon</button><button data-b="sun">☀ Sun</button></div>
   <div class="datebar">
-    <button id="prev" class="ic" aria-label="Previous night">‹</button>
-    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a night"></div>
-    <button id="next" class="ic" aria-label="Next night">›</button>
+    <button id="prev" class="ic" aria-label="Previous day">‹</button>
+    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a date"></div>
+    <button id="next" class="ic" aria-label="Next day">›</button>
   </div>
 </header>
 
@@ -102,16 +110,18 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <button id="go" class="primary mapgo">Find moon spots here</button>
   </div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total">Whole night</button></div>
+  <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button></div>
   <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
 </section>
 
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
+  <div id="cloudSum" class="hide"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
   <div id="tNow" class="tnow"></div>
-  <h2 style="margin:14px 0 2px">Planets and stars to spot</h2>
+  <h2 style="margin:14px 0 2px" id="starsH">Planets and stars to spot</h2>
   <div id="stars" class="list"></div>
 </section>
 
@@ -121,18 +131,24 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 </section>
 
 <section class="card hide reveal" id="topCard">
-  <h2>Best spots</h2>
+  <h2 id="topH">Best spots</h2>
   <div id="top" class="list"></div>
 </section>
 
 <section class="card hide reveal" id="nightsCard">
-  <h2>Coming nights · best spot</h2>
+  <h2 id="nightsH">Coming nights · best spot</h2>
   <div id="nights" class="list"></div>
 </section>
 
+<section class="card" id="eventsCard">
+  <h2>Coming up in the sky</h2>
+  <div id="events" class="list"></div>
+  <button id="evMore" class="hide" style="margin-top:8px;width:100%">Show all</button>
+</section>
+
 <section class="card" id="card3d">
-  <h2>The moon’s path in 3D</h2>
-  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit">Earth and orbit</button></div>
+  <h2 id="v3H">The moon’s path in 3D</h2>
+  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth and orbit</button></div>
   <canvas id="v3" style="touch-action:pan-y;cursor:grab"></canvas>
   <div class="legend" id="v3leg"></div>
   <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
@@ -149,23 +165,20 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
     <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
     <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
-    <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Only count after dusk</label></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
     <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
     <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
   </div>
   <h2 style="margin-top:16px">Map data</h2>
   <div id="dataInfo" class="muted">No data loaded yet.</div>
+  <div id="packList" class="list" style="margin-top:6px"></div>
   <div class="row" style="margin-top:8px">
-    <button id="btnDl">Download this area</button>
     <button id="btnFile">Load file…</button>
     <button id="btnDemo">Demo city</button>
     <button id="btnSave" class="hide">Save data file</button>
     <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
-  </div>
-  <div id="dlHelp" class="hide" style="margin-top:8px">
-    <div class="warn" id="dlMsg"></div>
-    <div class="muted" style="margin-top:6px">Or open <a id="ovLink" target="_blank" rel="noopener">this OpenStreetMap query</a> in a browser, save the result, and tap <b>Load file…</b>.</div>
   </div>
 </details>
 
@@ -173,10 +186,13 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
   <summary>About</summary>
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
+    <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
     <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
-    <li>Privacy: everything is calculated on your device, and your location is never sent or stored. Inside the built-in districts nothing goes online. Elsewhere, map data for a box around the pin (rounded to 500 m) is downloaded from OpenStreetMap (overpass-api.de, or the volunteer mirrors overpass.private.coffee and overpass.kumi.systems) and from gdi.berlin.de.</li>
-    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0).</li>
+    <li>Privacy: everything is calculated on your device, and your location is never sent or stored. Kreuzberg, north Neukölln and Friedrichshain are built in. For other districts the app downloads that district’s map data once, from <span id="hostName">the app’s data site</span>; the request names only the district, never a position.</li>
+    <li>Clouds: the hourly forecast for the next 16 days comes from Open-Meteo, asked for the same nine fixed points across Berlin on every phone, so the request says nothing about where you are. Turn it off under Settings.</li>
+    <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
+    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
 </details>
 <div id="err"></div>
@@ -303,7 +319,7 @@ const Astro = (function () {
     const g = sunGeo(ms);
     const h = horizontal(g.ra, g.dec, g.gast, lat, lon);
     const a = h.alt * DEG;
-    return { alt: a + refraction(a), az: h.az };
+    return { alt: a + refraction(a), az: h.az, altTrue: a, R: g.R };
   }
 
   // illuminated fraction (0..1), waxing flag, moon age fraction of the cycle (0..1)
@@ -363,7 +379,7 @@ const Astro = (function () {
         const sB = Math.abs(Math.sin(ri) * Math.cos(bet) * Math.sin(lam - rO) - Math.cos(ri) * Math.sin(bet));
         m = -8.88 + l5 - 2.60 * sB + 1.25 * sB * sB;
       }
-      out.push({ n: p[0], ra, dec, m });
+      out.push({ n: p[0], ra, dec, m, lam: ((lam * DEG) % 360 + 360) % 360, D });
     }
     return out;
   }
@@ -841,20 +857,22 @@ const Core = (function () {
   }
 
   // ---------------- track ----------------
-  function makeTrack(Astro, startMs, endMs, stepMin, lat, lon) {
+  // body: 'moon' (default) or 'sun'; salt is always the sun's altitude
+  function makeTrack(Astro, startMs, endMs, stepMin, lat, lon, body) {
     const n = Math.floor((endMs - startMs) / (stepMin * 60000)) + 1;
     const t = new Float64Array(n), alt = new Float32Array(n), az = new Float32Array(n), salt = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const ms = startMs + i * stepMin * 60000; t[i] = ms;
-      const m = Astro.moonPos(ms, lat, lon); alt[i] = m.alt; az[i] = m.az;
-      salt[i] = Astro.sunPos(ms, lat, lon).alt;
+      const sp = Astro.sunPos(ms, lat, lon), m = body === 'sun' ? sp : Astro.moonPos(ms, lat, lon); alt[i] = m.alt; az[i] = m.az;
+      salt[i] = sp.alt;
     }
     return { n, t, alt, az, salt, stepMin };
   }
 
   // visibility of each candidate over the track.
-  // clr[i*S+k] = (moon alt - 0.27) - horizon  (> 0 means the whole disc is clear)
-  function visibility(track, cand, hor, darkOnly) {
+  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does)
+  function visibility(track, cand, hor, darkOnly, disc) {
+    if (disc == null) disc = 0.27;
     const S = track.n, N = cand.n;
     const clr = new Float32Array(N * S);
     const mins = new Float32Array(N), longest = new Float32Array(N), first = new Int32Array(N).fill(-1), last = new Int32Array(N).fill(-1);
@@ -864,7 +882,7 @@ const Core = (function () {
       let run = 0, best = 0, tot = 0;
       for (let k = 0; k < S; k++) {
         const h = maxHorizon(hor, i * NB, track.az[k]);
-        const cl = (track.alt[k] - 0.27) - h; clr[i * S + k] = cl;
+        const cl = (track.alt[k] - disc) - h; clr[i * S + k] = cl;
         if (cl > 0 && active[k]) { tot++; run++; if (run > best) best = run; if (first[i] < 0) first[i] = k; last[i] = k; } else run = 0;
       }
       mins[i] = tot * track.stepMin; longest[i] = best * track.stepMin;
@@ -924,7 +942,7 @@ const PRESETS = [
 ];
 const S = {
   features: null, alkis: null, trees: null, horBare: null, horLeaf: null, leafMode: 'auto', scene: null, sceneH: 0, source: '', lat: 52.4990, lon: 13.4177, radius: 1000, spacing: 30, defH: 18, eye: 1.6,
-  dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
+  body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
   view: { cx: 0, cy: 0, scale: 0 }, pending: true, runId: 0, nights: null, busy: false
 };
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
@@ -937,33 +955,72 @@ const compass = (az) => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
 function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
 function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+// what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
+const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27 }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0 } };
+const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
+function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function curDay() { return isSun() ? todayStr() : tonightStr(); }
+// daytime: from an hour before sunrise to an hour after sunset, on whole hours
+function dayWindow(str) {
+  const [y, m, d] = str.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
+  for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
+  if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
+  return [t0 + Math.floor((a - t0) / H - 1) * H, t0 + Math.ceil((b - t0) / H + 1) * H];
+}
+const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
+function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
+function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320; cv.width = Math.round(w * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + 'px'; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
 // messages go under the map; progress shows on the search button and the bar
 function setStatus(msg, pct) {
   const w = $('barWrap');
   if (pct == null) { $('status').textContent = msg || ''; w.classList.add('hide'); return; }
-  $('status').textContent = ''; w.classList.remove('hide'); $('bar').style.width = Math.round(pct * 100) + '%';
+  $('status').textContent = msg || ''; w.classList.remove('hide'); $('bar').style.width = Math.round(pct * 100) + '%';
   $('go').textContent = 'Searching … ' + Math.round(pct * 100) + '%';
 }
 // the floating search button shows while the pin has no results yet
 function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending));
-  if (!S.busy) { b.disabled = false; b.textContent = 'Find moon spots here'; } else b.disabled = true;
+  if (!S.busy) { b.disabled = false; b.textContent = isSun() ? 'Find sunny spots here' : 'Find moon spots here'; } else b.disabled = true;
 }
 function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }
 const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
-function dateLabel() { const t = tonightStr(); $('dateLabel').textContent = S.date === t ? 'Tonight' : S.date === addDays(t, 1) ? 'Tomorrow' : fmtDate(S.date); }
+function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? 'Today' : 'Tonight') : S.date === addDays(t, 1) ? 'Tomorrow' : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // ---------- controls ----------
+function bodyTexts() {
+  const sun = isSun();
+  document.body.classList.toggle('sun', sun);
+  document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
+  $('chipTotal').textContent = sun ? 'Whole day' : 'Whole night';
+  $('topH').textContent = sun ? 'Sunniest spots' : 'Best spots';
+  $('nightsH').textContent = sun ? 'Coming days · sunniest spot' : 'Coming nights · best spot';
+  $('v3H').textContent = sun ? 'The sun’s path in 3D' : 'The moon’s path in 3D';
+  $('v3use').textContent = sun ? 'Show this day' : 'Show this night';
+  ['starsH', 'stars', 'chipOrbit'].forEach((k) => $(k).classList.toggle('hide', sun));
+  if (typeof renderEvents === 'function' && $('events')) renderEvents();
+}
+function setBody(b) {
+  if (b === S.body) return;
+  const wasCur = S.date === curDay();
+  S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
+  if (isSun() && V3.view === 'orbit') { V3.view = 'sky'; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === 'sky')); }
+  bodyTexts(); V3.capKey = '';
+  if (wasCur) S.date = curDay();
+  $('date').value = S.date; dateLabel();
+  S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon();
+  updateGo(); legend3(); sync3D(); drawMap();
+}
+document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => setBody(b.dataset.b));
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
-function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); updateOverpassLink(); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
+function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
 // set the search point and glide the map there
 function moveTo(lat, lon) { setCenter(lat, lon); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
 $('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').selectedIndex = -1; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
-$('radius').onchange = () => { S.radius = +$('radius').value; updateOverpassLink(); markPending(); drawMap(); };
+$('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
 $('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
@@ -985,15 +1042,9 @@ $('loc').onclick = () => {
 
 // ---------- data ----------
 function bboxFor(lat, lon, r) { const m = r + 600, dlat = m / 111195, dlon = m / (111195 * Math.cos(lat * Math.PI / 180)); return [lat - dlat, lon - dlon, lat + dlat, lon + dlon]; }
-// box sent to download servers: snapped outward to a 0.005° grid (about 550 × 340 m), so it does not reveal the exact centre (e.g. your location)
-function dlBox(lat, lon, r) { const b = bboxFor(lat, lon, r), G = 0.005, dn = (v) => Math.floor(v / G) * G, up = (v) => Math.ceil(v / G) * G; return [dn(b[0]), dn(b[1]), up(b[2]), up(b[3])]; }
-function updateOverpassLink() {
-  const b = dlBox(S.lat, S.lon, S.radius), q = Core.overpassQuery(b[0], b[1], b[2], b[3]);
-  $('ovLink').href = 'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q);
-}
 function dataInfo() {
   const el = $('dataInfo');
-  if (!S.features) { el.innerHTML = S.baked ? 'Built in: ' + esc(S.baked.label) + ' (' + esc(S.baked.built) + '). Other areas are downloaded when you search there.' : 'No map data loaded yet.'; return; }
+  if (!S.features) { el.innerHTML = S.baked ? 'Built in: ' + esc(S.baked.builtin.label) + ' (' + esc(S.baked.built) + '). The other districts download once, the first time you search there.' : 'No map data loaded yet.'; return; }
   const sc = S.scene || Core.buildScene(S.features, { defaultHeight: S.defH }), st = sc.stats, pct = st.buildings ? Math.round(100 * st.tagged / st.buildings) : 0;
   el.innerHTML = '<b>' + st.buildings.toLocaleString() + '</b> buildings (' + pct + '% with real heights)' + (st.trees ? ', <b>' + st.trees.toLocaleString() + '</b> trees' : '') + '. ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
     (S.source.indexOf('Demo') >= 0 ? '<div class="warn">Synthetic demo city, not real Berlin.</div>' : '');
@@ -1017,7 +1068,6 @@ function adoptFeatures(features, source, persist, extra) {
   S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null;
   buildSceneNow();
   dataInfo();
-  $('dlHelp').classList.add('hide');
   if (persist) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
 }
 $('btnSave').onclick = () => {
@@ -1047,79 +1097,149 @@ $('file').onchange = async () => {
   } catch (e) { setStatus('Could not use that file: ' + e.message); }
   $('file').value = '';
 };
-$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; S.live = false; setStatus('Demo city loaded.'); moveTo(52.4990, 13.4177); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let cspBlocked = false;
-document.addEventListener('securitypolicyviolation', (e) => { if (/connect-src|default-src/.test(e.effectiveDirective || e.violatedDirective || '')) cspBlocked = true; });
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; setStatus('Demo city loaded.'); moveTo(52.4990, 13.4177); };
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }
   finally { clearTimeout(to); }
 }
-// OpenStreetMap via Overpass. Public servers are often at capacity (HTTP 429/502/504) and ask clients to back off and retry.
-async function fetchOverpass(q) {
-  const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  const plan = [[0, 0], [1, 0], [2, 0], [0, 10], [1, 20], [0, 40]];
-  let lastErr = null;
-  for (let a = 0; a < plan.length; a++) {
-    const [hi, wait] = plan[a];
-    if (cspBlocked) break; // the page itself may not reach other sites: retrying will not help
-    for (let s = wait; s > 0; s--) { setStatus('OpenStreetMap servers are busy, retrying in ' + s + ' s …', 0.1); await sleep(1000); }
-    try {
-      setStatus('Downloading streets and buildings from ' + new URL(hosts[hi]).host + ' … (can take up to a minute)', 0.15);
-      return await fetchJSON(hosts[hi], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    } catch (e) { lastErr = e; }
-  }
-  const err = new Error(cspBlocked ? 'blocked' : (lastErr && lastErr.name === 'AbortError' ? 'timed out' : (lastErr && lastErr.message) || 'failed')); err.blocked = cspBlocked; throw err;
-}
-// Berlin open data: cadastre floor counts and the street/park tree register. Optional: failures only lose accuracy.
-async function fetchBerlin(b) {
-  const u = Core.berlinUrls(b[0], b[1], b[2], b[3]), res = { alkis: null, trees: null, notes: [] };
-  const [al, st, pk] = await Promise.allSettled([fetchJSON(u.alkis, null, 120000), fetchJSON(u.street, null, 120000), fetchJSON(u.park, null, 120000)]);
-  if (al.status === 'fulfilled') res.alkis = Core.alkisFromGeoJSON(al.value); else res.notes.push('building register');
-  const trees = [];
-  if (st.status === 'fulfilled') Core.treesFromGeoJSON(st.value, trees); else res.notes.push('street trees');
-  if (pk.status === 'fulfilled') Core.treesFromGeoJSON(pk.value, trees); else res.notes.push('park trees');
-  if (trees.length) res.trees = trees;
-  return res;
-}
-async function downloadOverpass() {
-  const b = dlBox(S.lat, S.lon, S.radius), q = Core.overpassQuery(b[0], b[1], b[2], b[3]);
-  const berlin = fetchBerlin(b); // in parallel with OSM
-  try {
-    const json = await fetchOverpass(q);
-    setStatus('Fetching Berlin building register and trees …', 0.6);
-    const ex = await berlin; setStatus('Parsing …', 0.8); await tick();
-    adoptFeatures(Core.featuresFromOverpass(json), 'OpenStreetMap' + (ex.alkis || ex.trees ? ' + Berlin open data' : '') + ' (downloaded ' + new Date().toLocaleDateString('en-GB') + ')', true, ex); S.live = true;
-    if (ex.notes.length) setStatus('Could not fetch the ' + ex.notes.join(', ') + ' from Berlin’s open-data server, so results are less accurate.');
-    return true;
-  } catch (e) {
-    berlin.catch(() => {});
-    $('dlMsg').textContent = e.blocked ? 'This page is not allowed to download from other sites here (it works when opened from your own computer).' : 'Download failed: ' + e.message + '. The public OpenStreetMap servers may be overloaded; try again in a few minutes.';
-    $('dlHelp').classList.remove('hide'); updateOverpassLink(); setStatus('');
-    return false;
-  }
-}
-$('btnDl').onclick = async () => { $('btnDl').disabled = true; try { if (await downloadOverpass()) setStatus('Map data loaded.'); } finally { $('btnDl').disabled = false; } };
-
-// ---------- built-in tiles (hosted page) ----------
-// tiles/index.json describes a grid of ~1 km tiles; each tile holds OSM features, cadastre outlines and trees
-// touching it. Features crossing tile edges appear in several tiles and are de-duplicated by id.
-function inBaked(lat, lon) { const r = S.baked && S.baked.region; return !!r && lat >= r.s && lat <= r.n && lon >= r.w && lon <= r.e; }
-async function loadBaked(runId) {
-  const B = S.baked, g = B.tile, bb = bboxFor(S.lat, S.lon, S.radius), have = new Set(B.have);
+// ---------- map data: built-in tiles and district packs ----------
+// tiles/index.json describes a Berlin-wide grid of ~1 km tiles; each tile holds OSM features, cadastre outlines and trees
+// touching it. Features crossing tile edges appear in several tiles and are de-duplicated by id. The tiles of the central
+// districts ship next to the page; every district can also be downloaded as one pack (gzip, one "key<TAB>tile JSON" per
+// line) from the data site in index.json, and is kept in IndexedDB. The request names the district file and nothing else.
+const tileKey = (lat, lon) => { const g = S.baked.tile; return Math.floor((lat - g.s0) / g.dlat) + '_' + Math.floor((lon - g.w0) / g.dlon); };
+function inBaked(lat, lon) { return !!S.baked && S.bundled.has(tileKey(lat, lon)); }
+function inBerlin(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); }
+function tilesAround() { // tile keys with data under the search circle plus the 600 m skyline margin
+  const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, S.radius), keys = [];
   const i0 = Math.max(0, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
   const j0 = Math.max(0, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
-  const keys = []; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (have.has(i + '_' + j)) keys.push(i + '_' + j);
-  if (!keys.length) { setStatus('No built-in data around this centre.'); return false; }
-  const key = keys.join(',');
-  if (S.bakedKey === key && S.features) return true;
-  let done = 0;
-  setStatus('', 0.02);
-  let tiles;
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (S.haveSet.has(i + '_' + j)) keys.push(i + '_' + j);
+  return { keys, i0, i1, j0, j1 };
+}
+const PDB = { p: null };
+function pdb() {
+  if (!PDB.p) PDB.p = new Promise((res, rej) => { const rq = indexedDB.open('moonspots-packs', 1); rq.onupgradeneeded = () => { rq.result.createObjectStore('tiles'); rq.result.createObjectStore('packs'); }; rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error || new Error('storage unavailable')); rq.onblocked = () => rej(new Error('storage busy')); setTimeout(() => rej(new Error('storage not answering')), 8000);  }).catch((e) => { PDB.p = null; throw e; }); // try again next time
+  return PDB.p;
+}
+// one transaction; fn(store) may return a request whose result is passed on
+async function pdo(store, mode, fn) {
+  const d = await pdb();
+  return new Promise((res, rej) => { const tx = d.transaction(store, mode), r = fn(tx.objectStore(store)); tx.oncomplete = () => res(r ? r.result : undefined); tx.onerror = tx.onabort = () => rej(tx.error || new Error('storage failed')); });
+}
+async function loadPackState() {
+  S.packsHave = new Map();
+  try { for (const rec of (await pdo('packs', 'readonly', (st) => st.getAll())) || []) S.packsHave.set(rec.id, rec); } catch (e) { /* no storage: built-in data only */ }
+  packsChanged();
+}
+function packsChanged() {
+  S.local = new Set(S.bundled); for (const r of S.packsHave.values()) for (const k of r.tiles) S.local.add(k);
+  S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap();
+}
+function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
+const mb = (b) => (b / 1e6 < 10 ? (b / 1e6).toFixed(1) : Math.round(b / 1e6)) + ' MB';
+async function downloadPack(p, onFrac) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the download');
+  const r = await fetch(new URL(S.baked.host + p.file, location.href).href, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 404 ? 'the data site does not have this district yet' : 'HTTP ' + r.status);
+  let got = 0, parts = [], batch = []; const seen = new Set(), wrote = [];
+  const count = new TransformStream({ transform(ch, ctl) { got += ch.byteLength; onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
+  // unpack here unless the server already did (gzip files start with 1f 8b)
+  const raw = r.body.pipeThrough(count).getReader(), first = await raw.read(), gz = !!first.value && first.value[0] === 0x1f && first.value[1] === 0x8b;
+  const src = new ReadableStream({ start(ctl) { if (first.value) ctl.enqueue(first.value); if (first.done) ctl.close(); }, async pull(ctl) { const x = await raw.read(); if (x.done) ctl.close(); else ctl.enqueue(x.value); } });
+  const rd = (gz ? src.pipeThrough(new DecompressionStream('gzip')) : src).pipeThrough(new TextDecoderStream()).getReader();
+  const line = (ln) => { const tab = ln.indexOf('\t'); if (tab < 0) return; const k = ln.slice(0, tab); seen.add(k); if (!S.bundled.has(k)) batch.push([k, ln.slice(tab + 1)]); };
+  const flush = async () => { if (!batch.length) return; const b = batch; batch = []; await pdo('tiles', 'readwrite', (st) => { for (const [k, v] of b) { st.put(v, k); wrote.push(k); } }); };
+  const others = () => { const keep = new Set(); for (const [o, r2] of S.packsHave) if (o !== p.id) for (const k of r2.tiles) keep.add(k); return keep; };
   try {
-    tiles = await Promise.all(keys.map((k) => fetchJSON('tiles/t_' + k + '.json', { cache: 'force-cache' }, 120000).then((t) => { done++; setStatus('', 0.02 + 0.03 * done / keys.length); return t; })));
-  } catch (e) { setStatus('Could not load the built-in data: ' + e.message); return false; }
+    for (;;) {
+      const { value, done } = await rd.read();
+      if (value) { let a = 0, nl; while ((nl = value.indexOf('\n', a)) >= 0) { parts.push(value.slice(a, nl)); line(parts.join('')); parts = []; a = nl + 1; } if (a < value.length) parts.push(value.slice(a)); }
+      if (batch.length >= 6 || done) await flush();
+      if (done) break;
+    }
+    if (p.tiles.some((k) => !seen.has(k))) throw new Error('the download was incomplete');
+  } catch (e) { // do not leave half a district behind (unless this district was already complete from before)
+    if (!S.packsHave.has(p.id)) { const keep = others(); await pdo('tiles', 'readwrite', (st) => { for (const k of wrote) if (!keep.has(k)) st.delete(k); }).catch(() => {}); }
+    throw e;
+  }
+  const old = S.packsHave.get(p.id), rec = { id: p.id, file: p.file, tiles: p.tiles, bytes: p.raw, at: Date.now() };
+  if (old) { const keep = others(), now = new Set(p.tiles); await pdo('tiles', 'readwrite', (st) => { for (const k of old.tiles) if (!now.has(k) && !keep.has(k)) st.delete(k); }); }
+  await pdo('packs', 'readwrite', (st) => st.put(rec, p.id));
+  S.packsHave.set(p.id, rec);
+}
+async function removePack(id) {
+  const rec = S.packsHave.get(id); if (!rec) return;
+  const keep = new Set(); for (const [o, r] of S.packsHave) if (o !== id) for (const k of r.tiles) keep.add(k);
+  await pdo('tiles', 'readwrite', (st) => { for (const k of rec.tiles) if (!keep.has(k)) st.delete(k); });
+  await pdo('packs', 'readwrite', (st) => st.delete(id));
+  S.packsHave.delete(id); packsChanged();
+}
+// the fewest packs that cover the missing tiles
+function packsFor(miss) {
+  const left = new Set(miss), out = [];
+  while (left.size) {
+    let best = null, bn = 0; for (const p of S.baked.packs) { let n = 0; for (const k of p.tiles) if (left.has(k)) n++; if (n > bn) { bn = n; best = p; } }
+    if (!best) break; out.push(best); for (const k of best.tiles) left.delete(k);
+  }
+  return out;
+}
+const ASK = { res: null };
+function askDownload(packs) { // resolves true (download) or false (not now, or a newer search started)
+  if (ASK.res) ASK.res(false);
+  const total = packs.reduce((a, p) => a + p.bytes, 0), names = packs.map((p) => p.name);
+  $('packMsg').innerHTML = 'Map data for <b>' + esc(names.join(' and ')) + '</b> isn’t on this ' + (NATIVE ? 'phone' : 'device') + ' yet. Download it once (' + mb(total) + ') and it works offline from then on.';
+  $('packAsk').classList.remove('hide'); $('go').classList.add('gone');
+  return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); res(v); }; });
+}
+$('packYes').onclick = () => ASK.res && ASK.res(true);
+$('packNo').onclick = () => ASK.res && ASK.res(false);
+async function fetchPacks(packs, runId) {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
+  const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
+  for (const p of packs) {
+    await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus('Downloading ' + p.name + ' … ' + mb(before + f * p.bytes) + ' of ' + mb(total), (before + f * p.bytes) / total); });
+    before += p.bytes;
+  }
+  packsChanged();
+}
+async function getTile(k) {
+  if (S.bundled.has(k)) { // a dropped connection (busy server) gets two more tries
+    for (let a = 0; ; a++) { try { return await fetchJSON('tiles/t_' + k + '.json', { cache: 'force-cache' }, 120000); } catch (e) { if (a >= 2 || e.status) throw e; await new Promise((r) => setTimeout(r, 400 * (a + 1))); } }
+  }
+  const txt = await pdo('tiles', 'readonly', (st) => st.get(k));
+  if (txt == null) { const e = new Error('tile ' + k + ' missing'); e.missing = k; throw e; }
+  return JSON.parse(txt);
+}
+async function loadBaked(runId) {
+  if (S.packReady) await Promise.race([S.packReady, new Promise((r) => setTimeout(r, 4000))]); // the districts already on the device (storage that never answers must not block the search)
+  const B = S.baked, g = B.tile;
+  let around, keys, guard = 0;
+  for (;;) { // the pin can move while the download question is open: follow it
+    around = tilesAround(); keys = around.keys;
+    if (!keys.length) { setStatus('Moon spots covers Berlin only. Pick a place inside the city.'); return false; }
+    const miss = keys.filter((k) => !S.local.has(k));
+    if (!miss.length || guard++ > 3) break;
+    const packs = packsFor(miss);
+    if (!(await askDownload(packs))) { if (runId === S.runId) setStatus('Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
+    if (runId !== S.runId) return false;
+    try { await fetchPacks(packs, runId); }
+    catch (e) { packsChanged(); setStatus('Download failed: ' + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? ' Check the connection and try again.' : '')); return false; }
+    if (runId !== S.runId) return false;
+  }
+  const { i0, i1, j0, j1 } = around, key = keys.join(',');
+  if (S.bakedKey === key && S.features) return true;
+  let done = 0, tiles;
+  setStatus('', 0.02);
+  let failed = false;
+  try { tiles = await Promise.all(keys.map((k) => getTile(k).then((t) => { done++; if (!failed) setStatus('', 0.02 + 0.03 * done / keys.length); return t; }))); }
+  catch (e) {
+    failed = true; S.lastLoadErr = e.stack || String(e);
+    if (e.missing) { for (const [id, r] of S.packsHave) if (r.tiles.includes(e.missing)) { S.packsHave.delete(id); pdo('packs', 'readwrite', (st) => st.delete(id)).catch(() => {}); } packsChanged(); setStatus('Some map data was missing. Tap search again to download it.'); }
+    else setStatus('Could not load the map data: ' + e.message);
+    return false;
+  }
   if (runId !== S.runId) return false;
   const seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
   for (const t of tiles) {
@@ -1127,25 +1247,36 @@ async function loadBaked(runId) {
     for (const a of t.a) if (!seenA.has(a.id)) { seenA.add(a.id); alkis.push(a); }
     for (let k = 0; k < t.t.length; k++) trees.push(t.t[k]);
   }
-  const cover = [Math.max(B.region.s, g.s0 + i0 * g.dlat), Math.max(B.region.w, g.w0 + j0 * g.dlon), Math.min(B.region.n, g.s0 + (i1 + 1) * g.dlat), Math.min(B.region.e, g.w0 + (j1 + 1) * g.dlon)];
+  const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
   setStatus('', 0.05); await tick();
-  adoptFeatures(features, 'built-in data for ' + B.label + ' (' + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
-  S.live = false;
+  adoptFeatures(features, 'map data for Berlin (' + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
   return true;
+}
+// Settings: every district with its size, and download / remove
+function renderPacks() {
+  const el = $('packList'); if (!el || !S.baked) return;
+  let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
+  el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
+    return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? 'older data' : 'on this ' + (NATIVE ? 'phone' : 'device')) : mb(p.bytes)) + '</span></span>' +
+      '<button data-p="' + p.id + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? 'Remove' : old ? 'Update' : 'Download') + '</button></div>'; }).join('') +
+    '<div class="muted" style="margin-top:6px">' + (used ? 'Downloaded districts use about ' + mb(used) + '. ' : '') + 'Kreuzberg, north Neukölln and Friedrichshain are built in.</div>';
+  el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
+    const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
+    try { if (b.dataset.a === 'rm') await removePack(p.id); else { b.textContent = '…'; await downloadPack(p, (f) => { b.textContent = Math.round(f * 100) + '%'; }); packsChanged(); } }
+    catch (e) { b.disabled = false; b.textContent = 'Retry'; setStatus('Download failed (' + e.message + ').'); }
+  });
 }
 
 // ---------- compute ----------
 $('go').onclick = () => runAll();
 async function runAll() {
   if (S.busy) { S.runId++; }
+  if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = 'Searching …'; $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked && inBaked(S.lat, S.lon)) { if (!(await loadBaked(id))) return; }
-    else if (!S.features || S.live || S.baked) {
-      if (S.baked) setStatus('Outside the built-in districts: downloading map data …', 0.05);
-      if (!(await downloadOverpass())) { setStatus(S.baked ? (NATIVE ? 'Download failed. Try again in a minute.' : 'That is outside the built-in districts. Pick a place in the bright area.') : 'Load map data first (Settings).'); return; }
-    }
+    else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus('The pin moved while loading. Tap search again.'); return; } }
+    else if (!S.features) { setStatus('Load map data first (Settings).'); return; }
     if (S.sceneH !== S.defH || !S.scene) { buildSceneNow(); dataInfo(); }
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
     setStatus('Choosing spots …', 0.02); await tick();
@@ -1154,6 +1285,11 @@ async function runAll() {
     S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
+    if (S.baked && S.bakedKey) { // near Berlin's border: buildings beyond it are not in the data
+      const D = OV && OV.districts && OV.districts.length ? OV.districts : null;
+      const inCity = (x, y) => (D ? D.some((d) => d.rings.some((r) => x >= r.bb[0] && x <= r.bb[2] && y >= r.bb[1] && y <= r.bb[3]) && Core.pointInPoly(x, y, d.rings.map((r) => r.pts))) : inBerlin(...MP.toLL(x, y)));
+      for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
+    }
     // two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf)
     const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null; let i = 0;
     while (i < cand.n) {
@@ -1178,39 +1314,37 @@ async function runAll() {
 function defaultTimeIdx(track, vis) {
   const now = Date.now();
   if (now >= track.t[0] && now <= track.t[track.n - 1]) return Math.round((now - track.t[0]) / (track.stepMin * 60000));
-  if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && track.salt[k] < -6) ma = k; return ma; }
-  let best = -1, bestV = -1; // step where most spots see the moon (dark only)
+  if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && (isSun() || track.salt[k] < -6)) ma = k; return ma; }
+  let best = -1, bestV = -1; // step where most spots see the moon (dark only) or are in the sun
   for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
   if (best >= 0) return best;
   let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma]) ma = k; return ma;
 }
 // the moon for the chosen night, before any spots are known
 function refreshMoon() {
-  const [st, en] = nightWindow(S.date); S.track = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon);
+  S.track = trackFor(S.date);
   if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, null);
   renderMoonSummary(); renderTime();
 }
 function refreshNight() {
-  const [st, en] = nightWindow(S.date);
-  S.track = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon);
+  S.track = trackFor(S.date);
   S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
-  S.vis = Core.visibility(S.track, S.cand, S.hor, S.dark);
+  S.vis = visFor(S.track, S.hor);
   if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, S.vis);
   renderMoonSummary(); renderTime(); renderTop(); renderSpot();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }
 async function computeNights() {
   if (!S.hor) return;
-  const gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date; // a newer call cancels this one
+  const gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
   $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">Calculating …</span>';
   for (let j = 0; j < 14; j++) {
-    const ds = addDays(date0, j), [st, en] = nightWindow(ds);
-    const tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon), v = Core.visibility(tr, S.cand, horFor(ds), S.dark);
+    const ds = addDays(date0, j), tr = trackFor(ds), v = visFor(tr, horFor(ds));
     let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
     const ph = Astro.phase(Core.berlinToUTC(...ds.split('-').map(Number), 22, 0));
     rows.push({ ds, tr, mins: v.mins, best, bi, mx, up: upText(tr), ph, leaf: !!S.horLeaf && leafOn(ds) });
-    await tick(); if (gen !== S.nightsGen || !S.hor) return;
+    await tick(); if (gen !== S.nightsGen || !S.hor || body !== S.body) return;
   }
   S.nights = rows; renderNights();
 }
@@ -1233,6 +1367,14 @@ function upText(track) {
 // ---------- moon summary + timeline ----------
 function renderMoonSummary() {
   const tr = S.track; if (!tr) return;
+  if (isSun()) {
+    const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
+    const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
+    renderCloudSum();
+    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? 'Sunrise ' + Core.fmtHM(tr.t[a]) + ' · sunset ' + Core.fmtHM(tr.t[b]) : 'The sun does not rise') + '</b>' + (tr.alt[mx] > 0 ? ' · highest ' + tr.alt[mx].toFixed(0) + '°' : '');
+    return;
+  }
+  renderCloudSum();
   const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = Astro.phaseName(ph);
   let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
   $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? ' · highest ' + tr.alt[mx].toFixed(0) + '°' : '');
@@ -1245,8 +1387,10 @@ function drawTimeline() {
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 2, Y(a) + 4); }
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
-  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(245,211,107,.18)'; c.fill();
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = '#f5d36b'; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
+  for (let k = 0; k < tr.n - 1; k++) { const cl = cloudAt(tr.t[k]); if (!cl) continue; c.fillStyle = 'rgba(214,220,240,' + (0.08 + 0.72 * cl.c / 100).toFixed(2) + ')'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, 7); } // cloud cover band
+  if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
@@ -1265,7 +1409,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? 'moon ' + Math.round(alt) + '° high in the ' + compass(az) : 'moon below the horizon') + (tr.salt[S.tIdx] > -6 ? ' · not dark yet' : '');
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? Bd().name + ' ' + Math.round(alt) + '° high in the ' + compass(az) : Bd().name + ' below the horizon') + (!isSun() && tr.salt[S.tIdx] > -6 ? ' · not dark yet' : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 
@@ -1273,11 +1417,11 @@ function renderTime() {
 const mapCv = $('map');
 // Static layers (water, parks, streets, trees, buildings) are drawn once into an offscreen canvas per view.
 // While a pan or zoom gesture is running the cached image is just moved and scaled; it is redrawn once the gesture stops.
-let base = null, gestureOn = false, gestureT = 0, mapQueued = false;
+let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv = document.createElement('canvas');
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + !!S.live + '|' + W + '|' + H + '|' + dpr;
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -1291,7 +1435,7 @@ function drawStatic(c, W, H, sc, V) {
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   const vis = (bb) => sx(bb[2]) >= 0 && sx(bb[0]) <= W && sy(bb[1]) >= 0 && sy(bb[3]) <= H;
   const poly = (list, fill, minPx) => { c.fillStyle = fill; for (const o of list) { if (!vis(o.bb) || (o.bb[2] - o.bb[0]) * V.scale < minPx && (o.bb[3] - o.bb[1]) * V.scale < minPx) continue; c.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) c.lineTo(sx(r[i]), sy(r[i + 1])); else c.moveTo(sx(r[i]), sy(r[i + 1])); } c.closePath(); } c.fill('evenodd'); } };
-  // overview of the built-in region underneath, then the loaded detail; outside the built-in region is dimmed
+  // overview of Berlin underneath, then the loaded detail; districts not on the device yet are dimmed, outside Berlin more
   if (OV) {
     const line = (pts) => { c.beginPath(); for (let i = 0; i < pts.length; i += 2) { if (i) c.lineTo(sx(pts[i]), sy(pts[i + 1])); else c.moveTo(sx(pts[i]), sy(pts[i + 1])); } };
     c.fillStyle = '#14304f'; for (const o of OV.water) if (vis(o.bb)) { line(o.pts); c.fill(); }
@@ -1299,7 +1443,7 @@ function drawStatic(c, W, H, sc, V) {
     const maxCls = V.scale > 0.09 ? 3 : V.scale > 0.045 ? 2 : 1; c.lineCap = 'round'; c.lineJoin = 'round';
     for (let cls = maxCls; cls >= 1; cls--) { c.strokeStyle = cls === 1 ? '#39456e' : '#2a3354'; c.lineWidth = Math.max(cls === 1 ? 1.6 : 1, V.scale * (cls === 1 ? 7 : 4)); for (const o of OV.roads) if (o.cls === cls && vis(o.bb)) { line(o.pts); c.stroke(); } }
   }
-  if (!sc) { dim(); return; }
+  if (!sc) { dim(); districts(); return; }
   poly(sc.waters, '#14304f', 0); poly(sc.greens, '#15321f', 0);
   c.strokeStyle = '#2a3354'; c.lineWidth = Math.max(1, V.scale * 4); c.lineCap = 'round';
   for (const r of sc.roads) {
@@ -1316,17 +1460,38 @@ function drawStatic(c, W, H, sc, V) {
   const hs = [[0, 12, '#2a3252'], [12, 25, '#37426a'], [25, 45, '#4a5788'], [45, 1e9, '#6a79b0']];
   if (!sc._cls) sc._cls = hs.map(([lo, hi]) => sc.occ.filter((b) => b.h >= lo && b.h < hi));
   hs.forEach((h, q) => poly(sc._cls[q], h[2], 0.6));
-  dim();
-  function dim() {
-    if (!S.baked || S.live) return; const r = S.baked.region, [x0, y0] = MP.toXY(r.s, r.w), [x1, y1] = MP.toXY(r.n, r.e);
-    c.fillStyle = 'rgba(4,6,14,.6)'; c.beginPath(); c.rect(0, 0, W, H); c.rect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1)); c.fill('evenodd');
+  dim(); districts();
+  function dim() { // on a layer of its own, so neighbouring tiles join without seams
+    if (!S.baked || !S.local) return; const g = S.baked.tile, L = dimCv, d = L.getContext('2d');
+    if (L.width !== c.canvas.width || L.height !== c.canvas.height) { L.width = c.canvas.width; L.height = c.canvas.height; }
+    d.setTransform(c.getTransform()); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
+    const cell = (k) => { const [i, j] = k.split('_').map(Number), [x0, y0] = MP.toXY(g.s0 + i * g.dlat, g.w0 + j * g.dlon), [x1, y1] = MP.toXY(g.s0 + (i + 1) * g.dlat, g.w0 + (j + 1) * g.dlon); return [sx(x0) - 0.5, sy(y1) - 0.5, sx(x1) - sx(x0) + 1, sy(y0) - sy(y1) + 1]; };
+    const onScreen = (r) => r[0] + r[2] >= 0 && r[0] <= W && r[1] + r[3] >= 0 && r[1] <= H;
+    d.fillStyle = 'rgba(4,6,14,.62)'; d.fillRect(0, 0, W, H);
+    d.globalCompositeOperation = 'destination-out'; d.fillStyle = '#000'; d.beginPath(); for (const k of S.baked.have) { const r = cell(k); if (onScreen(r)) d.rect(...r); } d.fill();
+    d.globalCompositeOperation = 'source-over'; d.fillStyle = 'rgba(4,6,14,.38)'; d.beginPath(); for (const k of S.baked.have) if (!S.local.has(k)) { const r = cell(k); if (onScreen(r)) d.rect(...r); } d.fill();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
+  }
+  function districts() { // outlines, and names while zoomed out
+    if (!OV || !OV.districts) return;
+    c.strokeStyle = 'rgba(160,172,220,.38)'; c.lineWidth = 1; c.setLineDash([4, 4]);
+    for (const d of OV.districts) for (const r of d.rings) if (vis(r.bb)) { c.beginPath(); for (let i = 0; i < r.pts.length; i += 2) { if (i) c.lineTo(sx(r.pts[i]), sy(r.pts[i + 1])); else c.moveTo(sx(r.pts[i]), sy(r.pts[i + 1])); } c.closePath(); c.stroke(); }
+    c.setLineDash([]);
+    if (V.scale > 0.05) return;
+    const fs = V.scale < 0.012 ? 11 : 12, boxes = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
+    for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed is skipped
+      const x = sx(d.x), y = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
+      const b = [x - w / 2 - 3, y - h / 2 - 2, x + w / 2 + 3, y + h / 2 + 2]; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H || boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b);
+      parts.forEach((t, q) => { const yy = y + (q - (parts.length - 1) / 2) * (fs + 2) + fs * 0.35; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(t, x, yy); c.fillStyle = d.local ? '#c8cde3' : '#8a92b4'; c.fillText(t, x, yy); }); }
+    c.textAlign = 'left';
   }
 }
 function colorFor(i) {
   const tr = S.track, v = S.vis, n = tr.n;
   if (S.mode === 'now') {
-    if (tr.alt[S.tIdx] <= 0.27) return '#4a4f66';
+    if (tr.alt[S.tIdx] <= Bd().disc) return '#4a4f66';
     const cl = v.clr[i * n + S.tIdx];
+    if (isSun()) { if (cl <= 0) return '#3e4c86'; const f = Math.min(cl, 15) / 15; return 'rgb(' + Math.round(228 + 27 * f) + ',' + Math.round(160 + 62 * f) + ',' + Math.round(52 + 50 * f) + ')'; }
     if (cl > 0) { const f = Math.min(cl, 20) / 20; return 'rgb(' + Math.round(40 + 140 * f) + ',' + Math.round(170 + 80 * f) + ',' + Math.round(100 + 90 * f) + ')'; }
     return '#9a3a52';
   }
@@ -1349,7 +1514,7 @@ function drawMap() {
     c.globalAlpha = 1;
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
-      if (alt > 0) { const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0; c.strokeStyle = ok ? '#f5d36b' : '#f0647e'; c.lineWidth = 2; c.setLineDash(ok ? [] : [5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(az) * L, y - Math.cos(az) * L); c.stroke(); c.setLineDash([]); c.fillStyle = '#f5d36b'; c.beginPath(); c.arc(x + Math.sin(az) * L, y - Math.cos(az) * L, 6, 0, 7); c.fill(); }
+      if (alt > 0) { const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0; c.strokeStyle = ok ? Bd().col : '#f0647e'; c.lineWidth = 2; c.setLineDash(ok ? [] : [5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(az) * L, y - Math.cos(az) * L); c.stroke(); c.setLineDash([]); c.fillStyle = Bd().col; c.beginPath(); c.arc(x + Math.sin(az) * L, y - Math.cos(az) * L, 6, 0, 7); c.fill(); }
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
   }
@@ -1359,15 +1524,17 @@ function drawMap() {
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
     c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
     c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
-  // compass with moon direction
+  // compass with the moon's (or sun's) direction
   const tr = S.track; c.save(); c.translate(W - 34, 34); c.fillStyle = 'rgba(11,17,38,.8)'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = '#27304e'; c.stroke();
   c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -13);
-  if (tr && tr.alt[S.tIdx] > 0) { const a = tr.az[S.tIdx] * Math.PI / 180; c.fillStyle = '#f5d36b'; c.beginPath(); c.arc(Math.sin(a) * 15, -Math.cos(a) * 15 + 4, 5, 0, 7); c.fill(); }
+  if (tr && tr.alt[S.tIdx] > 0) { const a = tr.az[S.tIdx] * Math.PI / 180; c.fillStyle = Bd().col; c.beginPath(); c.arc(Math.sin(a) * 15, -Math.cos(a) * 15 + 4, 5, 0, 7); c.fill(); }
   c.restore();
   // legend
   const lg = $('legend');
-  if (S.mode === 'now') lg.innerHTML = '<span><i class="sw" style="background:#4ade80"></i>moon visible</span><span><i class="sw" style="background:#9a3a52"></i>blocked</span><span><i class="sw" style="background:#4a4f66"></i>moon down</span>';
-  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>longest</span><span><i class="sw" style="background:#6a4a96"></i>shorter</span><span><i class="sw" style="background:#4a4f66"></i>none</span>';
+  if (S.mode === 'now') lg.innerHTML = isSun() ? '<span><i class="sw" style="background:#ffd466"></i>in the sun</span><span><i class="sw" style="background:#3e4c86"></i>in shade</span><span><i class="sw" style="background:#4a4f66"></i>sun down</span>'
+    : '<span><i class="sw" style="background:#4ade80"></i>moon visible</span><span><i class="sw" style="background:#9a3a52"></i>blocked</span><span><i class="sw" style="background:#4a4f66"></i>moon down</span>';
+  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>' + (isSun() ? 'most sun' : 'longest') + '</span><span><i class="sw" style="background:#6a4a96"></i>' + (isSun() ? 'less' : 'shorter') + '</span><span><i class="sw" style="background:#4a4f66"></i>none</span>';
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + '% cloud forecast</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;
@@ -1377,11 +1544,11 @@ function drawMap() {
     if (!ptrs.has(e.pointerId)) return; const p = pos(e), old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
     if (Math.hypot(p.x - start.x, p.y - start.y) > 6) moved = true;
     if (ptrs.size === 1 && moved) { S.view.cx -= (p.x - old.x) / S.view.scale; S.view.cy += (p.y - old.y) / S.view.scale; gesture(); scheduleMap(); }
-    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastD) { S.view.scale = Math.max(0.05, Math.min(8, S.view.scale * d / lastD)); gesture(); scheduleMap(); } lastD = d; moved = true; }
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastD) { S.view.scale = Math.max(0.006, Math.min(8, S.view.scale * d / lastD)); gesture(); scheduleMap(); } lastD = d; moved = true; }
   });
   const up = (e) => { if (ptrs.size === 1 && !moved) tap(pos(e)); ptrs.delete(e.pointerId); lastD = 0; };
   mapCv.addEventListener('pointerup', up); mapCv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
-  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015); S.view.scale = Math.max(0.05, Math.min(8, S.view.scale * f)); gesture(); scheduleMap(); }, { passive: false });
+  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015); S.view.scale = Math.max(0.006, Math.min(8, S.view.scale * f)); gesture(); scheduleMap(); }, { passive: false });
   // tap a dot to inspect it; tap anywhere else to move the pin there
   function tap(p) {
     const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight;
@@ -1428,7 +1595,8 @@ function renderSpot() {
   const name = spotLabel(i, ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
-    '<div style="margin-top:4px">' + (w.length ? 'Moon in view <b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : 'No clear view of the moon this night') + '</div>' +
+    '<div style="margin-top:4px">' + (w.length ? (isSun() ? 'In the sun ' : 'Moon in view ') + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? 'No direct sun here this day' : 'No clear view of the moon this night') + '</div>' +
+    ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ Forecast for those hours: ' + Math.round(a) + '% cloud on average</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">Near the edge of the map data, so maybe too optimistic.</div>' : '') +
     '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Open in Google Maps</a>';
@@ -1436,9 +1604,9 @@ function renderSpot() {
 }
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
-  const tr = S.track, k = S.tIdx, h = Core.maxHorizon(S.hor, S.sel * NB, tr.az[k]), hb = Core.maxHorizon(S.horBare, S.sel * NB, tr.az[k]), a = tr.alt[k];
-  const why = S.leafNow && a - 0.27 > hb ? 'hidden behind trees' : 'hidden behind buildings';
-  el.innerHTML = 'At ' + Core.fmtHM(tr.t[k]) + ': ' + (a <= 0.27 ? 'moon below the horizon' : a - 0.27 > h ? '<b class="okc">visible</b>' : '<b class="badc">' + why + '</b>');
+  const tr = S.track, k = S.tIdx, h = Core.maxHorizon(S.hor, S.sel * NB, tr.az[k]), hb = Core.maxHorizon(S.horBare, S.sel * NB, tr.az[k]), a = tr.alt[k], d = Bd().disc, sun = isSun();
+  const trees = S.leafNow && a - d > hb, why = sun ? (trees ? 'in the shade of trees' : 'in the shade of buildings') : trees ? 'hidden behind trees' : 'hidden behind buildings';
+  el.innerHTML = 'At ' + Core.fmtHM(tr.t[k]) + ': ' + (a <= d ? Bd().name + ' below the horizon' : a - d > h ? '<b class="okc">' + (sun ? 'in the sun' : 'visible') + '</b>' : '<b class="badc">' + why + '</b>');
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
@@ -1455,7 +1623,7 @@ function drawPano() {
   for (let k = 0; k < n; k++) {
     if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
-    c.fillStyle = ok ? (act ? '#f5d36b' : '#a58c45') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = ok ? (act ? Bd().col : '#a58c45') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
@@ -1463,27 +1631,27 @@ function drawPano() {
   if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
-  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? '#f5d36b' : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
+  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().col : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
 }
 
 // ---------- lists ----------
 function renderTop() {
   const el = $('top'); $('topCard').classList.toggle('hide', !S.cand); if (!S.cand || !S.vis) return;
   const n = S.track.n, N = S.cand.n, v = S.vis; let score;
-  if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= 0.27) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? cl + v.mins[i] / 1000 : -1; };
+  if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
   else score = (i) => v.mins[i];
   const idx = Array.from({ length: N }, (_, i) => i).filter((i) => score(i) > 0 && !S.edge[i]).sort((a, b) => score(b) - score(a));
   const out = [];
   const names = new Set(); // one entry per named street or park, and unnamed ones at least 120 m apart
   for (const i of idx) { const nm = S.cand.name[i]; if (nm ? !names.has(nm) : out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120)) { out.push(i); if (nm) names.add(nm); } if (out.length >= 3) break; }
-  if (!out.length) { el.innerHTML = '<span class="muted">' + (S.mode === 'now' ? 'No spot here sees the moon at this time.' : 'No spot here sees the moon this night.') + '</span>'; return; }
+  if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? 'No spot here is in the sun at this time.' : 'No spot here gets direct sun this day.') : S.mode === 'now' ? 'No spot here sees the moon at this time.' : 'No spot here sees the moon this night.') + '</span>'; return; }
   const types = ['Street', 'Park', 'Bridge', 'Path'];
   el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 function renderNights() {
   const el = $('nights'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) return;
-  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + Astro.phaseName(r.ph).glyph + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">none</span>') + '</span></div>').join('');
+  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + ((a) => (a == null ? '' : ' <span class="sz">☁ ' + Math.round(a) + '%</span>'))(avgCloud(r.tr, matters(r.tr))) + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">none</span>') + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { S.tIdx = -1; setDate(d.dataset.d); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
@@ -1593,7 +1761,7 @@ function nearFigure(sky, h) {
   return best;
 }
 function renderStars() {
-  const el = $('stars'), tr = S.track; if (!el || !tr) return;
+  const el = $('stars'), tr = S.track; if (!el || !tr || isSun()) return;
   const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = ' at ' + Core.fmtHM(t) + '.';
   const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
   const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
@@ -1641,14 +1809,20 @@ function moonPass(ds) {
   const pts = []; for (let i = l; i <= r; i++) pts.push({ t: T[i], alt: A[i], az: Z[i], dark: Astro.sunPos(T[i], S.lat, S.lon).alt < -6 });
   return { ds, pts, top: pts.reduce((a, b) => (b.alt > a.alt ? b : a)) };
 }
+// the sun's pass on calendar day ds (sunrise to sunset); every point counts, so `dark` is always true
+function sunPass(ds) {
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), pts = [];
+  for (let i = 0; i <= 288; i++) { const t = t0 + i * 300000, p = Astro.sunPos(t, S.lat, S.lon); if (p.alt > -0.27) pts.push({ t, alt: p.alt, az: p.az, dark: true }); }
+  return pts.length > 1 ? { ds, pts, top: pts.reduce((a, b) => (b.alt > a.alt ? b : a)) } : null;
+}
 function passFor(ds) {
-  const key = ds + '|' + S.lat.toFixed(3) + '|' + S.lon.toFixed(3);
-  if (!V3.passes.has(key)) { if (V3.passes.size > 90) V3.passes.delete(V3.passes.keys().next().value); V3.passes.set(key, moonPass(ds)); }
+  const key = S.body + '|' + ds + '|' + S.lat.toFixed(3) + '|' + S.lon.toFixed(3);
+  if (!V3.passes.has(key)) { if (V3.passes.size > 90) V3.passes.delete(V3.passes.keys().next().value); V3.passes.set(key, isSun() ? sunPass(ds) : moonPass(ds)); }
   return V3.passes.get(key);
 }
-// the pass the moon is on at time t (rise to set), or the next one if it is below the horizon
+// the pass the moon (or sun) is on at time t (rise to set), or the next one if it is below the horizon
 function passAt(t) {
-  const ds = nightOf(t), all = [addDays(ds, -1), ds, addDays(ds, 1)].map(passFor).filter(Boolean);
+  const ds = isSun() ? calDay(t) : nightOf(t), all = [addDays(ds, -1), ds, addDays(ds, 1)].map(passFor).filter(Boolean);
   return all.find((p) => t >= p.pts[0].t && t <= p.pts[p.pts.length - 1].t) || all.filter((p) => p.pts[0].t > t).sort((a, b) => a.pts[0].t - b.pts[0].t)[0] || all[0] || null;
 }
 function monthPasses() { const a = []; for (let k = 0; k < 28; k += 3) a.push(passFor(addDays(S.date, k))); return a; }
@@ -1731,31 +1905,33 @@ function drawSky(c, W, H, sun) {
   if (cur) {
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
     const seen = new Set([cur.top.t]);
-    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => ['#f5d36b'], 1.6, al); } });
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().col], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
-    const blocked = (p) => hasSpot && p.alt - 0.27 <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
-    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : '#f5d36b', ahead]; }, 3, 1);
+    const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().col, ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
-  if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => { const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(255,196,90,.75)'); g.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = '#ffcd66'; c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
+  if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
+    if (isSun()) { c.strokeStyle = 'rgba(255,181,71,.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(255,196,90,.75)'); g.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = '#ffcd66'; c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon);
   if (mp.alt > -0.5) {
     const m = dome(Math.max(0, mp.alt), mp.az), q = P(...m), o = P(0, 0, 0);
     // bright limb toward the sun: step from the moon a little along the great circle to the sun
     const s = dome(sun.alt, sun.az), dd = [s[0] - m[0] * dot3(m, s), s[1] - m[1] * dot3(m, s), s[2] - m[2] * dot3(m, s)], dl = Math.hypot(...dd) || 1;
     const q2 = P(m[0] + 0.05 * dd[0] / dl, m[1] + 0.05 * dd[1] / dl, m[2] + 0.05 * dd[2] / dl), ang = Math.atan2(q2[1] - q[1], q2[0] - q[0]), ph = Astro.phase(V3.t);
-    prims.push({ d: q[2] - 0.05, f: () => { c.strokeStyle = 'rgba(245,211,107,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
+    prims.push({ d: q[2] - 0.05, f: () => { if (!isSun()) { c.strokeStyle = 'rgba(245,211,107,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
     keep.push([q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11]);
-    if (ph.frac < 0.04) lab('new moon: unlit, lost in the sun’s glare', q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
+    if (ph.frac < 0.04 && !isSun()) lab('new moon: unlit, lost in the sun’s glare', q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
   }
   prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
   const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? 'you' : 'Berlin', o[0], o[1] + 16, '#c8cde3', 10, 8);
   placeLabels(c, labs, keep);
   // caption (rebuilt only when its content can change)
-  const capKey = 'sky|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
+  const capKey = 'sky|' + S.body + '|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
   if (V3.capKey !== capKey) {
     V3.capKey = capKey;
     const last = cur && cur.pts[cur.pts.length - 1];
+    if (isSun()) { $('v3cap').innerHTML = (cur ? 'Sunrise ' + Core.fmtHM(cur.pts[0].t) + ' in the ' + compass(cur.pts[0].az) + ', highest ' + Math.round(cur.top.alt) + '° at ' + Core.fmtHM(cur.top.t) + ', sunset ' + Core.fmtHM(last.t) + ' in the ' + compass(last.az) + '. ' : '') + 'Press Play to watch the path shift over four weeks.'; return; }
     // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
     const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
     const nm = !thin ? '' : !dk ? 'New moon: it is only up in daytime, next to the sun, so it cannot be seen. ' : 'Thin crescent: look low in the ' + compass(dk.az) + (dk.t < cur.top.t ? ' before dawn' : ' after dusk') + '. ';
@@ -1850,7 +2026,8 @@ function draw3D() {
   c.fillRect(0, 0, W, H);
   if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
-  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (mp.alt > 0 ? 'moon ' + Math.round(mp.alt) + '° ' + compass(mp.az) : 'moon down') + (sun.alt > -6 ? (sun.alt > 0 ? ' · day' : ' · twilight') : '');
+  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? 'sun ' + Math.round(sun.alt) + '° ' + compass(sun.az) : 'sun down')
+    : (mp.alt > 0 ? 'moon ' + Math.round(mp.alt) + '° ' + compass(mp.az) : 'moon down') + (sun.alt > -6 ? (sun.alt > 0 ? ' · day' : ' · twilight') : ''));
 }
 // ---- controls ----
 function setPlaying(on) {
@@ -1874,7 +2051,7 @@ $('v3slider').oninput = () => { range3(); V3.t = V3.t0 + +$('v3slider').value * 
 $('v3back').onclick = () => { setT3(V3.t - DAY); queue3D(); };
 $('v3fwd').onclick = () => { setT3(V3.t + DAY); queue3D(); };
 $('v3use').onclick = () => { // make the rest of the page show the night the 3D clock is in
-  const t = V3.t, ds = nightOf(t); setPlaying(false);
+  const t = V3.t, ds = isSun() ? calDay(t) : nightOf(t); setPlaying(false);
   S.date = ds; $('date').value = ds; dateLabel();
   if (S.hor) refreshNight(); else refreshMoon();
   S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round((t - S.track.t[0]) / (S.track.stepMin * 60000)))); renderTime();
@@ -1909,20 +2086,277 @@ $('v3reset').onclick = () => { // ease the camera back to its default angle and 
 })();
 legend3();
 
+// ---------- sky events ----------
+// Worked out on the device for central Berlin over the coming year: full moons and supermoons, lunar eclipses and solar
+// eclipses as seen from Berlin, the moon or planets close together, oppositions and elongations, meteor showers,
+// solstices and equinoxes. Each event has a moment to jump to, and is shown in moon or sun mode.
+const BER = { lat: 52.52, lon: 13.405 }, HR = 3600000;
+const EV = { list: null, gen: 0, more: false };
+const wrap180 = (a) => ((a % 360) + 540) % 360 - 180;
+const sepDeg = (a1, z1, a2, z2) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a1 * RADc) * Math.sin(a2 * RADc) + Math.cos(a1 * RADc) * Math.cos(a2 * RADc) * Math.cos((z1 - z2) * RADc)))) / RADc;
+function altAz(ra, dec, gast) { // true altitude and azimuth (deg) in Berlin
+  const phi = BER.lat * RADc, H = (gast + BER.lon) * RADc - ra, sa = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
+  return { alt: Math.asin(Math.max(-1, Math.min(1, sa))) / RADc, az: (Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.sin(phi) * Math.cos(H)) / RADc + 360) % 360 };
+}
+// moments where fn(t) crosses zero going up (fn may wrap at ±180)
+function crossings(fn, t0, t1, step) {
+  const out = []; let a = t0, fa = fn(a);
+  for (let b = t0 + step; b <= t1; b += step) {
+    const fb = fn(b);
+    if (fa < 0 && fb >= 0 && fb - fa < 180) { let lo = a, hi = b; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (fn(m) < 0) lo = m; else hi = m; } out.push((lo + hi) / 2); }
+    a = b; fa = fb;
+  }
+  return out;
+}
+function minimize(fn, a, b) { const g = 0.381966; let x1 = a + g * (b - a), x2 = b - g * (b - a), f1 = fn(x1), f2 = fn(x2);
+  for (let k = 0; k < 40; k++) { if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = a + g * (b - a); f1 = fn(x1); } else { a = x1; x1 = x2; f1 = f2; x2 = b - g * (b - a); f2 = fn(x2); } }
+  return (a + b) / 2; }
+const hmB = (t) => Core.fmtHM(t), where = (alt, az) => (alt < 12 ? 'low in the ' : Math.round(alt) + '° high in the ') + compass(az);
+// Lunar eclipse around full moon tF (Meeus ch. 54 shadow radii, 2 % atmosphere enlargement). Times of the umbral phase, visibility from Berlin.
+function lunarEclipse(tF) {
+  const geo = (t) => { const m = Astro.moonGeo(t), s = Astro.sunGeo(t), ar = s.ra + Math.PI, ad = -s.dec;
+    const d = Math.acos(Math.max(-1, Math.min(1, Math.sin(m.dec) * Math.sin(ad) + Math.cos(m.dec) * Math.cos(ad) * Math.cos(m.ra - ar)))) / RADc;
+    const pm = Math.asin(6378.14 / m.dist) / RADc, ss = 0.26656 / s.R, ps = 0.002443 / s.R;
+    return { d, ru: 1.02 * (0.99834 * pm - ss + ps), rp: 1.02 * (0.99834 * pm + ss + ps), sm: 0.2725 * pm }; };
+  const tm = minimize((t) => geo(t).d, tF - 4 * HR, tF + 4 * HR), g = geo(tm);
+  const umag = (g.ru + g.sm - g.d) / (2 * g.sm), pmag = (g.rp + g.sm - g.d) / (2 * g.sm);
+  if (pmag <= 0) return null;
+  const contact = (pen, k) => { const f = (t) => { const q = geo(t); return q.d - ((pen ? q.rp : q.ru) + k * q.sm); };
+    if (f(tm) >= 0) return null;
+    const root = (a, b) => { let fa = f(a); for (let i = 0; i < 30; i++) { const m = (a + b) / 2, fm = f(m); if ((fm < 0) === (fa < 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; };
+    return [root(tm - 5 * HR, tm), root(tm, tm + 5 * HR)]; };
+  const part = umag > 0 ? contact(false, 1) : null, tot = umag >= 1 ? contact(false, -1) : null, span = part || contact(true, 1);
+  if (!part && pmag < 0.9) return null; // shallow penumbral eclipses cannot be noticed
+  let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, BER.lat, BER.lon); if (p.alt > 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
+  if (!best) return null; // the moon is below Berlin's horizon throughout
+  const a0 = Astro.moonPos(span[0], BER.lat, BER.lon).alt, a1 = Astro.moonPos(span[1], BER.lat, BER.lon).alt;
+  const riseSet = a0 < 0 ? ' The moon rises during it.' : a1 < 0 ? ' The moon sets before it ends.' : '';
+  const ds = nightOf(best.t);
+  if (tot) return { t: best.t, body: 'moon', icon: '🌑', title: 'Total lunar eclipse', desc: 'The moon turns copper-red in Earth’s shadow. Totality ' + hmB(tot[0]) + '–' + hmB(tot[1]) + ', partial from ' + hmB(part[0]) + ' to ' + hmB(part[1]) + '; ' + where(best.alt, best.az) + ' at ' + hmB(best.t) + '.' + riseSet, ds };
+  if (part) return { t: best.t, body: 'moon', icon: '🌑', title: 'Partial lunar eclipse', desc: 'Earth’s shadow covers ' + Math.round(umag * 100) + '% of the moon’s width at ' + hmB(tm) + ' (from ' + hmB(part[0]) + ' to ' + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
+  return { t: best.t, body: 'moon', icon: '🌑', title: 'Penumbral lunar eclipse', desc: 'A faint shading on one side of the moon around ' + hmB(tm) + ', ' + where(best.alt, best.az) + '.' + riseSet, ds };
+}
+// fraction of the sun's disc (radius r1) covered by the moon's (r2) at centre distance d
+function overlap(r1, r2, d) {
+  if (d >= r1 + r2) return 0; if (d <= Math.abs(r1 - r2)) return Math.min(1, (r2 * r2) / (r1 * r1));
+  const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)) + r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2)) - 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+  return a / (Math.PI * r1 * r1);
+}
+// Solar eclipse around new moon tN, as seen from Berlin (topocentric moon), while the sun is up
+function solarEclipse(tN) {
+  const at = (t) => { const s = Astro.sunPos(t, BER.lat, BER.lon), m = Astro.moonPos(t, BER.lat, BER.lon), ss = 0.26656 / s.R, sm = Math.asin(1737.4 / (m.dist - 6378 * Math.sin(m.altTrue * RADc))) / RADc;
+    const d = sepDeg(s.altTrue, s.az, m.altTrue, m.az); return { t, s, d, ss, sm, mag: (ss + sm - d) / (2 * ss), up: s.alt > 0 }; };
+  let best = null, first = null, last = null;
+  for (let t = tN - 5 * HR; t <= tN + 5 * HR; t += 120000) { const q = at(t); if (!q.up || q.mag <= 0) continue; if (!first) first = q; last = q; if (!best || q.mag > best.mag) best = q; }
+  if (!best) return null;
+  if (best.t > first.t && best.t < last.t) { const tb = minimize((t) => at(t).d, best.t - 120000, best.t + 120000), q = at(tb); if (q.up && q.mag > best.mag) best = q; }
+  const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
+  if (pct < 1) return null;
+  const edge = last === best ? ' The sun sets while still eclipsed.' : first === best ? ' The sun rises already eclipsed.' : '';
+  return { t: best.t, body: 'sun', icon: '◐', title: 'Partial solar eclipse', desc: 'The moon covers ' + pct + '% of the sun at ' + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + ' (from ' + hmB(first.t) + ' to ' + hmB(last.t) + ').' + edge + ' Never look at the sun without eclipse glasses.', ds: calDay(best.t) };
+}
+// close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
+const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];
+function nightScan(ds) {
+  const [st, en] = nightWindow(ds), out = [];
+  for (let t = st; t <= en; t += 900000) {
+    const sg = Astro.sunGeo(t), sun = altAz(sg.ra, sg.dec, sg.gast); if (sun.alt > -5) continue;
+    const mp = Astro.moonPos(t, BER.lat, BER.lon), objs = [{ n: 'moon', alt: mp.altTrue, az: mp.az, m: -12 }];
+    for (const p of Astro.planets(t)) objs.push(Object.assign(altAz(p.ra, p.dec, sg.gast), { n: p.n, m: p.m }));
+    for (const nm of PAIRSTARS) { const s = SKYCAT.stars.find((x) => x.n === nm); objs.push(Object.assign(altAz(s.ra, s.de, sg.gast), { n: nm === 'Alcyone' ? 'the Pleiades' : nm, m: s.m, star: true })); }
+    out.push({ t, sun: sun.alt, objs });
+  }
+  return out;
+}
+function pairLimit(a, b) { // how close counts as worth a look (deg)
+  if (a.n === 'moon') return b.star ? 2 : (b.n === 'Venus' || b.n === 'Jupiter') ? 4 : 2.5;
+  if (a.star || b.star) return 0; return 2.5;
+}
+async function computeEvents() {
+  const gen = ++EV.gen, now = Date.now(), t0 = now - 12 * HR, t1 = now + 366 * 24 * HR, list = [];
+  const sunLam = (t) => Astro.sunGeo(t).lam, mLam = (t) => Astro.moonGeo(t).lam;
+  // full moons (supermoons) and lunar eclipses; new moons and solar eclipses
+  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t) - 180), t0, t1, 6 * HR)) {
+    const e = lunarEclipse(t); if (e) list.push(e);
+    const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= 0 && tr.alt[k] > 0) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
+    list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? 'Supermoon' : 'Full moon', desc: (dist < 360000 ? 'The full moon close to Earth (' + Math.round(dist / 1000) + ' 000 km), a little bigger and brighter than usual. ' : '') + (rise >= 0 ? 'Rises ' + hmB(tr.t[rise]) + ' in the ' + compass(tr.az[rise]) + '.' : 'Up all night, highest at ' + hmB(tr.t[top]) + '.'), ds });
+  }
+  await tick(); if (gen !== EV.gen) return;
+  for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) { const e = solarEclipse(t); if (e) list.push(e); }
+  // solstices and equinoxes
+  const SEAS = [[0, 'Spring equinox', 'Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.'], [90, 'Longest day', ''], [180, 'Autumn equinox', 'Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.'], [270, 'Shortest day', '']];
+  for (const [L, title, txt] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
+    for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, BER.lat, BER.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } }
+    list.push({ t: th, body: 'sun', icon: '☀', title, desc: txt || ('Sunrise ' + hmB(a) + ', sunset ' + hmB(b) + ': ' + fmtMin((b - a) / 60000) + ' of daylight, and the sun at most ' + Math.round(hi) + '° high.'), ds });
+  }
+  await tick(); if (gen !== EV.gen) return;
+  // planets: oppositions of Mars, Jupiter, Saturn; greatest elongations of Mercury and Venus
+  const pl = (t, n) => Astro.planets(t).find((p) => p.n === n);
+  for (const n of ['Mars', 'Jupiter', 'Saturn']) for (const t of crossings((t) => -wrap180(pl(t, n).lam - sunLam(t) - 180), t0, t1, 48 * HR)) { // retrograde at opposition: the gap shrinks through 180°
+    const ds = nightOf(t), sc = nightScan(ds); let hi = null; for (const s of sc) { const o = s.objs.find((x) => x.n === n); if (!hi || o.alt > hi.alt) hi = Object.assign({ t: s.t }, o); }
+    if (hi) list.push({ t: hi.t, body: 'moon', icon: '🪐', title: n + ' at opposition', desc: n + ' is opposite the sun: up all night and at its brightest (magnitude ' + pl(t, n).m.toFixed(1) + '), highest around ' + hmB(hi.t) + ', ' + where(hi.alt, hi.az) + '.', ds });
+  }
+  for (const n of ['Mercury', 'Venus']) {
+    const el = (t) => { const p = pl(t, n), s = Astro.sunGeo(t); return Math.acos(Math.max(-1, Math.min(1, Math.sin(p.dec) * Math.sin(s.dec) + Math.cos(p.dec) * Math.cos(s.dec) * Math.cos(p.ra - s.ra)))) / RADc; };
+    let e0 = el(t0 - 24 * HR), e1 = el(t0);
+    for (let t = t0 + 24 * HR; t <= t1; t += 24 * HR) {
+      const e2 = el(t);
+      if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0);
+        let when = null; // the planet when the sun is 6° below the horizon (dusk or dawn)
+        for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, sg = Astro.sunGeo(tt), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt < -6 && ((east && k > 144) || (!east && k < 144))) { const p = pl(tt, n); when = Object.assign({ t: tt }, altAz(p.ra, p.dec, sg.gast)); if (!east) continue; break; } }
+        if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ t: when.t, body: 'moon', icon: '🪐', title: n + (east ? ' in the evening sky' : ' in the morning sky'), desc: n + ' is at its farthest from the sun (' + Math.round(e1) + '°): ' + where(when.alt, when.az) + ' at ' + hmB(when.t) + (east ? ', after sunset.' : ', before sunrise.') + (n === 'Mercury' ? ' The best chance this season to catch it.' : ''), ds: east ? ds : addDays(ds, -1) });
+      }
+      e0 = e1; e1 = e2;
+    }
+  }
+  await tick(); if (gen !== EV.gen) return;
+  // pairs, night by night
+  const nights = [], d0 = nightOf(t0);
+  for (let j = 0; j < 366; j++) {
+    const ds = addDays(d0, j), sc = nightScan(ds), best = new Map();
+    for (const s of sc) for (let a = 0; a < s.objs.length; a++) for (let b = a + 1; b < s.objs.length; b++) {
+      const A = s.objs[a], Bo = s.objs[b], lim = pairLimit(A, Bo); if (!lim || A.alt < 6 || Bo.alt < 6 || (Bo.m > 2.2 && !Bo.star) || A.m > 2.2) continue; // the named stars always count
+      if (s.sun > -6 && !(A.m < -3 || Bo.m < -1.5)) continue; // twilight: only with the moon, Venus or Jupiter
+      const d = sepDeg(A.alt, A.az, Bo.alt, Bo.az), key = A.n + '|' + Bo.n, o = best.get(key);
+      if (!o || d < o.d) best.set(key, { d, t: s.t, A, B: Bo, lim });
+    }
+    nights.push({ ds, best });
+    if (j % 30 === 29) { await tick(); if (gen !== EV.gen) return; }
+  }
+  const keys = new Set(); nights.forEach((n) => n.best.forEach((_, k) => keys.add(k)));
+  for (const k of keys) for (let j = 0; j < nights.length; j++) {
+    const o = nights[j].best.get(k); if (!o || o.d > o.lim) continue;
+    const prev = j > 0 && nights[j - 1].best.get(k), next = j + 1 < nights.length && nights[j + 1].best.get(k);
+    if ((prev && prev.d < o.d) || (next && next.d <= o.d)) continue; // keep the closest night only
+    const moon = o.A.n === 'moon', near = o.d < 0.6;
+    list.push({ t: o.t, body: 'moon', icon: '✦', title: moon ? 'Moon near ' + o.B.n : o.A.n + ' meets ' + o.B.n,
+      desc: (moon ? (near ? 'The moon passes right by ' + o.B.n : 'The moon ' + o.d.toFixed(1) + '° from ' + o.B.n) : o.A.n + ' and ' + o.B.n + ' ' + o.d.toFixed(1) + '° apart') + ' at ' + hmB(o.t) + ', ' + where((o.A.alt + o.B.alt) / 2, (o.A.az + (wrap180(o.B.az - o.A.az)) / 2 + 360) % 360) + '.', ds: nights[j].ds });
+  }
+  // meteor showers: [name, month, night of, ZHR, radiant RA, Dec (deg), population index]
+  const SHOWERS = [['Quadrantids', 1, 3, 110, 230, 49, 2.1], ['Lyrids', 4, 21, 18, 271, 34, 2.1], ['Perseids', 8, 12, 100, 48, 58, 2.2], ['Orionids', 10, 20, 20, 95, 16, 2.5], ['Leonids', 11, 16, 15, 152, 22, 2.5], ['Geminids', 12, 13, 150, 112, 33, 2.6], ['Ursids', 12, 21, 10, 217, 76, 3.0]];
+  const y0 = +calDay(t0).slice(0, 4);
+  for (const y of [y0, y0 + 1]) for (const [name, mo, dd, zhr, ra, de, r] of SHOWERS) {
+    const ds = y + '-' + two(mo) + '-' + two(dd), [st, en] = nightWindow(ds); if (en < t0 || st > t1) continue;
+    let best = null;
+    for (let t = st; t <= en; t += 1800000) { const sg = Astro.sunGeo(t), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt > -12) continue;
+      const rad = altAz(ra * RADc, de * RADc, sg.gast); if (rad.alt < 10) continue;
+      const mp = Astro.moonPos(t, BER.lat, BER.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, lm = 4.2 - 1.2 * mf; // a dark corner of a city park; moonlight hides the faint ones
+      const rate = zhr * Math.sin(rad.alt * RADc) * Math.pow(r, lm - 6.5); if (!best || rate > best.rate) best = { t, rate, rad, mf }; }
+    if (!best || best.rate < 2) continue;
+    list.push({ t: best.t, body: 'moon', icon: '☄', title: name + ' meteor shower', desc: 'Peak night. From a dark corner of a park, perhaps ' + Math.max(1, Math.round(best.rate)) + ' an hour around ' + hmB(best.t) + ', the bright ones only; look ' + (best.rad.alt > 60 ? 'up, anywhere' : 'towards the ' + compass(best.rad.az) + ', about halfway up') + '.' + (best.mf > 0.5 ? ' The bright moon washes out many.' : best.mf > 0 ? '' : ' No moon in the way.'), ds });
+  }
+  list.sort((a, b) => a.t - b.t);
+  EV.list = list.filter((e) => e.t >= t0 && e.t <= t1); renderEvents(); renderNights();
+}
+// the night's moon track for central Berlin (used before any search)
+function trackFor0(ds) { const [st, en] = nightWindow(ds); return Core.makeTrack(Astro, st, en, 5, BER.lat, BER.lon, 'moon'); }
+function renderEvents() {
+  const el = $('events'); if (!el) return;
+  if (!EV.list) { el.innerHTML = '<span class="muted">Working out the coming year …</span>'; return; }
+  const all = EV.list.filter((e) => e.body === S.body), shown = EV.more ? all : all.slice(0, 5);
+  $('evMore').classList.toggle('hide', all.length <= 5); $('evMore').textContent = EV.more ? 'Show fewer' : 'Show all ' + all.length + ' in the next year';
+  el.innerHTML = shown.length ? shown.map((e) => { const c = cloudAt(e.t);
+    return '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="cloud forecast">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+    : '<span class="muted">Nothing special in the next year.</span>';
+  el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
+}
+$('evMore').onclick = () => { EV.more = !EV.more; renderEvents(); };
+// show the event's moment everywhere: mode, date, time on the timeline
+function jumpTo(e) {
+  if (S.body !== e.body) setBody(e.body);
+  S.date = e.ds; $('date').value = e.ds; dateLabel();
+  S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon();
+  S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round((e.t - S.track.t[0]) / (S.track.stepMin * 60000)))); renderTime(); renderTop();
+  $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function eventsOn(ds) { return EV.list ? EV.list.filter((e) => e.ds === ds && e.body === S.body) : []; }
+
+// ---------- clouds ----------
+// Hourly cloud cover for the next 16 days from Open-Meteo (CC BY 4.0), for a fixed 3 × 3 grid over Berlin: every copy
+// of the app sends the same request, so it says nothing about where you are. The nearest grid point is picked here.
+const CLOUD = { api: new URLSearchParams(location.search).get('cloudapi') || 'https://api.open-meteo.com/v1/forecast', grid: [] };
+for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) CLOUD.grid.push([la, lo]);
+async function loadClouds(force) {
+  if (!S.cloudOn) { cloudsChanged(); return; }
+  if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
+  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR) { S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
+  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  try {
+    const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
+    if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
+    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high })) };
+    try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
+    S.cloudErr = '';
+  } catch (e) { S.cloudErr = e.message; }
+  cloudsChanged();
+}
+// cloud cover (%) at time t over the search centre, interpolated between hours; null outside the forecast
+function cloudAt(t) {
+  const C = S.cloudOn && S.clouds; if (!C) return null;
+  let p = C.pts[0], bd = 1e9; for (const q of C.pts) { const d = (q.lat - S.lat) ** 2 + ((q.lon - S.lon) * 0.61) ** 2; if (d < bd) { bd = d; p = q; } }
+  const x = (t - p.t0) / HR, i = Math.floor(x); if (i < 0 || i + 1 >= p.c.length || p.c[i] == null || p.c[i + 1] == null) return null;
+  const f = x - i, v = (a) => a[i] + (a[i + 1] - a[i]) * f;
+  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi) };
+}
+const cloudCat = (c) => (c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy
+const cloudWord = (c) => (c.c < 25 ? 'clear' : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? 'thin high cloud' : c.c < 70 ? 'partly cloudy' : c.c < 90 ? 'mostly cloudy' : 'overcast');
+// "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
+function cloudStory(tr, use) {
+  let runs = [];
+  for (let k = 0; k < tr.n; k++) { if (!use(k)) continue; const c = cloudAt(tr.t[k]); if (!c) continue; const cat = cloudCat(c), r = runs[runs.length - 1];
+    if (r && r.cat === cat && r.b === k - 1) r.b = k; else runs.push({ cat, a: k, b: k }); }
+  if (!runs.length) return '';
+  for (let guard = 0; runs.length > 1 && guard < 50; guard++) { // fold runs shorter than 1.5 h into a neighbour
+    let i = -1; runs.forEach((r, j) => { if (r.b - r.a < 17 && (i < 0 || r.b - r.a < runs[i].b - runs[i].a)) i = j; }); if (i < 0) break;
+    const nb = i === 0 ? 1 : i === runs.length - 1 ? i - 1 : (runs[i - 1].b - runs[i - 1].a >= runs[i + 1].b - runs[i + 1].a ? i - 1 : i + 1);
+    runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
+    runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
+  }
+  const W = ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? 'all day' : 'all night';
+  if (runs.length === 1) return W[runs[0].cat] + ' ' + whole;
+  if (runs.length === 2) return W[runs[0].cat] + ' until ' + hm(runs[1].a) + ', then ' + W[runs[1].cat];
+  if (runs.length === 3) return W[runs[0].cat] + ' until ' + hm(runs[1].a) + ', ' + W[runs[1].cat] + ' until ' + hm(runs[2].a) + ', then ' + W[runs[2].cat];
+  const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
+  return 'changeable' + (clear ? ', clearest ' + hm(clear.a) + '–' + hm(clear.b) : '');
+}
+function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
+const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
+function renderCloudSum() {
+  const el = $('cloudSum'), tr = S.track; if (!el) return;
+  const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
+  el.textContent = st ? '☁ Forecast: ' + st + (isSun() ? '' : ' (while the moon is up)') : '';
+  el.classList.toggle('hide', !st);
+}
+function cloudsChanged() {
+  const i = $('cloudInfo');
+  if (i) i.textContent = !S.cloudOn ? 'Off: no request is made.' : S.clouds ? 'Updated ' + Core.fmtHM(S.clouds.at) + ' · covers the next 16 days' + (S.cloudErr ? ' · last update failed' : '') : S.cloudErr ? 'Could not load the forecast (' + S.cloudErr + ').' : 'Loading …';
+  renderCloudSum(); if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
+}
+try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
+$('cloudOn').checked = S.cloudOn;
+$('cloudOn').onchange = () => { S.cloudOn = $('cloudOn').checked; try { localStorage.setItem('moonspots-clouds-off', S.cloudOn ? '0' : '1'); } catch (e) { /* session only */ } if (S.cloudOn) loadClouds(); else cloudsChanged(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadClouds(); });
+
+
 // ---------- init ----------
 window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
-S.date = tonightStr(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
+bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
-    const o = await fetchJSON('tiles/overview.json', { cache: 'force-cache' }, 30000); if (!o || o.format !== 'moonspots-overview/1') return;
+    const o = await fetchJSON('tiles/overview.json', { cache: 'no-cache' }, 30000); if (!o || !/^moonspots-overview\/[12]$/.test(o.format)) return;
     const dec = (arr) => { const pts = new Float32Array(arr.length); let a = 0, b = 0, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
       for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       return { pts, bb: [x0, y0, x1, y1] }; };
-    OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec) };
+    OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec),
+      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+    markLocalDistricts();
     drawMap();
   } catch (e) { /* the map still works without it */ }
 }
+setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
@@ -1930,11 +2364,13 @@ async function loadOverview() {
     const r = await race(fetch('tiles/index.json', { cache: 'no-store' }), 4000);
     if (r && r.ok) {
       const ix = await r.json();
-      if (ix && ix.format === 'moonspots-tiles/1') {
-        S.baked = ix;
+      if (ix && ix.format === 'moonspots-tiles/2') {
+        S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
+        try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
         [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + ' · built in'; });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
+        S.packReady = loadPackState(); await S.packReady;
       }
     }
   } catch (e) { /* none */ }
@@ -1946,7 +2382,7 @@ async function loadOverview() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S;
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list }; // for the test scripts
 })();
 </script>
 </body>
