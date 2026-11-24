@@ -1068,7 +1068,7 @@ function adoptFeatures(features, source, persist, extra) {
   S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null;
   buildSceneNow();
   dataInfo();
-  if (persist) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
+  if (persist && !S.baked) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
 }
 $('btnSave').onclick = () => {
   if (!S.features) return;
@@ -2275,7 +2275,7 @@ function eventsOn(ds) { return EV.list ? EV.list.filter((e) => e.ds === ds && e.
 // ---------- clouds ----------
 // Hourly cloud cover for the next 16 days from Open-Meteo (CC BY 4.0), for a fixed 3 × 3 grid over Berlin: every copy
 // of the app sends the same request, so it says nothing about where you are. The nearest grid point is picked here.
-const CLOUD = { api: new URLSearchParams(location.search).get('cloudapi') || 'https://api.open-meteo.com/v1/forecast', grid: [] };
+const CLOUD = { api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('cloudapi')) || 'https://api.open-meteo.com/v1/forecast', grid: [] }; // the override is for local tests only
 for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) CLOUD.grid.push([la, lo]);
 async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
@@ -2370,6 +2370,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
         [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + ' · built in'; });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
+        idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
         S.packReady = loadPackState(); await S.packReady;
       }
     }
