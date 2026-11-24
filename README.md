@@ -155,9 +155,12 @@ The cloud forecast for the next 16 days appears in several places:
 | **Clouds** | Hourly total, low, mid and high cloud from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 1,205 tiles of about 1 km covering Berlin, grouped into one pack per district (6 to 12 MB compressed, 109 MB for the whole city). Buildings just over the city boundary in Brandenburg are not included. |
 
-**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The app makes two kinds of request, and neither contains anything about you:
+**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md). The app makes two kinds of request, and neither contains anything about you:
 - **District packs:** a fixed file per district on a static site. The request names the district and nothing else.
 - **Cloud forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
+- **Google Maps:** opened only when you tap *Open in Google Maps*, with that spot's coordinates.
+
+Like any website, these services see the phone's IP address and the browser's standard information (Android and browser version, phone model).
 
 ---
 
@@ -200,7 +203,7 @@ tools/publish-data.sh $OUT                                # district packs to th
 
 ### The data site
 
-The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet.
+The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet. It also publishes [PRIVACY.md](PRIVACY.md) at `…/moon-spots-data/privacy`, the address to give the Play Store.
 
 ### Building the Android app
 
