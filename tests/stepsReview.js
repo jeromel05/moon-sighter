@@ -1,4 +1,4 @@
-// review fixes: the pin moved while the download question is open, a missing pack on the data site, the Pleiades in events
+// review fixes: the pin moved while the download question is open, a missing pack on the data site, a pack that fails its fingerprint, the Pleiades in events
 const pin = (lat, lon) => ({ eval: `__S.lat=${lat};__S.lon=${lon};document.getElementById('latlon').value='${lat}, ${lon}';document.getElementById('latlon').onchange();1` });
 const asked = "!document.getElementById('packAsk').classList.contains('hide')";
 module.exports = [
@@ -12,5 +12,10 @@ module.exports = [
   { eval: "__S.baked.host='missing/';document.getElementById('packYes').click();1" },
   { wait: "/Download failed/.test(document.getElementById('status').textContent)", ms: 30000, label: '404' },
   { eval: "document.getElementById('status').textContent", label: 'message' },
+  // a pack whose bytes do not match the fingerprint in the app is rejected and leaves nothing behind
+  { eval: "__S.baked.host='host/'; __S.baked.packs.find(p=>p.id==='spandau').sha256='0'.repeat(64); document.getElementById('go').click(); 1" },
+  { wait: asked, ms: 20000 }, { eval: "document.getElementById('packYes').click();1" },
+  { wait: "/Download/.test(document.getElementById('status').textContent) && !__S.busy", ms: 60000, label: 'tampered pack' },
+  { eval: "document.getElementById('status').textContent + ' | stored: ' + [...__S.packsHave.keys()]", label: 'damaged message' },
   { eval: "document.getElementById('err').textContent || 'no errors shown'", label: 'error box' }
 ];

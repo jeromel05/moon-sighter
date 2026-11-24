@@ -1,10 +1,12 @@
 // minimal Chrome DevTools driver: node cdp.js <url> <outPrefix>
 const { spawn } = require('child_process');
 const url = process.argv[2], out = process.argv[3] || 'shot';
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=9333', '--user-data-dir=' + __dirname + '/chrome-prof', '--window-size='+(process.env.W||430)+','+(process.env.H||2400), '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const PORT = +(process.env.PORT || 9333), PROF = __dirname + '/chrome-prof' + (process.env.PORT ? '-' + PORT : ''); // PORT lets several runs share the machine
+require('fs').rmSync(PROF, { recursive: true, force: true }); // every run starts with a fresh browser profile
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=' + PORT, '--user-data-dir=' + PROF, '--window-size='+(process.env.W||430)+','+(process.env.H||2400), '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  let tabs; for (let i = 0; i < 50; i++) { try { tabs = await (await fetch('http://127.0.0.1:9333/json')).json(); break; } catch (e) { await sleep(200); } }
+  let tabs; for (let i = 0; i < 50; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + PORT + '/json')).json(); break; } catch (e) { await sleep(200); } }
   const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => ws.onopen = r);
   let id = 0; const pend = new Map(); const logs = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } else if (d.method === 'Runtime.consoleAPICalled') logs.push(d.params.args.map((a) => a.value).join(' ')); else if (d.method === 'Network.requestWillBeSent') logs.push('REQ ' + d.params.request.method + ' ' + d.params.request.url.slice(0, 300) + (d.params.request.postData ? ' BODY ' + d.params.request.postData.slice(0, 160) : '')); else if (d.method === 'Runtime.exceptionThrown') logs.push('EXC ' + JSON.stringify(d.params.exceptionDetails).slice(0, 400)); };

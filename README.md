@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Runs on your phone, works offline · all of Berlin, one district at a time · one HTML file · Android app included
+  Runs on your phone, works offline · all of Berlin, one district at a time · English and German · one HTML file · Android app included
 </p>
 
 ---
@@ -139,6 +139,12 @@ The cloud forecast for the next 16 days appears in several places:
   <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky: full moon, the moon near Jupiter, the Geminids, a supermoon">
 </p>
 
+### 9. German, and a red screen for the dark
+
+The app follows the phone's language: German on a German phone, English otherwise. **Settings → Language** overrides it.
+
+The eye button on the map (also under **Settings**) switches to **red night mode**. The whole screen turns dim red, which keeps your eyes adapted to the dark while you look for the moon or stars. Spots where the moon is visible stay bright and blocked ones go dark, so the map stays readable.
+
 ---
 
 ## What's under the hood
@@ -171,7 +177,7 @@ Like any website, these services see the phone's IP address and the browser's st
 **Browser.** Serve the folder and open it:
 
 ```sh
-python3 -m http.server 8767   # then open http://localhost:8767/
+python3 tests/serve.py 8767   # then open http://localhost:8767/
 ```
 
 ## Project layout
@@ -211,10 +217,18 @@ You need JDK 21 and the Android SDK; their paths are set in `build.sh`. Release 
 
 ### Tests
 
-`tests/cdp.js` drives headless Chrome over the DevTools protocol. It needs Node 22+ and Chrome installed, and emulates a Samsung Galaxy S25 with touch. `stepsPacks.js` covers district downloads (serve the packs locally and point `host` in `tiles/index.json` at them), `stepsSun.js` covers sun mode, and `stepsEvents.js` covers events (including past eclipses checked against published times) and clouds:
+The tests drive headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Samsung Galaxy S25 with touch. They need Node 22+ and Chrome. Serve the app with the test server, then run a set; several browsers run at once.
 
 ```sh
-W=360 H=780 DPR=3 node tests/cdp.js "http://localhost:8767/?v=1" /tmp/shot stepsUI.js
+python3 tests/serve.py 8767 &      # like python3 -m http.server, but copes with parallel browsers
+tests/run.sh                       # quick set, about 30 s: main flows in English and German, packs, sun mode, events, clouds
+tests/run.sh full                  # everything, about 40 s more: races, playback, edge cases; run before a release
+```
+
+District downloads need the packs served too: put them in a `host/` folder next to the page and set `host` in `tiles/index.json` to `host/`. One script can also be run alone:
+
+```sh
+W=360 H=780 DPR=3 node tests/cdp.js "http://localhost:8767/" /tmp/shot stepsUI.js
 ```
 
 ## Data and credits

@@ -3,7 +3,7 @@
 //   <outDir>/app/tiles/   index.json, overview.json and the built-in tiles: copy into android-app/www/tiles
 //   <outDir>/host/        packs/<district>-<date>.ndjson.gz and a README: publish as the static data site
 // A pack is gzip-compressed lines of "<tile key>\t<tile JSON>". Tiles on a district border go into both packs.
-const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const OUT = process.argv[2], TILES = path.join(OUT, 'tiles');
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'bake/grid.json')));
 const HOST = process.env.HOST || 'https://jeromel05.github.io/moon-spots-data/';
@@ -40,7 +40,7 @@ for (const name of BEZIRKE) {
   const keys = [...members.get(name)].sort(), id = slug(name), file = 'packs/' + id + '-' + stamp + '.ndjson.gz';
   const text = keys.map((k) => k + '\t' + fs.readFileSync(path.join(TILES, 't_' + k + '.json'), 'utf8')).join('\n') + '\n';
   const gz = zlib.gzipSync(text, { level: 9 }); fs.writeFileSync(path.join(OUT, 'host', file), gz);
-  packs.push({ id, name, file, bytes: gz.length, raw: Buffer.byteLength(text), tiles: keys });
+  packs.push({ id, name, file, bytes: gz.length, raw: Buffer.byteLength(text), sha256: crypto.createHash('sha256').update(gz).digest('hex'), tiles: keys });
   console.log(name.padEnd(28), String(keys.length).padStart(4), 'tiles', (Buffer.byteLength(text) / 1e6).toFixed(1).padStart(6), 'MB ->', (gz.length / 1e6).toFixed(1).padStart(5), 'MB');
 }
 const last = (k) => k.split('_').map(Number), ii = have.map((k) => last(k)[0]), jj = have.map((k) => last(k)[1]);

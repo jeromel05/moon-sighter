@@ -60,7 +60,7 @@ ul.notes li{margin:3px 0}
 .fab{position:absolute;left:8px;top:8px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:rgba(19,26,48,.92);display:flex;align-items:center;justify-content:center}
 .mapgo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap;padding:10px 20px;transition:opacity .2s}
 .mapgo.gone{opacity:0;pointer-events:none}
-.maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(11,17,38,.88);font-size:13px;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity .3s}
+.maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(11,17,38,.88);font-size:13px;padding:6px 12px;border-radius:14px;pointer-events:none;width:max-content;max-width:calc(100% - 132px);text-align:center;transition:opacity .3s} /* between the buttons on both sides */
 .maphint.gone{opacity:0}
 #modes{margin-top:10px}
 #status:empty{display:none}#status{margin-top:6px}
@@ -83,11 +83,16 @@ a.btnlink{display:inline-block;margin-top:10px;padding:8px 14px;border:1px solid
 body.sun{--moon:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
+@media (max-width:400px){#topbar{gap:4px;padding:8px 0}.seg button{padding:0 7px}.datebar{gap:3px}.datebar .ic{min-width:34px;width:34px}.datepick{min-width:0;padding:0 8px}}
+.datepick{white-space:nowrap}
 .seg button.on{background:var(--moon);color:#1a1630;font-weight:650}
 .ask{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0e1427;font-size:14px}
 .list .it.ev{justify-content:flex-start;align-items:flex-start}.evi{flex:0 0 22px;text-align:center}.evt{flex:1;min-width:0}.evt .muted{margin-top:2px}
 #cloudSum{font-size:13px;color:var(--mu);margin:-4px 0 8px}
 .list .it .sz{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}.list .it button{min-height:34px;padding:4px 12px;font-size:13px}
+#redveil{display:none;position:fixed;inset:0;background:#ff2200;mix-blend-mode:multiply;pointer-events:none;z-index:50}
+body.red #redveil{display:block}body.red main{filter:grayscale(1) brightness(.8)}
+.fab.fab2{top:58px}.fab2 svg{color:#f0647e}
 input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:transparent;accent-color:var(--moon);margin:6px 0 0}
 </style>
 </head>
@@ -106,6 +111,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
   <div class="mapwrap">
     <canvas id="map" style="touch-action:none"></canvas>
     <button id="loc" class="fab" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
   </div>
@@ -167,6 +173,8 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
     <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
+    <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
     <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
     <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
     <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
@@ -182,7 +190,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
   </div>
 </details>
 
-<details class="card">
+<details class="card" id="about">
   <summary>About</summary>
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
@@ -197,6 +205,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 </details>
 <div id="err"></div>
 </main>
+<div id="redveil"></div>
 
 <script>
 // Moon / sun position (Meeus, "Astronomical Algorithms" ch. 25 & 47, truncated series).
@@ -930,6 +939,57 @@ const Core = (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // inside the Android app
+// language: German when chosen under Settings, or on "automatic" when the phone is set to German; English otherwise
+const LANGPREF = (() => { try { return localStorage.getItem('moonspots-lang') || 'auto'; } catch (e) { return 'auto'; } })();
+const GER = LANGPREF === 'de' || (LANGPREF === 'auto' && /^de\b/i.test(navigator.language || ''));
+const TX = (en, de) => (GER ? de : en);
+const nf = (x, d) => (GER ? x.toFixed(d).replace('.', ',') : x.toFixed(d)); // decimal comma in German
+const LOCALE = GER ? 'de-DE' : 'en-GB';
+const PL_DE = { Mercury: 'Merkur', moon: 'Mond', 'the Pleiades': 'den Plejaden' };
+const plName = (n) => (GER && PL_DE[n]) || n;
+const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder' };
+const conName = (n) => (GER && CON_DE[n]) || n;
+const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel', 'First quarter': 'Erstes Viertel', 'Waxing gibbous': 'Zunehmender Mond', 'Full moon': 'Vollmond', 'Waning gibbous': 'Abnehmender Mond', 'Last quarter': 'Letztes Viertel', 'Waning crescent': 'Abnehmende Sichel' };
+const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
+const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
+// the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+const DE_TEXT = [
+  ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
+  ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
+  ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Abspielen'], ['#v3reset', 'Ansicht zurücksetzen'],
+  ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
+  ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
+  ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
+  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolkenvorhersage'],
+  ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
+  ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
+  ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
+];
+const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
+  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen']];
+const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
+<li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
+<li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
+<li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
+<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst, und nie gesendet oder gespeichert.</li>
+<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolkenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du auf <i>In Google Maps öffnen</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
+<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
+if (GER) {
+  document.documentElement.lang = 'de';
+  for (const [sel, t] of DE_TEXT) { const el = sel[0] === '@' ? $(sel.slice(1)).closest('label') : document.querySelector(sel); if (!el) continue; /* '@id': the label around that checkbox */ const tn = el.querySelector('input') ? [...el.childNodes].reverse().find((x) => x.nodeType === 3 && x.data.trim()) : null; if (tn) tn.data = ' ' + t; else el.textContent = t; }
+  for (const [sel, t] of DE_ARIA) { const el = document.querySelector(sel); if (el) el.setAttribute('aria-label', t); }
+  const ab = document.querySelector('#about ul'); if (ab) ab.innerHTML = DE_ABOUT;
+}
+$('lang').value = LANGPREF;
+$('lang').onchange = () => { try { localStorage.setItem('moonspots-lang', $('lang').value); } catch (e) { /* this session only */ } location.reload(); };
+// red night mode: the page in shades of red, dimmed
+function setRed(on) { document.body.classList.toggle('red', on); $('redOn').checked = on; try { localStorage.setItem('moonspots-red', on ? '1' : '0'); } catch (e) { /* this session only */ } }
+$('redBtn').onclick = () => setRed(!document.body.classList.contains('red'));
+$('redOn').onchange = () => setRed($('redOn').checked);
+try { if (localStorage.getItem('moonspots-red') === '1') setRed(true); } catch (e) { /* off */ }
 window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + ' @' + (e.lineno || '') + '\n'; });
 window.addEventListener('unhandledrejection', (e) => { $('err').textContent += 'promise: ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 
@@ -951,7 +1011,7 @@ let OV = null; // overview base map of the built-in region (main streets, parks,
 const two = (n) => (n < 10 ? '0' : '') + n;
 const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
-const compass = (az) => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][(Math.round(az / 22.5) % 16 + 16) % 16];
+const compass = (az) => (GER ? ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'] : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'])[(Math.round(az / 22.5) % 16 + 16) % 16];
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
 function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
 function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
@@ -976,16 +1036,16 @@ function setStatus(msg, pct) {
   const w = $('barWrap');
   if (pct == null) { $('status').textContent = msg || ''; w.classList.add('hide'); return; }
   $('status').textContent = msg || ''; w.classList.remove('hide'); $('bar').style.width = Math.round(pct * 100) + '%';
-  $('go').textContent = 'Searching … ' + Math.round(pct * 100) + '%';
+  $('go').textContent = TX('Searching … ', 'Suche … ') + Math.round(pct * 100) + '%';
 }
 // the floating search button shows while the pin has no results yet
 function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending));
-  if (!S.busy) { b.disabled = false; b.textContent = isSun() ? 'Find sunny spots here' : 'Find moon spots here'; } else b.disabled = true;
+  if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
 function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }
-const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
-function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? 'Today' : 'Tonight') : S.date === addDays(t, 1) ? 'Tomorrow' : fmtDate(S.date); }
+const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? TX('Tomorrow', 'Morgen') : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -994,11 +1054,11 @@ function bodyTexts() {
   const sun = isSun();
   document.body.classList.toggle('sun', sun);
   document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
-  $('chipTotal').textContent = sun ? 'Whole day' : 'Whole night';
-  $('topH').textContent = sun ? 'Sunniest spots' : 'Best spots';
-  $('nightsH').textContent = sun ? 'Coming days · sunniest spot' : 'Coming nights · best spot';
-  $('v3H').textContent = sun ? 'The sun’s path in 3D' : 'The moon’s path in 3D';
-  $('v3use').textContent = sun ? 'Show this day' : 'Show this night';
+  $('chipTotal').textContent = sun ? TX('Whole day', 'Ganzer Tag') : TX('Whole night', 'Ganze Nacht');
+  $('topH').textContent = sun ? TX('Sunniest spots', 'Sonnigste Plätze') : TX('Best spots', 'Beste Plätze');
+  $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
+  $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
+  $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
   ['starsH', 'stars', 'chipOrbit'].forEach((k) => $(k).classList.toggle('hide', sun));
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
@@ -1034,9 +1094,9 @@ $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
 $('loc').onclick = () => {
   const fail = (e) => setStatus(NATIVE
-    ? 'Could not get your location' + (e && e.code === 1 ? ': allow it under Settings → Apps → Moon spots → Permissions.' : '. Is location switched on?')
-    : 'Location is blocked in this viewer. Tap the map instead.');
-  try { setStatus('Finding your location …'); navigator.geolocation.getCurrentPosition((p) => { $('preset').selectedIndex = -1; setStatus(''); moveTo(p.coords.latitude, p.coords.longitude); }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 }); }
+    ? TX('Could not get your location', 'Standort nicht verfügbar') + (e && e.code === 1 ? TX(': allow it under Settings → Apps → Moon spots → Permissions.', ': erlaube ihn unter Einstellungen → Apps → Moon spots → Berechtigungen.') : TX('. Is location switched on?', '. Ist der Standort eingeschaltet?'))
+    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.'));
+  try { setStatus(TX('Finding your location …', 'Standort wird gesucht …')); navigator.geolocation.getCurrentPosition((p) => { $('preset').selectedIndex = -1; setStatus(''); moveTo(p.coords.latitude, p.coords.longitude); }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 }); }
   catch (e) { fail(e); }
 };
 
@@ -1044,10 +1104,10 @@ $('loc').onclick = () => {
 function bboxFor(lat, lon, r) { const m = r + 600, dlat = m / 111195, dlon = m / (111195 * Math.cos(lat * Math.PI / 180)); return [lat - dlat, lon - dlon, lat + dlat, lon + dlon]; }
 function dataInfo() {
   const el = $('dataInfo');
-  if (!S.features) { el.innerHTML = S.baked ? 'Built in: ' + esc(S.baked.builtin.label) + ' (' + esc(S.baked.built) + '). The other districts download once, the first time you search there.' : 'No map data loaded yet.'; return; }
+  if (!S.features) { el.innerHTML = S.baked ? TX('Built in: ', 'Eingebaut: ') + esc(TX(S.baked.builtin.label, S.baked.builtin.label.replace(' and ', ' und '))) + ' (' + esc(S.baked.built) + ')' + TX('. The other districts download once, the first time you search there.', '. Die anderen Bezirke werden einmalig geladen, wenn du dort zum ersten Mal suchst.') : TX('No map data loaded yet.', 'Noch keine Kartendaten geladen.'); return; }
   const sc = S.scene || Core.buildScene(S.features, { defaultHeight: S.defH }), st = sc.stats, pct = st.buildings ? Math.round(100 * st.tagged / st.buildings) : 0;
-  el.innerHTML = '<b>' + st.buildings.toLocaleString() + '</b> buildings (' + pct + '% with real heights)' + (st.trees ? ', <b>' + st.trees.toLocaleString() + '</b> trees' : '') + '. ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
-    (S.source.indexOf('Demo') >= 0 ? '<div class="warn">Synthetic demo city, not real Berlin.</div>' : '');
+  el.innerHTML = '<b>' + st.buildings.toLocaleString(LOCALE) + '</b> ' + TX('buildings (', 'Gebäude (') + pct + TX('% with real heights)', '% mit echter Höhe)') + (st.trees ? ', <b>' + st.trees.toLocaleString(LOCALE) + '</b> ' + TX('trees', 'Bäume') : '') + '. ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
+    (S.source.indexOf('Demo') >= 0 ? '<div class="warn">' + TX('Synthetic demo city, not real Berlin.', 'Erfundene Demo-Stadt, nicht das echte Berlin.') + '</div>' : '');
   $('btnSave').classList.toggle('hide', S.source.indexOf('Demo') >= 0 || !!S.baked || NATIVE); // the hosted viewer and the app cannot save files
 }
 async function idb(op, key, val) {
@@ -1090,14 +1150,14 @@ $('btnFile').onclick = () => $('file').click();
 $('file').onchange = async () => {
   const f = $('file').files[0]; if (!f) return;
   try {
-    setStatus('Reading ' + f.name + ' …', 0.1); await tick();
-    const json = JSON.parse(await f.text()); setStatus('Parsing …', 0.5); await tick();
+    setStatus(TX('Reading ', 'Lese ') + f.name + ' …', 0.1); await tick();
+    const json = JSON.parse(await f.text()); setStatus(TX('Parsing …', 'Verarbeite …'), 0.5); await tick();
     const d = Core.dataFromAny(json);
-    adoptFeatures(d.features, d.source ? d.source + ' via ' + f.name : 'file ' + f.name, true, d); centreOnData(); setStatus('Map data loaded.');
-  } catch (e) { setStatus('Could not use that file: ' + e.message); }
+    adoptFeatures(d.features, d.source ? d.source + ' via ' + f.name : 'file ' + f.name, true, d); centreOnData(); setStatus(TX('Map data loaded.', 'Kartendaten geladen.'));
+  } catch (e) { setStatus(TX('Could not use that file: ', 'Datei nicht nutzbar: ') + e.message); }
   $('file').value = '';
 };
-$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; setStatus('Demo city loaded.'); moveTo(52.4990, 13.4177); };
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }
@@ -1138,13 +1198,14 @@ function packsChanged() {
   S.packVer = (S.packVer || 0) + 1; markLocalDistricts(); renderPacks(); drawMap();
 }
 function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
-const mb = (b) => (b / 1e6 < 10 ? (b / 1e6).toFixed(1) : Math.round(b / 1e6)) + ' MB';
+const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
 async function downloadPack(p, onFrac) {
-  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack the download');
-  const r = await fetch(new URL(S.baked.host + p.file, location.href).href, { cache: 'no-store' });
-  if (!r.ok) throw new Error(r.status === 404 ? 'the data site does not have this district yet' : 'HTTP ' + r.status);
-  let got = 0, parts = [], batch = []; const seen = new Set(), wrote = [];
-  const count = new TransformStream({ transform(ch, ctl) { got += ch.byteLength; onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
+  if (typeof DecompressionStream === 'undefined') throw new Error(TX('this browser cannot unpack the download', 'dieser Browser kann den Download nicht entpacken'));
+  const url = new URL(S.baked.host + p.file, location.href).href;
+  let r; try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store' }); } // one retry for a dropped connection
+  if (!r.ok) throw new Error(r.status === 404 ? TX('the data site does not have this district yet', 'die Datenseite hat diesen Bezirk noch nicht') : 'HTTP ' + r.status);
+  let got = 0, parts = [], batch = []; const seen = new Set(), wrote = [], recv = [];
+  const count = new TransformStream({ transform(ch, ctl) { got += ch.byteLength; recv.push(ch); onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
   // unpack here unless the server already did (gzip files start with 1f 8b)
   const raw = r.body.pipeThrough(count).getReader(), first = await raw.read(), gz = !!first.value && first.value[0] === 0x1f && first.value[1] === 0x8b;
   const src = new ReadableStream({ start(ctl) { if (first.value) ctl.enqueue(first.value); if (first.done) ctl.close(); }, async pull(ctl) { const x = await raw.read(); if (x.done) ctl.close(); else ctl.enqueue(x.value); } });
@@ -1159,7 +1220,13 @@ async function downloadPack(p, onFrac) {
       if (batch.length >= 6 || done) await flush();
       if (done) break;
     }
-    if (p.tiles.some((k) => !seen.has(k))) throw new Error('the download was incomplete');
+    if (p.tiles.some((k) => !seen.has(k))) throw new Error(TX('the download was incomplete', 'der Download war unvollständig'));
+    // the file must match the fingerprint built into the app (skipped if the server unpacked it on the way)
+    if (p.sha256 && gz && window.crypto && crypto.subtle) {
+      const all = new Uint8Array(got); let o = 0; for (const c of recv) { all.set(c, o); o += c.byteLength; }
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (h !== p.sha256) throw new Error(TX('the download was damaged', 'der Download war beschädigt'));
+    }
   } catch (e) { // do not leave half a district behind (unless this district was already complete from before)
     if (!S.packsHave.has(p.id)) { const keep = others(); await pdo('tiles', 'readwrite', (st) => { for (const k of wrote) if (!keep.has(k)) st.delete(k); }).catch(() => {}); }
     throw e;
@@ -1189,7 +1256,8 @@ const ASK = { res: null };
 function askDownload(packs) { // resolves true (download) or false (not now, or a newer search started)
   if (ASK.res) ASK.res(false);
   const total = packs.reduce((a, p) => a + p.bytes, 0), names = packs.map((p) => p.name);
-  $('packMsg').innerHTML = 'Map data for <b>' + esc(names.join(' and ')) + '</b> isn’t on this ' + (NATIVE ? 'phone' : 'device') + ' yet. Download it once (' + mb(total) + ') and it works offline from then on.';
+  $('packMsg').innerHTML = GER ? 'Die Kartendaten für <b>' + esc(names.join(' und ')) + '</b> sind noch nicht auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + '. Einmal laden (' + mb(total) + '), danach geht es auch offline.'
+    : 'Map data for <b>' + esc(names.join(' and ')) + '</b> isn’t on this ' + (NATIVE ? 'phone' : 'device') + ' yet. Download it once (' + mb(total) + ') and it works offline from then on.';
   $('packAsk').classList.remove('hide'); $('go').classList.add('gone');
   return new Promise((res) => { ASK.res = (v) => { ASK.res = null; $('packAsk').classList.add('hide'); updateGo(); res(v); }; });
 }
@@ -1199,7 +1267,7 @@ async function fetchPacks(packs, runId) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
   for (const p of packs) {
-    await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus('Downloading ' + p.name + ' … ' + mb(before + f * p.bytes) + ' of ' + mb(total), (before + f * p.bytes) / total); });
+    await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
   }
   packsChanged();
@@ -1218,14 +1286,14 @@ async function loadBaked(runId) {
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
-    if (!keys.length) { setStatus('Moon spots covers Berlin only. Pick a place inside the city.'); return false; }
+    if (!keys.length) { setStatus(TX('Moon spots covers Berlin only. Pick a place inside the city.', 'Moon spots gibt es nur für Berlin. Wähle einen Ort in der Stadt.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
     const packs = packsFor(miss);
-    if (!(await askDownload(packs))) { if (runId === S.runId) setStatus('Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
+    if (!(await askDownload(packs))) { if (runId === S.runId) setStatus(GER ? 'Nicht geladen. Wähle einen Ort in einem Bezirk, der schon auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + ' ist, oder lade ihn unter Einstellungen.' : 'Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
     if (runId !== S.runId) return false;
     try { await fetchPacks(packs, runId); }
-    catch (e) { packsChanged(); setStatus('Download failed: ' + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? ' Check the connection and try again.' : '')); return false; }
+    catch (e) { packsChanged(); setStatus(TX('Download failed: ', 'Download fehlgeschlagen: ') + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? TX(' Check the connection and try again.', ' Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
     if (runId !== S.runId) return false;
   }
   const { i0, i1, j0, j1 } = around, key = keys.join(',');
@@ -1236,8 +1304,8 @@ async function loadBaked(runId) {
   try { tiles = await Promise.all(keys.map((k) => getTile(k).then((t) => { done++; if (!failed) setStatus('', 0.02 + 0.03 * done / keys.length); return t; }))); }
   catch (e) {
     failed = true; S.lastLoadErr = e.stack || String(e);
-    if (e.missing) { for (const [id, r] of S.packsHave) if (r.tiles.includes(e.missing)) { S.packsHave.delete(id); pdo('packs', 'readwrite', (st) => st.delete(id)).catch(() => {}); } packsChanged(); setStatus('Some map data was missing. Tap search again to download it.'); }
-    else setStatus('Could not load the map data: ' + e.message);
+    if (e.missing) { for (const [id, r] of S.packsHave) if (r.tiles.includes(e.missing)) { S.packsHave.delete(id); pdo('packs', 'readwrite', (st) => st.delete(id)).catch(() => {}); } packsChanged(); setStatus(TX('Some map data was missing. Tap search again to download it.', 'Einige Kartendaten fehlten. Tippe noch einmal auf Suchen, um sie zu laden.')); }
+    else setStatus(TX('Could not load the map data: ', 'Kartendaten konnten nicht geladen werden: ') + e.message);
     return false;
   }
   if (runId !== S.runId) return false;
@@ -1249,7 +1317,7 @@ async function loadBaked(runId) {
   }
   const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
   setStatus('', 0.05); await tick();
-  adoptFeatures(features, 'map data for Berlin (' + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
+  adoptFeatures(features, TX('map data for Berlin (', 'Kartendaten für Berlin (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
   return true;
 }
 // Settings: every district with its size, and download / remove
@@ -1257,13 +1325,13 @@ function renderPacks() {
   const el = $('packList'); if (!el || !S.baked) return;
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
   el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
-    return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? 'older data' : 'on this ' + (NATIVE ? 'phone' : 'device')) : mb(p.bytes)) + '</span></span>' +
-      '<button data-p="' + p.id + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? 'Remove' : old ? 'Update' : 'Download') + '</button></div>'; }).join('') +
-    '<div class="muted" style="margin-top:6px">' + (used ? 'Downloaded districts use about ' + mb(used) + '. ' : '') + 'Kreuzberg, north Neukölln and Friedrichshain are built in.</div>';
+    return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
+      '<button data-p="' + p.id + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
+    '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
   el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
     const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
     try { if (b.dataset.a === 'rm') await removePack(p.id); else { b.textContent = '…'; await downloadPack(p, (f) => { b.textContent = Math.round(f * 100) + '%'; }); packsChanged(); } }
-    catch (e) { b.disabled = false; b.textContent = 'Retry'; setStatus('Download failed (' + e.message + ').'); }
+    catch (e) { b.disabled = false; b.textContent = TX('Retry', 'Nochmal'); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
   });
 }
 
@@ -1272,16 +1340,16 @@ $('go').onclick = () => runAll();
 async function runAll() {
   if (S.busy) { S.runId++; }
   if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
-  const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = 'Searching …'; $('mapHint').classList.add('gone');
+  const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus('The pin moved while loading. Tap search again.'); return; } }
-    else if (!S.features) { setStatus('Load map data first (Settings).'); return; }
+    else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== S.defH || !S.scene) { buildSceneNow(); dataInfo(); }
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
-    setStatus('Choosing spots …', 0.02); await tick();
+    setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
-    if (!cand.n) { setStatus('No streets or parks found here.'); return; }
+    if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
     S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
@@ -1307,7 +1375,7 @@ async function runAll() {
     S.tIdx = -1;
     refreshNight();
     setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
-  } catch (e) { setStatus('Error: ' + e.message); $('err').textContent += (e.stack || e) + '\n'; }
+  } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
 }
 
@@ -1337,7 +1405,7 @@ function refreshNight() {
 async function computeNights() {
   if (!S.hor) return;
   const gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
-  $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">Calculating …</span>';
+  $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>';
   for (let j = 0; j < 14; j++) {
     const ds = addDays(date0, j), tr = trackFor(ds), v = visFor(tr, horFor(ds));
     let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
@@ -1355,9 +1423,9 @@ function upSegments(track) {
 }
 // short form for the summary line
 function upShort(track) {
-  const segs = upSegments(track); if (!segs.length) return 'not up tonight';
+  const segs = upSegments(track); if (!segs.length) return TX('not up tonight', 'heute Nacht nicht am Himmel');
   const [a, b] = segs[0], last = track.n - 1, hm = (k) => Core.fmtHM(track.t[k]);
-  return a === 0 && b === last ? 'up all night' : a === 0 ? 'up until ' + hm(b) : b === last ? 'rises ' + hm(a) : 'up ' + hm(a) + '–' + hm(b);
+  return a === 0 && b === last ? TX('up all night', 'die ganze Nacht am Himmel') : a === 0 ? TX('up until ', 'Untergang ') + hm(b) : b === last ? TX('rises ', 'Aufgang ') + hm(a) : TX('up ', 'am Himmel ') + hm(a) + '–' + hm(b);
 }
 function upText(track) {
   const segs = upSegments(track); if (!segs.length) return 'not up';
@@ -1371,13 +1439,13 @@ function renderMoonSummary() {
     const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
     const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
     renderCloudSum();
-    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? 'Sunrise ' + Core.fmtHM(tr.t[a]) + ' · sunset ' + Core.fmtHM(tr.t[b]) : 'The sun does not rise') + '</b>' + (tr.alt[mx] > 0 ? ' · highest ' + tr.alt[mx].toFixed(0) + '°' : '');
+    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Sonnenaufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
     return;
   }
   renderCloudSum();
-  const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = Astro.phaseName(ph);
+  const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = phaseNm(ph);
   let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
-  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? ' · highest ' + tr.alt[mx].toFixed(0) + '°' : '');
+  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
 }
 function drawTimeline() {
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
@@ -1409,7 +1477,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? Bd().name + ' ' + Math.round(alt) + '° high in the ' + compass(az) : Bd().name + ' below the horizon') + (!isSun() && tr.salt[S.tIdx] > -6 ? ' · not dark yet' : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 
@@ -1531,10 +1599,10 @@ function drawMap() {
   c.restore();
   // legend
   const lg = $('legend');
-  if (S.mode === 'now') lg.innerHTML = isSun() ? '<span><i class="sw" style="background:#ffd466"></i>in the sun</span><span><i class="sw" style="background:#3e4c86"></i>in shade</span><span><i class="sw" style="background:#4a4f66"></i>sun down</span>'
-    : '<span><i class="sw" style="background:#4ade80"></i>moon visible</span><span><i class="sw" style="background:#9a3a52"></i>blocked</span><span><i class="sw" style="background:#4a4f66"></i>moon down</span>';
-  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>' + (isSun() ? 'most sun' : 'longest') + '</span><span><i class="sw" style="background:#6a4a96"></i>' + (isSun() ? 'less' : 'shorter') + '</span><span><i class="sw" style="background:#4a4f66"></i>none</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + '% cloud forecast</span>'; }
+  if (S.mode === 'now') lg.innerHTML = isSun() ? '<span><i class="sw" style="background:#ffd466"></i>' + TX('in the sun', 'in der Sonne') + '</span><span><i class="sw" style="background:#3e4c86"></i>' + TX('in shade', 'im Schatten') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('sun down', 'Sonne unter') + '</span>'
+    : '<span><i class="sw" style="background:#4ade80"></i>' + TX('moon visible', 'Mond sichtbar') + '</span><span><i class="sw" style="background:#9a3a52"></i>' + TX('blocked', 'verdeckt') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('moon down', 'Mond unter') + '</span>';
+  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>' + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span><i class="sw" style="background:#6a4a96"></i>' + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('none', 'keine') + '</span>';
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;
@@ -1575,7 +1643,7 @@ function spotLabel(i, types) {
   const C = S.cand; if (C.name[i]) return C.name[i];
   let best = '', bd = 300 * 300;
   for (let j = 0; j < C.n; j++) if (C.name[j]) { const d = (C.x[j] - C.x[i]) ** 2 + (C.y[j] - C.y[i]) ** 2; if (d < bd) { bd = d; best = C.name[j]; } }
-  return types[C.type[i]] + (best ? ' near ' + best : '');
+  return types[C.type[i]] + (best ? TX(' near ', ' bei ') + best : '');
 }
 function select(i, center) {
   if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
@@ -1592,21 +1660,21 @@ function renderSpot() {
   if (S.sel < 0 || !S.cand) { card.classList.add('hide'); drawPano(); return; }
   card.classList.remove('hide');
   const i = S.sel, tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]);
-  const name = spotLabel(i, ['Street', 'Park or square', 'Bridge', 'Path']);
+  const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
-    '<div style="margin-top:4px">' + (w.length ? (isSun() ? 'In the sun ' : 'Moon in view ') + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? 'No direct sun here this day' : 'No clear view of the moon this night') + '</div>' +
-    ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ Forecast for those hours: ' + Math.round(a) + '% cloud on average</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
+    '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
+    ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + '</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
-    (S.edge[i] ? '<div class="warn" style="margin-top:4px">Near the edge of the map data, so maybe too optimistic.</div>' : '') +
-    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Open in Google Maps</a>';
+    (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
+    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a>';
   renderSpotLine();
 }
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
   const tr = S.track, k = S.tIdx, h = Core.maxHorizon(S.hor, S.sel * NB, tr.az[k]), hb = Core.maxHorizon(S.horBare, S.sel * NB, tr.az[k]), a = tr.alt[k], d = Bd().disc, sun = isSun();
-  const trees = S.leafNow && a - d > hb, why = sun ? (trees ? 'in the shade of trees' : 'in the shade of buildings') : trees ? 'hidden behind trees' : 'hidden behind buildings';
-  el.innerHTML = 'At ' + Core.fmtHM(tr.t[k]) + ': ' + (a <= d ? Bd().name + ' below the horizon' : a - d > h ? '<b class="okc">' + (sun ? 'in the sun' : 'visible') + '</b>' : '<b class="badc">' + why + '</b>');
+  const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
+  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (a <= d ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : a - d > h ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>');
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
@@ -1644,14 +1712,14 @@ function renderTop() {
   const out = [];
   const names = new Set(); // one entry per named street or park, and unnamed ones at least 120 m apart
   for (const i of idx) { const nm = S.cand.name[i]; if (nm ? !names.has(nm) : out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120)) { out.push(i); if (nm) names.add(nm); } if (out.length >= 3) break; }
-  if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? 'No spot here is in the sun at this time.' : 'No spot here gets direct sun this day.') : S.mode === 'now' ? 'No spot here sees the moon at this time.' : 'No spot here sees the moon this night.') + '</span>'; return; }
-  const types = ['Street', 'Park', 'Bridge', 'Path'];
+  if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
+  const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'];
   el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 function renderNights() {
   const el = $('nights'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) return;
-  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + ((a) => (a == null ? '' : ' <span class="sz">☁ ' + Math.round(a) + '%</span>'))(avgCloud(r.tr, matters(r.tr))) + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">none</span>') + '</span></div>').join('');
+  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + ((a) => (a == null ? '' : ' <span class="sz">☁ ' + Math.round(a) + '%</span>'))(avgCloud(r.tr, matters(r.tr))) + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { S.tIdx = -1; setDate(d.dataset.d); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
@@ -1676,7 +1744,7 @@ function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requ
 // calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
 function calDay(t) { const p = Core.berlinParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function nightOf(t) { const p = Core.berlinParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
-const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
+const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
 // perspective projection: yaw around the vertical axis, then tilt the camera down by pitch
 function camera() {
   const [yaw, p] = V3.ang[V3.view], cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(p), sp = Math.sin(p);
@@ -1762,12 +1830,12 @@ function nearFigure(sky, h) {
 }
 function renderStars() {
   const el = $('stars'), tr = S.track; if (!el || !tr || isSun()) return;
-  const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = ' at ' + Core.fmtHM(t) + '.';
+  const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
   const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
   const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
-  const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(p.n, ' class="pl"', (p.m < -3 ? 'brightest point in the sky' : 'planet') + (f ? ', near ' + f : ''), p.az / RADc, p.alt / RADc); })
-    .concat(list.map((r) => row(r.c.name, '', r.seen.slice(0, 2).map((i) => SKYCAT.stars[i].n).join(', '), r.az, r.alt)));
-  el.innerHTML = rows.length ? rows.join('') : '<span class="muted">' + (sky.sun.alt > -6 ? 'Too bright for stars' : 'Nothing bright enough high up') + at + '</span>';
+  const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(plName(p.n), ' class="pl"', (p.m < -3 ? TX('brightest point in the sky', 'hellster Punkt am Himmel') : TX('planet', 'Planet')) + (f ? TX(', near ', ', bei ') + conName(f) : ''), p.az / RADc, p.alt / RADc); })
+    .concat(list.map((r) => row(conName(r.c.name), '', r.seen.slice(0, 2).map((i) => SKYCAT.stars[i].n).join(', '), r.az, r.alt)));
+  el.innerHTML = rows.length ? rows.join('') : '<span class="muted">' + (sky.sun.alt > -6 ? TX('Too bright for stars', 'Zu hell für Sterne') : TX('Nothing bright enough high up', 'Nichts Helles hoch genug am Himmel')) + at + '</span>';
 }
 // moon drawn with its phase: lit fraction `frac`, bright limb pointing at screen angle `ang`
 function drawPhase(c, x, y, r, frac, ang, glow) {
@@ -1841,7 +1909,7 @@ function drawSky(c, W, H, sun) {
   c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(...dome(0, a)); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath();
   { const o = P(0, 0, 0), g = c.createRadialGradient(o[0], o[1], 4, o[0], o[1], sc * 1.1); g.addColorStop(0, '#182036'); g.addColorStop(1, '#0b1020'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(120,135,190,.55)'; c.lineWidth = 1.2; c.stroke(); }
   const labs = [], keep = [], lab = (txt, x, y, col, size, pri, dys) => labs.push({ txt, x, y, col, size, pri, dys });
-  for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) { const q = P(1.12 * Math.sin(a * RADc), 1.12 * Math.cos(a * RADc), 0); lab(t, q[0], q[1] + 4, '#c8cde3', 12, 7); }
+  for (const [t, a] of [['N', 0], [TX('E', 'O'), 90], ['S', 180], ['W', 270]]) { const q = P(1.12 * Math.sin(a * RADc), 1.12 * Math.cos(a * RADc), 0); lab(t, q[0], q[1] + 4, '#c8cde3', 12, 7); }
   // faint dome grid: 30° and 60° circles and two meridians
   c.strokeStyle = 'rgba(170,180,215,.16)'; c.lineWidth = 1; c.setLineDash([2, 5]);
   for (const al of [30, 60]) { c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(...dome(al, a)); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); }
@@ -1859,7 +1927,7 @@ function drawSky(c, W, H, sun) {
         let n = 0, x = 0, y = 0;
         for (const [a, b] of k.lines) { const ha = sky.s[a], hb = sky.s[b]; if (ha.alt < 0 || hb.alt < 0) continue; const qa = at(ha), qb = at(hb); c.beginPath(); c.moveTo(qa[0], qa[1]); c.lineTo(qb[0], qb[1]); c.stroke(); }
         for (const i of k.mem) if (sky.s[i].alt > 0.05) { const q = at(sky.s[i]); x += q[0]; y += q[1]; n++; }
-        if (n) lab(k.name, x / n, y / n + 14, 'rgba(170,195,255,.95)', 11, 3, [0, -28]);
+        if (n) lab(conName(k.name), x / n, y / n + 14, 'rgba(170,195,255,.95)', 11, 3, [0, -28]);
       }
     }
     for (let i = 0; i < SKYCAT.stars.length; i++) {
@@ -1872,7 +1940,7 @@ function drawSky(c, W, H, sun) {
       if (h.alt < 0.02) continue; const q = at(h), vis = clamp01((h.margin + 1) / 1.5);
       const al = Math.max(smooth(1, -8, sun.alt) * (0.25 + 0.75 * vis), V3.stars ? 0.5 : 0) * fade(q[2]); if (al < 0.03) continue;
       c.fillStyle = 'rgba(255,214,140,' + al.toFixed(2) + ')'; c.beginPath(); c.arc(q[0], q[1], 1.6 + Math.max(0, 1 - h.m) * 0.55, 0, 7); c.fill();
-      if (V3.stars) lab(h.n, q[0], q[1] - 9, 'rgba(255,214,140,.95)', 11, 4 - 0.1 * h.m, [0, 20, -14, 34]); // brighter planet wins a crowded spot
+      if (V3.stars) lab(plName(h.n), q[0], q[1] - 9, 'rgba(255,214,140,.95)', 11, 4 - 0.1 * h.m, [0, 20, -14, 34]); // brighter planet wins a crowded spot
     }
   }
   // depth-sorted primitives (far first): skyline wall, arcs, sun, moon
@@ -1900,7 +1968,7 @@ function drawSky(c, W, H, sun) {
   };
   month.forEach((ps, k) => {
     if (!ps) return; arc(ps, () => [hues(k)], 1.2, 0.42);
-    if ((k === kHi || k === kLo) && !(cur && Math.abs(ps.top.t - cur.top.t) < 1.5 * DAY)) { const tq = P(...dome(ps.top.alt, ps.top.az)); lab(fmtDay(calDay(ps.top.t)) + (k === kHi ? ' · highest' : ' · lowest'), tq[0], k === kHi ? tq[1] - 16 : tq[1] - 6, hues(k), 11, 4, k === kHi ? [0, 32, -12] : [0, 18]); }
+    if ((k === kHi || k === kLo) && !(cur && Math.abs(ps.top.t - cur.top.t) < 1.5 * DAY)) { const tq = P(...dome(ps.top.alt, ps.top.az)); lab(fmtDay(calDay(ps.top.t)) + (k === kHi ? TX(' · highest', ' · am höchsten') : TX(' · lowest', ' · am tiefsten')), tq[0], k === kHi ? tq[1] - 16 : tq[1] - 6, hues(k), 11, 4, k === kHi ? [0, 32, -12] : [0, 18]); }
   });
   if (cur) {
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
@@ -1921,21 +1989,21 @@ function drawSky(c, W, H, sun) {
     const q2 = P(m[0] + 0.05 * dd[0] / dl, m[1] + 0.05 * dd[1] / dl, m[2] + 0.05 * dd[2] / dl), ang = Math.atan2(q2[1] - q[1], q2[0] - q[0]), ph = Astro.phase(V3.t);
     prims.push({ d: q[2] - 0.05, f: () => { if (!isSun()) { c.strokeStyle = 'rgba(245,211,107,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
     keep.push([q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11]);
-    if (ph.frac < 0.04 && !isSun()) lab('new moon: unlit, lost in the sun’s glare', q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
+    if (ph.frac < 0.04 && !isSun()) lab(TX('new moon: unlit, lost in the sun’s glare', 'Neumond: unbeleuchtet, im Sonnenglanz verloren'), q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
   }
   prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
-  const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? 'you' : 'Berlin', o[0], o[1] + 16, '#c8cde3', 10, 8);
+  const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? TX('you', 'hier') : 'Berlin', o[0], o[1] + 16, '#c8cde3', 10, 8);
   placeLabels(c, labs, keep);
   // caption (rebuilt only when its content can change)
   const capKey = 'sky|' + S.body + '|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
   if (V3.capKey !== capKey) {
     V3.capKey = capKey;
     const last = cur && cur.pts[cur.pts.length - 1];
-    if (isSun()) { $('v3cap').innerHTML = (cur ? 'Sunrise ' + Core.fmtHM(cur.pts[0].t) + ' in the ' + compass(cur.pts[0].az) + ', highest ' + Math.round(cur.top.alt) + '° at ' + Core.fmtHM(cur.top.t) + ', sunset ' + Core.fmtHM(last.t) + ' in the ' + compass(last.az) + '. ' : '') + 'Press Play to watch the path shift over four weeks.'; return; }
+    if (isSun()) { $('v3cap').innerHTML = (cur ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sunset ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch the path shift over four weeks.', 'Mit Abspielen siehst du, wie sich der Weg über vier Wochen verschiebt.'); return; }
     // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
     const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
-    const nm = !thin ? '' : !dk ? 'New moon: it is only up in daytime, next to the sun, so it cannot be seen. ' : 'Thin crescent: look low in the ' + compass(dk.az) + (dk.t < cur.top.t ? ' before dawn' : ' after dusk') + '. ';
-    $('v3cap').innerHTML = (cur ? nm + 'Rises ' + Core.fmtHM(cur.pts[0].t) + ' in the ' + compass(cur.pts[0].az) + ', highest ' + Math.round(cur.top.alt) + '° at ' + Core.fmtHM(cur.top.t) + ', sets ' + Core.fmtHM(last.t) + ' in the ' + compass(last.az) + '. ' : '') + 'Press Play to watch four weeks.';
+    const nm = !thin ? '' : !dk ? TX('New moon: it is only up in daytime, next to the sun, so it cannot be seen. ', 'Neumond: Er steht nur tagsüber neben der Sonne und ist nicht zu sehen. ') : TX('Thin crescent: look low in the ', 'Schmale Sichel: Schau tief in Richtung ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang')) + '. ';
+    $('v3cap').innerHTML = (cur ? nm + TX('Rises ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sets ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch four weeks.', 'Mit Abspielen siehst du vier Wochen.');
   }
 }
 function getOrbit() {
@@ -1963,8 +2031,8 @@ function drawOrbit(c, W, H) {
   c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(1.14 * Math.cos(a * RADc), 1.14 * Math.sin(a * RADc), 0); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath();
   c.fillStyle = 'rgba(90,110,180,.09)'; c.fill(); c.strokeStyle = 'rgba(140,160,220,.35)'; c.lineWidth = 1; c.stroke();
   c.strokeStyle = 'rgba(140,160,220,.12)'; c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = P(0.57 * Math.cos(a * RADc), 0.57 * Math.sin(a * RADc), 0); a ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke();
-  { const q = P(1.14 * Math.cos(250 * RADc), 1.14 * Math.sin(250 * RADc), 0); label(c, 'plane of Earth’s equator', q[0], q[1] + 15, 'rgba(170,180,215,.8)', 10); }
-  { const b = P(sv[0] * 1.32, sv[1] * 1.32, sv[2] * 1.32), a = P(sv[0] * 0.3, sv[1] * 0.3, sv[2] * 0.3); c.strokeStyle = 'rgba(255,200,90,.5)'; c.setLineDash([5, 5]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]); label(c, '☀ sunlight from here', b[0], b[1] - 8, '#ffc85a', 11); }
+  { const q = P(1.14 * Math.cos(250 * RADc), 1.14 * Math.sin(250 * RADc), 0); label(c, TX('plane of Earth’s equator', 'Ebene des Erdäquators'), q[0], q[1] + 15, 'rgba(170,180,215,.8)', 10); }
+  { const b = P(sv[0] * 1.32, sv[1] * 1.32, sv[2] * 1.32), a = P(sv[0] * 0.3, sv[1] * 0.3, sv[2] * 0.3); c.strokeStyle = 'rgba(255,200,90,.5)'; c.setLineDash([5, 5]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]); label(c, TX('☀ sunlight from here', '☀ Sonnenlicht von hier'), b[0], b[1] - 8, '#ffc85a', 11); }
   const prims = [];
   // one orbit centred on the clock: past half faint. Yellow north of the equator, blue south; daily drop lines; arrows show the direction
   const op = orb.pts.filter((p) => Math.abs(p.t - V3.t) <= HALF).map((p) => ({ p, q: P(...p.v) }));
@@ -1977,7 +2045,7 @@ function drawOrbit(c, W, H) {
   }
   for (const k of [-7, 7]) { // where the moon was a week ago and will be in a week
     const tt = V3.t + k * DAY, a = op.reduce((x, y) => (Math.abs(y.p.t - tt) < Math.abs(x.p.t - tt) ? y : x), op[0]);
-    if (a) prims.push({ d: a.q[2] - 0.01, f: () => label(c, (k > 0 ? 'in 1 week' : '1 week ago'), a.q[0], a.q[1] - 9, k > 0 ? '#dfe3f2' : 'rgba(200,205,227,.6)', 10) });
+    if (a) prims.push({ d: a.q[2] - 0.01, f: () => label(c, (k > 0 ? TX('in 1 week', 'in 1 Woche') : TX('1 week ago', 'vor 1 Woche')), a.q[0], a.q[1] - 9, k > 0 ? '#dfe3f2' : 'rgba(200,205,227,.6)', 10) });
   }
   // Earth: shaded sphere with atmosphere rim, rotating graticule (equator, Berlin's latitude and meridian) and Berlin
   prims.push({ d: 0, f: () => {
@@ -1996,14 +2064,15 @@ function drawOrbit(c, W, H) {
   } });
   // the moon, shaded by the sun (its phase as seen from Earth follows)
   const mq = P(...mv);
-  prims.push({ d: mq[2], f: () => { const rp = Math.max(6, 0.068 * sc * mq[3]); shadeSphere(c, 'moon', mq[0], mq[1], rp, sv, cam); label(c, 'Moon', mq[0], mq[1] - rp - 6, '#eef0fa', 11); } });
+  prims.push({ d: mq[2], f: () => { const rp = Math.max(6, 0.068 * sc * mq[3]); shadeSphere(c, 'moon', mq[0], mq[1], rp, sv, cam); label(c, TX('Moon', 'Mond'), mq[0], mq[1] - rp - 6, '#eef0fa', 11); } });
   prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
-  label(c, 'Not to scale', 8, H - 8, 'rgba(170,180,215,.75)', 10, 'left');
+  label(c, TX('Not to scale', 'Nicht maßstabsgetreu'), 8, H - 8, 'rgba(170,180,215,.75)', 10, 'left');
   const now = performance.now();
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = 'The moon circles Earth every 27.3 days on a tilted orbit. Now it is <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'north' : 'south') + '</b> of the equator, so Berlin sees ' + (dec >= 0 ? 'high, long arcs.' : 'low, short arcs.');
+    $('v3cap').innerHTML = GER ? 'Der Mond umkreist die Erde alle 27,3 Tage auf einer geneigten Bahn. Gerade steht er <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'nördlich' : 'südlich') + '</b> des Äquators, daher sieht Berlin ' + (dec >= 0 ? 'hohe, lange Bögen.' : 'flache, kurze Bögen.')
+      : 'The moon circles Earth every 27.3 days on a tilted orbit. Now it is <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'north' : 'south') + '</b> of the equator, so Berlin sees ' + (dec >= 0 ? 'high, long arcs.' : 'low, short arcs.');
   }
 }
 function fit3() {
@@ -2013,8 +2082,8 @@ function fit3() {
 }
 function legend3() {
   $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln"></i>path</span><span><i class="ln dash"></i>to come</span><span><i class="ln" style="background:#f0647e"></i>hidden</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> 4 weeks</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> Constellations</label>'
-    : '<span><i class="ln"></i>high arcs</span><span><i class="ln" style="background:#6fa8ff"></i>low arcs</span><span><i class="ln" style="background:#4ade80"></i>Berlin sees it</span>';
+    ? '<span><i class="ln"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
+    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:#4ade80"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
@@ -2026,12 +2095,12 @@ function draw3D() {
   c.fillRect(0, 0, W, H);
   if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
-  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? 'sun ' + Math.round(sun.alt) + '° ' + compass(sun.az) : 'sun down')
-    : (mp.alt > 0 ? 'moon ' + Math.round(mp.alt) + '° ' + compass(mp.az) : 'moon down') + (sun.alt > -6 ? (sun.alt > 0 ? ' · day' : ' · twilight') : ''));
+  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
+    : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
 }
 // ---- controls ----
 function setPlaying(on) {
-  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : '▶ Play';
+  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : TX('▶ Play', '▶ Abspielen');
   if (!on) { draw3D(); return; }
   if (V3.t >= V3.t1 - SLIDE_MS) setT3(V3.t0); // at the end: start over
   let last = performance.now();
@@ -2111,7 +2180,7 @@ function crossings(fn, t0, t1, step) {
 function minimize(fn, a, b) { const g = 0.381966; let x1 = a + g * (b - a), x2 = b - g * (b - a), f1 = fn(x1), f2 = fn(x2);
   for (let k = 0; k < 40; k++) { if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = a + g * (b - a); f1 = fn(x1); } else { a = x1; x1 = x2; f1 = f2; x2 = b - g * (b - a); f2 = fn(x2); } }
   return (a + b) / 2; }
-const hmB = (t) => Core.fmtHM(t), where = (alt, az) => (alt < 12 ? 'low in the ' : Math.round(alt) + '° high in the ') + compass(az);
+const hmB = (t) => Core.fmtHM(t), where = (alt, az) => (alt < 12 ? TX('low in the ', 'tief im ') : Math.round(alt) + TX('° high in the ', '° hoch im ')) + compass(az);
 // Lunar eclipse around full moon tF (Meeus ch. 54 shadow radii, 2 % atmosphere enlargement). Times of the umbral phase, visibility from Berlin.
 function lunarEclipse(tF) {
   const geo = (t) => { const m = Astro.moonGeo(t), s = Astro.sunGeo(t), ar = s.ra + Math.PI, ad = -s.dec;
@@ -2130,11 +2199,11 @@ function lunarEclipse(tF) {
   let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, BER.lat, BER.lon); if (p.alt > 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
   if (!best) return null; // the moon is below Berlin's horizon throughout
   const a0 = Astro.moonPos(span[0], BER.lat, BER.lon).alt, a1 = Astro.moonPos(span[1], BER.lat, BER.lon).alt;
-  const riseSet = a0 < 0 ? ' The moon rises during it.' : a1 < 0 ? ' The moon sets before it ends.' : '';
+  const riseSet = a0 < 0 ? TX(' The moon rises during it.', ' Der Mond geht währenddessen auf.') : a1 < 0 ? TX(' The moon sets before it ends.', ' Der Mond geht vor dem Ende unter.') : '';
   const ds = nightOf(best.t);
-  if (tot) return { t: best.t, body: 'moon', icon: '🌑', title: 'Total lunar eclipse', desc: 'The moon turns copper-red in Earth’s shadow. Totality ' + hmB(tot[0]) + '–' + hmB(tot[1]) + ', partial from ' + hmB(part[0]) + ' to ' + hmB(part[1]) + '; ' + where(best.alt, best.az) + ' at ' + hmB(best.t) + '.' + riseSet, ds };
-  if (part) return { t: best.t, body: 'moon', icon: '🌑', title: 'Partial lunar eclipse', desc: 'Earth’s shadow covers ' + Math.round(umag * 100) + '% of the moon’s width at ' + hmB(tm) + ' (from ' + hmB(part[0]) + ' to ' + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
-  return { t: best.t, body: 'moon', icon: '🌑', title: 'Penumbral lunar eclipse', desc: 'A faint shading on one side of the moon around ' + hmB(tm) + ', ' + where(best.alt, best.az) + '.' + riseSet, ds };
+  if (tot) return { t: best.t, body: 'moon', icon: '🌑', title: TX('Total lunar eclipse', 'Totale Mondfinsternis'), desc: TX('The moon turns copper-red in Earth’s shadow. Totality ', 'Der Mond färbt sich im Erdschatten kupferrot. Totalität ') + hmB(tot[0]) + '–' + hmB(tot[1]) + TX(', partial from ', ', partiell von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '; ' + where(best.alt, best.az) + TX(' at ', ' um ') + hmB(best.t) + '.' + riseSet, ds };
+  if (part) return { t: best.t, body: 'moon', icon: '🌑', title: TX('Partial lunar eclipse', 'Partielle Mondfinsternis'), desc: TX('Earth’s shadow covers ', 'Der Erdschatten bedeckt ') + Math.round(umag * 100) + TX('% of the moon’s width at ', '% des Monddurchmessers um ') + hmB(tm) + TX(' (from ', ' (von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
+  return { t: best.t, body: 'moon', icon: '🌑', title: TX('Penumbral lunar eclipse', 'Halbschatten-Mondfinsternis'), desc: TX('A faint shading on one side of the moon around ', 'Eine schwache Abschattung auf einer Seite des Mondes gegen ') + hmB(tm) + ', ' + where(best.alt, best.az) + '.' + riseSet, ds };
 }
 // fraction of the sun's disc (radius r1) covered by the moon's (r2) at centre distance d
 function overlap(r1, r2, d) {
@@ -2152,8 +2221,8 @@ function solarEclipse(tN) {
   if (best.t > first.t && best.t < last.t) { const tb = minimize((t) => at(t).d, best.t - 120000, best.t + 120000), q = at(tb); if (q.up && q.mag > best.mag) best = q; }
   const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
   if (pct < 1) return null;
-  const edge = last === best ? ' The sun sets while still eclipsed.' : first === best ? ' The sun rises already eclipsed.' : '';
-  return { t: best.t, body: 'sun', icon: '◐', title: 'Partial solar eclipse', desc: 'The moon covers ' + pct + '% of the sun at ' + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + ' (from ' + hmB(first.t) + ' to ' + hmB(last.t) + ').' + edge + ' Never look at the sun without eclipse glasses.', ds: calDay(best.t) };
+  const edge = last === best ? TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.') : first === best ? TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.') : '';
+  return { t: best.t, body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
 }
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
 const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];
@@ -2179,23 +2248,24 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t) - 180), t0, t1, 6 * HR)) {
     const e = lunarEclipse(t); if (e) list.push(e);
     const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= 0 && tr.alt[k] > 0) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
-    list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? 'Supermoon' : 'Full moon', desc: (dist < 360000 ? 'The full moon close to Earth (' + Math.round(dist / 1000) + ' 000 km), a little bigger and brighter than usual. ' : '') + (rise >= 0 ? 'Rises ' + hmB(tr.t[rise]) + ' in the ' + compass(tr.az[rise]) + '.' : 'Up all night, highest at ' + hmB(tr.t[top]) + '.'), ds });
+    list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) { const e = solarEclipse(t); if (e) list.push(e); }
   // solstices and equinoxes
-  const SEAS = [[0, 'Spring equinox', 'Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.'], [90, 'Longest day', ''], [180, 'Autumn equinox', 'Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.'], [270, 'Shortest day', '']];
+  const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
+  const SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX], [90, TX('Longest day', 'Längster Tag'), ''], [180, TX('Autumn equinox', 'Herbstanfang'), EQX], [270, TX('Shortest day', 'Kürzester Tag'), '']];
   for (const [L, title, txt] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
     const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
     for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, BER.lat, BER.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } }
-    list.push({ t: th, body: 'sun', icon: '☀', title, desc: txt || ('Sunrise ' + hmB(a) + ', sunset ' + hmB(b) + ': ' + fmtMin((b - a) / 60000) + ' of daylight, and the sun at most ' + Math.round(hi) + '° high.'), ds });
+    list.push({ t: th, body: 'sun', icon: '☀', title, desc: txt || (TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   // planets: oppositions of Mars, Jupiter, Saturn; greatest elongations of Mercury and Venus
   const pl = (t, n) => Astro.planets(t).find((p) => p.n === n);
   for (const n of ['Mars', 'Jupiter', 'Saturn']) for (const t of crossings((t) => -wrap180(pl(t, n).lam - sunLam(t) - 180), t0, t1, 48 * HR)) { // retrograde at opposition: the gap shrinks through 180°
     const ds = nightOf(t), sc = nightScan(ds); let hi = null; for (const s of sc) { const o = s.objs.find((x) => x.n === n); if (!hi || o.alt > hi.alt) hi = Object.assign({ t: s.t }, o); }
-    if (hi) list.push({ t: hi.t, body: 'moon', icon: '🪐', title: n + ' at opposition', desc: n + ' is opposite the sun: up all night and at its brightest (magnitude ' + pl(t, n).m.toFixed(1) + '), highest around ' + hmB(hi.t) + ', ' + where(hi.alt, hi.az) + '.', ds });
+    if (hi) list.push({ t: hi.t, body: 'moon', icon: '🪐', title: n + TX(' at opposition', ' in Opposition'), desc: n + TX(' is opposite the sun: up all night and at its brightest (magnitude ', ' steht der Sonne gegenüber: die ganze Nacht sichtbar und so hell wie sonst nicht (Helligkeit ') + nf(pl(t, n).m, 1) + TX('), highest around ', '), am höchsten gegen ') + hmB(hi.t) + ', ' + where(hi.alt, hi.az) + '.', ds });
   }
   for (const n of ['Mercury', 'Venus']) {
     const el = (t) => { const p = pl(t, n), s = Astro.sunGeo(t); return Math.acos(Math.max(-1, Math.min(1, Math.sin(p.dec) * Math.sin(s.dec) + Math.cos(p.dec) * Math.cos(s.dec) * Math.cos(p.ra - s.ra)))) / RADc; };
@@ -2205,7 +2275,7 @@ async function computeEvents() {
       if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0);
         let when = null; // the planet when the sun is 6° below the horizon (dusk or dawn)
         for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, sg = Astro.sunGeo(tt), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt < -6 && ((east && k > 144) || (!east && k < 144))) { const p = pl(tt, n); when = Object.assign({ t: tt }, altAz(p.ra, p.dec, sg.gast)); if (!east) continue; break; } }
-        if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ t: when.t, body: 'moon', icon: '🪐', title: n + (east ? ' in the evening sky' : ' in the morning sky'), desc: n + ' is at its farthest from the sun (' + Math.round(e1) + '°): ' + where(when.alt, when.az) + ' at ' + hmB(when.t) + (east ? ', after sunset.' : ', before sunrise.') + (n === 'Mercury' ? ' The best chance this season to catch it.' : ''), ds: east ? ds : addDays(ds, -1) });
+        if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ t: when.t, body: 'moon', icon: '🪐', title: plName(n) + (east ? TX(' in the evening sky', ' am Abendhimmel') : TX(' in the morning sky', ' am Morgenhimmel')), desc: plName(n) + TX(' is at its farthest from the sun (', ' steht am weitesten von der Sonne entfernt (') + Math.round(e1) + '°): ' + where(when.alt, when.az) + TX(' at ', ' um ') + hmB(when.t) + (east ? TX(', after sunset.', ', nach Sonnenuntergang.') : TX(', before sunrise.', ', vor Sonnenaufgang.')) + (n === 'Mercury' ? TX(' The best chance this season to catch it.', ' Die beste Gelegenheit dieser Saison, ihn zu sehen.') : ''), ds: east ? ds : addDays(ds, -1) });
       }
       e0 = e1; e1 = e2;
     }
@@ -2230,8 +2300,9 @@ async function computeEvents() {
     const prev = j > 0 && nights[j - 1].best.get(k), next = j + 1 < nights.length && nights[j + 1].best.get(k);
     if ((prev && prev.d < o.d) || (next && next.d <= o.d)) continue; // keep the closest night only
     const moon = o.A.n === 'moon', near = o.d < 0.6;
-    list.push({ t: o.t, body: 'moon', icon: '✦', title: moon ? 'Moon near ' + o.B.n : o.A.n + ' meets ' + o.B.n,
-      desc: (moon ? (near ? 'The moon passes right by ' + o.B.n : 'The moon ' + o.d.toFixed(1) + '° from ' + o.B.n) : o.A.n + ' and ' + o.B.n + ' ' + o.d.toFixed(1) + '° apart') + ' at ' + hmB(o.t) + ', ' + where((o.A.alt + o.B.alt) / 2, (o.A.az + (wrap180(o.B.az - o.A.az)) / 2 + 360) % 360) + '.', ds: nights[j].ds });
+    list.push({ t: o.t, body: 'moon', icon: '✦', title: moon ? TX('Moon near ', 'Mond bei ') + plName(o.B.n) : plName(o.A.n) + TX(' meets ', ' trifft ') + plName(o.B.n),
+      desc: (GER ? 'Um ' + hmB(o.t) + (moon ? (near ? ' zieht der Mond dicht an ' + plName(o.B.n) + ' vorbei' : ' steht der Mond ' + nf(o.d, 1) + '° neben ' + plName(o.B.n)) : ' stehen ' + plName(o.A.n) + ' und ' + plName(o.B.n) + ' nur ' + nf(o.d, 1) + '° auseinander')
+        : (moon ? (near ? 'The moon passes right by ' + o.B.n : 'The moon ' + o.d.toFixed(1) + '° from ' + o.B.n) : o.A.n + ' and ' + o.B.n + ' ' + o.d.toFixed(1) + '° apart') + ' at ' + hmB(o.t)) + ', ' + where((o.A.alt + o.B.alt) / 2, (o.A.az + (wrap180(o.B.az - o.A.az)) / 2 + 360) % 360) + '.', ds: nights[j].ds });
   }
   // meteor showers: [name, month, night of, ZHR, radiant RA, Dec (deg), population index]
   const SHOWERS = [['Quadrantids', 1, 3, 110, 230, 49, 2.1], ['Lyrids', 4, 21, 18, 271, 34, 2.1], ['Perseids', 8, 12, 100, 48, 58, 2.2], ['Orionids', 10, 20, 20, 95, 16, 2.5], ['Leonids', 11, 16, 15, 152, 22, 2.5], ['Geminids', 12, 13, 150, 112, 33, 2.6], ['Ursids', 12, 21, 10, 217, 76, 3.0]];
@@ -2244,7 +2315,7 @@ async function computeEvents() {
       const mp = Astro.moonPos(t, BER.lat, BER.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, lm = 4.2 - 1.2 * mf; // a dark corner of a city park; moonlight hides the faint ones
       const rate = zhr * Math.sin(rad.alt * RADc) * Math.pow(r, lm - 6.5); if (!best || rate > best.rate) best = { t, rate, rad, mf }; }
     if (!best || best.rate < 2) continue;
-    list.push({ t: best.t, body: 'moon', icon: '☄', title: name + ' meteor shower', desc: 'Peak night. From a dark corner of a park, perhaps ' + Math.max(1, Math.round(best.rate)) + ' an hour around ' + hmB(best.t) + ', the bright ones only; look ' + (best.rad.alt > 60 ? 'up, anywhere' : 'towards the ' + compass(best.rad.az) + ', about halfway up') + '.' + (best.mf > 0.5 ? ' The bright moon washes out many.' : best.mf > 0 ? '' : ' No moon in the way.'), ds });
+    list.push({ t: best.t, body: 'moon', icon: '☄', title: GER ? name.replace(/ids$/, 'iden') + ' (Sternschnuppen)' : name + ' meteor shower', desc: TX('Peak night. From a dark corner of a park, perhaps ', 'Nacht des Maximums. Aus einer dunklen Ecke eines Parks vielleicht ') + Math.max(1, Math.round(best.rate)) + TX(' an hour around ', ' pro Stunde gegen ') + hmB(best.t) + TX(', the bright ones only; look ', ', nur die hellen; schau ') + (best.rad.alt > 60 ? TX('up, anywhere', 'nach oben, egal wohin') : TX('towards the ', 'Richtung ') + compass(best.rad.az) + TX(', about halfway up', ', etwa auf halbe Höhe')) + '.' + (best.mf > 0.5 ? TX(' The bright moon washes out many.', ' Der helle Mond überstrahlt viele.') : best.mf > 0 ? '' : TX(' No moon in the way.', ' Kein Mond stört.')), ds });
   }
   list.sort((a, b) => a.t - b.t);
   EV.list = list.filter((e) => e.t >= t0 && e.t <= t1); renderEvents(); renderNights();
@@ -2253,12 +2324,12 @@ async function computeEvents() {
 function trackFor0(ds) { const [st, en] = nightWindow(ds); return Core.makeTrack(Astro, st, en, 5, BER.lat, BER.lon, 'moon'); }
 function renderEvents() {
   const el = $('events'); if (!el) return;
-  if (!EV.list) { el.innerHTML = '<span class="muted">Working out the coming year …</span>'; return; }
+  if (!EV.list) { el.innerHTML = '<span class="muted">' + TX('Working out the coming year …', 'Berechne das kommende Jahr …') + '</span>'; return; }
   const all = EV.list.filter((e) => e.body === S.body), shown = EV.more ? all : all.slice(0, 5);
-  $('evMore').classList.toggle('hide', all.length <= 5); $('evMore').textContent = EV.more ? 'Show fewer' : 'Show all ' + all.length + ' in the next year';
+  $('evMore').classList.toggle('hide', all.length <= 5); $('evMore').textContent = EV.more ? TX('Show fewer', 'Weniger zeigen') : TX('Show all ', 'Alle ') + all.length + TX(' in the next year', ' im nächsten Jahr zeigen');
   el.innerHTML = shown.length ? shown.map((e) => { const c = cloudAt(e.t);
-    return '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="cloud forecast">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
-    : '<span class="muted">Nothing special in the next year.</span>';
+    return '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+    : '<span class="muted">' + TX('Nothing special in the next year.', 'Im nächsten Jahr nichts Besonderes.') + '</span>';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
 }
 $('evMore').onclick = () => { EV.more = !EV.more; renderEvents(); };
@@ -2300,7 +2371,7 @@ function cloudAt(t) {
   return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi) };
 }
 const cloudCat = (c) => (c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy
-const cloudWord = (c) => (c.c < 25 ? 'clear' : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? 'thin high cloud' : c.c < 70 ? 'partly cloudy' : c.c < 90 ? 'mostly cloudy' : 'overcast');
+const cloudWord = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
 // "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
 function cloudStory(tr, use) {
   let runs = [];
@@ -2313,24 +2384,24 @@ function cloudStory(tr, use) {
     runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
     runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
   }
-  const W = ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? 'all day' : 'all night';
-  if (runs.length === 1) return W[runs[0].cat] + ' ' + whole;
-  if (runs.length === 2) return W[runs[0].cat] + ' until ' + hm(runs[1].a) + ', then ' + W[runs[1].cat];
-  if (runs.length === 3) return W[runs[0].cat] + ' until ' + hm(runs[1].a) + ', ' + W[runs[1].cat] + ' until ' + hm(runs[2].a) + ', then ' + W[runs[2].cat];
+  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt'] : ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
+  if (runs.length === 1) return GER ? whole + ' ' + W[runs[0].cat] : W[runs[0].cat] + ' ' + whole;
+  if (runs.length === 2) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + TX(', then ', ', danach ') + W[runs[1].cat];
+  if (runs.length === 3) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + ', ' + W[runs[1].cat] + TX(' until ', ' bis ') + hm(runs[2].a) + TX(', then ', ', danach ') + W[runs[2].cat];
   const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
-  return 'changeable' + (clear ? ', clearest ' + hm(clear.a) + '–' + hm(clear.b) : '');
+  return TX('changeable', 'wechselhaft') + (clear ? TX(', clearest ', ', am klarsten ') + hm(clear.a) + '–' + hm(clear.b) : '');
 }
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function renderCloudSum() {
   const el = $('cloudSum'), tr = S.track; if (!el) return;
   const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
-  el.textContent = st ? '☁ Forecast: ' + st + (isSun() ? '' : ' (while the moon is up)') : '';
+  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
   el.classList.toggle('hide', !st);
 }
 function cloudsChanged() {
   const i = $('cloudInfo');
-  if (i) i.textContent = !S.cloudOn ? 'Off: no request is made.' : S.clouds ? 'Updated ' + Core.fmtHM(S.clouds.at) + ' · covers the next 16 days' + (S.cloudErr ? ' · last update failed' : '') : S.cloudErr ? 'Could not load the forecast (' + S.cloudErr + ').' : 'Loading …';
+  if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
   renderCloudSum(); if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
 }
 try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
@@ -2367,7 +2438,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       if (ix && ix.format === 'moonspots-tiles/2') {
         S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
         try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
-        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + ' · built in'; });
+        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
         idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
