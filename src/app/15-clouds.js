@@ -1,0 +1,67 @@
+// ---------- clouds ----------
+// Hourly cloud cover for the next 16 days from Open-Meteo (CC BY 4.0), for a fixed 3 × 3 grid over Berlin: every copy
+// of the app sends the same request, so it says nothing about where you are. The nearest grid point is picked here.
+const CLOUD = { api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('cloudapi')) || 'https://api.open-meteo.com/v1/forecast', grid: [] }; // the override is for local tests only
+for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) CLOUD.grid.push([la, lo]);
+async function loadClouds(force) {
+  if (!S.cloudOn) { cloudsChanged(); return; }
+  if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
+  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR) { S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
+  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  try {
+    const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
+    if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
+    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high })) };
+    try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
+    S.cloudErr = '';
+  } catch (e) { S.cloudErr = e.message; }
+  cloudsChanged();
+}
+// cloud cover (%) at time t over the search centre, interpolated between hours; null outside the forecast
+function cloudAt(t) {
+  const C = S.cloudOn && S.clouds; if (!C) return null;
+  let p = C.pts[0], bd = 1e9; for (const q of C.pts) { const d = (q.lat - S.lat) ** 2 + ((q.lon - S.lon) * 0.61) ** 2; if (d < bd) { bd = d; p = q; } }
+  const x = (t - p.t0) / HR, i = Math.floor(x); if (i < 0 || i + 1 >= p.c.length || p.c[i] == null || p.c[i + 1] == null) return null;
+  const f = x - i, v = (a) => a[i] + (a[i + 1] - a[i]) * f;
+  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi) };
+}
+const cloudCat = (c) => (c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy
+const cloudWord = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
+// "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
+function cloudStory(tr, use) {
+  let runs = [];
+  for (let k = 0; k < tr.n; k++) { if (!use(k)) continue; const c = cloudAt(tr.t[k]); if (!c) continue; const cat = cloudCat(c), r = runs[runs.length - 1];
+    if (r && r.cat === cat && r.b === k - 1) r.b = k; else runs.push({ cat, a: k, b: k }); }
+  if (!runs.length) return '';
+  for (let guard = 0; runs.length > 1 && guard < 50; guard++) { // fold runs shorter than 1.5 h into a neighbour
+    let i = -1; runs.forEach((r, j) => { if (r.b - r.a < 17 && (i < 0 || r.b - r.a < runs[i].b - runs[i].a)) i = j; }); if (i < 0) break;
+    const nb = i === 0 ? 1 : i === runs.length - 1 ? i - 1 : (runs[i - 1].b - runs[i - 1].a >= runs[i + 1].b - runs[i + 1].a ? i - 1 : i + 1);
+    runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
+    runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
+  }
+  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt'] : ['clear', 'partly cloudy', 'cloudy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
+  if (runs.length === 1) return GER ? whole + ' ' + W[runs[0].cat] : W[runs[0].cat] + ' ' + whole;
+  if (runs.length === 2) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + TX(', then ', ', danach ') + W[runs[1].cat];
+  if (runs.length === 3) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + ', ' + W[runs[1].cat] + TX(' until ', ' bis ') + hm(runs[2].a) + TX(', then ', ', danach ') + W[runs[2].cat];
+  const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
+  return TX('changeable', 'wechselhaft') + (clear ? TX(', clearest ', ', am klarsten ') + hm(clear.a) + '–' + hm(clear.b) : '');
+}
+function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
+const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
+function renderCloudSum() {
+  const el = $('cloudSum'), tr = S.track; if (!el) return;
+  const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
+  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
+  el.classList.toggle('hide', !st);
+}
+function cloudsChanged() {
+  const i = $('cloudInfo');
+  if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
+  renderCloudSum(); if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
+}
+try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
+$('cloudOn').checked = S.cloudOn;
+$('cloudOn').onchange = () => { S.cloudOn = $('cloudOn').checked; try { localStorage.setItem('moonspots-clouds-off', S.cloudOn ? '0' : '1'); } catch (e) { /* session only */ } if (S.cloudOn) loadClouds(); else cloudsChanged(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadClouds(); });
+
+

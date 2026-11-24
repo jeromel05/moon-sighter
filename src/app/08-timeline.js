@@ -1,0 +1,49 @@
+// ---------- moon summary + timeline ----------
+function renderMoonSummary() {
+  const tr = S.track; if (!tr) return;
+  if (isSun()) {
+    const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
+    const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
+    renderCloudSum();
+    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Sonnenaufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
+    return;
+  }
+  renderCloudSum();
+  const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = phaseNm(ph);
+  let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
+  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
+}
+function drawTimeline() {
+  const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
+  if (!tr) return;
+  const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
+  for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
+  c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
+  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 2, Y(a) + 4); }
+  for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
+  for (let k = 0; k < tr.n - 1; k++) { const cl = cloudAt(tr.t[k]); if (!cl) continue; c.fillStyle = 'rgba(214,220,240,' + (0.08 + 0.72 * cl.c / 100).toFixed(2) + ')'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, 7); } // cloud cover band
+  if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
+  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
+  const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
+}
+// a touch drag counts once it has gone 6 px, mostly sideways (vertical swipes belong to page scrolling)
+const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); return dx > 6 && dx > dy; };
+(function () { // scrub the timeline
+  // a finger only scrubs once it moves sideways (or taps), so a vertical swipe that starts here just scrolls the page
+  const cv = $('tl'); let down = null;
+  const at = (e) => { if (!S.track) return; const r = cv.getBoundingClientRect(), L = 30, R = 8, x = (e.clientX - r.left - L) / (r.width - L - R); S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round(x * (S.track.n - 1)))); renderTime(); };
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch' }; capture(cv, e.pointerId); if (down.on) at(e); });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; if (!down.on && sideways(down, e)) down.on = true; if (down.on) at(e); });
+  cv.addEventListener('pointerup', (e) => { if (down && (down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8)) at(e); down = null; });
+  cv.addEventListener('pointercancel', () => { down = null; });
+})();
+function renderTime() {
+  const tr = S.track; if (!tr) return;
+  const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
+  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
+}
+

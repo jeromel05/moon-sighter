@@ -1,0 +1,43 @@
+// Builds a self-contained test site from the repo, so browser tests never need the data site or Open-Meteo:
+//   node tests/make-site.js <outDir>
+//   <outDir>/index.html       the app, as built from src/ (run node tools/build.js first)
+//   <outDir>/tiles/           the built-in tiles (linked, not copied) and base map, with a test index.json
+//   <outDir>/host/packs/      two small test districts, packed from the built-in tiles of the east edge
+//   <outDir>/clouds.json      a cloud forecast for the 3 × 3 grid, starting today (load the app with ?cloudapi=…/clouds.json)
+// The east edge of the built-in area (tile columns 26–27: Friedrichshain east, Plänterwald) is taken out of the
+// built-in set and offered as two downloads instead, "Test north" and "Test south". Kreuzberg, Neukölln, Tempelhofer
+// Feld and the rest stay built in, so searches there need no download.
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const ROOT = path.join(__dirname, '..'), TILES = path.join(ROOT, 'android-app', 'www', 'tiles'), OUT = path.resolve(process.argv[2]);
+const idx = JSON.parse(fs.readFileSync(path.join(TILES, 'index.json')));
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(path.join(OUT, 'tiles'), { recursive: true }); fs.mkdirSync(path.join(OUT, 'host', 'packs'), { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(OUT, 'index.html'));
+for (const f of fs.readdirSync(TILES)) if (f !== 'index.json') fs.symlinkSync(path.join(TILES, f), path.join(OUT, 'tiles', f));
+const ij = (k) => k.split('_').map(Number);
+const east = idx.builtin.have.filter((k) => ij(k)[1] >= 26), north = east.filter((k) => ij(k)[0] >= 18), south = east.filter((k) => ij(k)[0] < 18);
+const pack = (id, name, keys) => {
+  const text = keys.map((k) => k + '\t' + fs.readFileSync(path.join(TILES, 't_' + k + '.json'), 'utf8')).join('\n') + '\n';
+  const gz = zlib.gzipSync(text), file = 'packs/' + id + '.ndjson.gz';
+  fs.writeFileSync(path.join(OUT, 'host', file), gz);
+  return { id, name, file, bytes: gz.length, raw: Buffer.byteLength(text), sha256: crypto.createHash('sha256').update(gz).digest('hex'), tiles: keys };
+};
+const test = Object.assign({}, idx, {
+  label: 'Berlin (test site)', host: 'host/', have: idx.builtin.have,
+  builtin: { label: idx.builtin.label, have: idx.builtin.have.filter((k) => !east.includes(k)) },
+  packs: [pack('test-north', 'Test north', north), pack('test-south', 'Test south', south)]
+});
+fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
+// a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then
+const t0 = Math.floor(Date.now() / 86400000) * 86400, hours = 16 * 24, grid = [];
+for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) grid.push([la, lo]);
+const clouds = grid.map(([la, lo], g) => {
+  const time = [], c = [], low = [], mid = [], high = [];
+  for (let h = 0; h < hours; h++) {
+    const v = Math.round(Math.max(0, Math.min(100, 50 + 48 * Math.sin((h + g) / 9) + 20 * Math.sin(h / 2.7))));
+    time.push(t0 + h * 3600); c.push(v); high.push(v); low.push(h % 72 < 24 ? 5 : Math.round(v * 0.7)); mid.push(Math.round(v * 0.4));
+  }
+  return { latitude: la, longitude: lo, hourly: { time, cloud_cover: c, cloud_cover_low: low, cloud_cover_mid: mid, cloud_cover_high: high } };
+});
+fs.writeFileSync(path.join(OUT, 'clouds.json'), JSON.stringify(clouds));
+console.log('test site in', OUT, '·', test.builtin.have.length, 'built-in tiles · packs', test.packs.map((p) => p.name + ' (' + p.tiles.length + ' tiles, ' + (p.bytes / 1e6).toFixed(1) + ' MB)').join(', '));

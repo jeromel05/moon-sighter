@@ -1,0 +1,44 @@
+# Tests on every push and pull request: index.html matches src/, the engine against PyEphem, and the quick browser set.
+# The full browser set (adds races, awkward dates, playback, captions and speed) runs every Monday and on demand:
+# Actions → tests → Run workflow.
+name: tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      set:
+        description: Browser tests to run
+        type: choice
+        options: [full, quick]
+        default: full
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: index.html is built from src/
+        run: node tools/build.js --check
+      - name: Engine (positions against PyEphem, Berlin time, skylines, visibility)
+        run: node --test tests/*.test.js
+      - name: Browser tests (headless Chrome on a test site built from the repo)
+        env:
+          JOBS: '2'
+          OUT: ${{ runner.temp }}/test-output
+        run: tests/run.sh ${{ github.event_name == 'schedule' && 'full' || inputs.set || 'quick' }}
+      - name: Keep the logs and screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: ${{ runner.temp }}/test-output
+          retention-days: 7

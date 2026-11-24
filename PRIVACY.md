@@ -1,6 +1,6 @@
 # Privacy policy: Moon spots Berlin
 
-*Effective 24 November 2026*
+*Effective 24 November 2026* · [Deutsche Fassung](PRIVACY.de.md)
 
 Moon spots Berlin shows where in Berlin you can see the moon or the sun from street level. It is built so that it does not need to know anything about you. There is no account, no advertising, no analytics and no tracking, and the developer runs no server that receives data from the app.
 
@@ -12,7 +12,7 @@ The position is used on your phone and nowhere else. It is never sent to anyone 
 
 ## What the app keeps on your phone
 
-- your choice of Moon or Sun mode, and whether the cloud forecast is on;
+- your choice of Moon or Sun mode, the language, and whether red night mode and the cloud forecast are on;
 - the latest cloud forecast for Berlin (replaced every few hours);
 - the map data of any Berlin district you have downloaded.
 
@@ -23,7 +23,7 @@ None of this describes you or where you have been. It stays on the phone: it is 
 The app connects to three services. None of the requests contains your location, an identifier or anything you have entered. As with any website, the service receives your phone's IP address and the standard information a web browser sends, such as the Android and browser version and the phone model.
 
 1. **Map data for a district** (GitHub Pages, operated by GitHub, Inc.). Kreuzberg, north Neukölln and Friedrichshain are built into the app. The first time you search in another district, the app asks before downloading that district's map data. The request names the district's file and nothing else. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies.
-2. **Cloud forecast** (Open-Meteo, operated by Open-Meteo GmbH, Switzerland). The app asks for the forecast at the same nine fixed points across Berlin on every phone, so the request says nothing about where you are. You can turn the forecast off under **Settings**; then no request is made. [Open-Meteo's terms and privacy policy](https://open-meteo.com/en/terms) apply.
+2. **Cloud forecast** (Open-Meteo, open-meteo.com). The app asks for the forecast at the same nine fixed points across Berlin on every phone, so the request says nothing about where you are. You can turn the forecast off under **Settings**; then no request is made. [Open-Meteo's terms and privacy policy](https://open-meteo.com/en/terms) apply.
 3. **Google Maps**, only if you tap **Open in Google Maps** on a spot. That opens Google Maps with the coordinates of the spot you chose. [Google's privacy policy](https://policies.google.com/privacy) applies.
 
 ## Sharing and selling

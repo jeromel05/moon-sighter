@@ -1,0 +1,46 @@
+// ---------- init ----------
+window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
+try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
+bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+// the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
+async function loadOverview() {
+  try {
+    const o = await fetchJSON('tiles/overview.json', { cache: 'no-cache' }, 30000); if (!o || !/^moonspots-overview\/[12]$/.test(o.format)) return;
+    const dec = (arr) => { const pts = new Float32Array(arr.length); let a = 0, b = 0, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+      for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return { pts, bb: [x0, y0, x1, y1] }; };
+    OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec),
+      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+    markLocalDistricts();
+    drawMap();
+  } catch (e) { /* the map still works without it */ }
+}
+setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
+(async function boot() {
+  const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
+  if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
+  try { // built-in tiles next to this page?
+    const r = await race(fetch('tiles/index.json', { cache: 'no-store' }), 4000);
+    if (r && r.ok) {
+      const ix = await r.json();
+      if (ix && ix.format === 'moonspots-tiles/2') {
+        S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
+        try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
+        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
+        dataInfo(); drawMap();
+        loadOverview(); // light base map for picking a place
+        idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
+        S.packReady = loadPackState(); await S.packReady;
+      }
+    }
+  } catch (e) { /* none */ }
+  S.ready = true; // startup done (the tests wait for this)
+  if (S.baked && !S.features) return;
+  try { // single data file shipped next to this page?
+    const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
+    if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || 'bundled OpenStreetMap data', false, d); centreOnData(); setStatus('Data ready. Tap “Find moon spots”.'); return; }
+  } catch (e) { /* none */ }
+  const saved = await race(idb('get', 'features'), 3000);
+  if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
+})();
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list }; // for the test scripts

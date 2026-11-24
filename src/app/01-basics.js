@@ -1,0 +1,49 @@
+// ---------- basics: element lookup, the Android check, language and the page's German texts ----------
+const $ = (id) => document.getElementById(id);
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // inside the Android app
+// language: German when chosen under Settings, or on "automatic" when the phone is set to German; English otherwise
+const LANGPREF = (() => { try { return localStorage.getItem('moonspots-lang') || 'auto'; } catch (e) { return 'auto'; } })();
+const GER = LANGPREF === 'de' || (LANGPREF === 'auto' && /^de\b/i.test(navigator.language || ''));
+const TX = (en, de) => (GER ? de : en);
+const nf = (x, d) => (GER ? x.toFixed(d).replace('.', ',') : x.toFixed(d)); // decimal comma in German
+const LOCALE = GER ? 'de-DE' : 'en-GB';
+const PL_DE = { Mercury: 'Merkur', moon: 'Mond', 'the Pleiades': 'den Plejaden' };
+const plName = (n) => (GER && PL_DE[n]) || n;
+const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder' };
+const conName = (n) => (GER && CON_DE[n]) || n;
+const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel', 'First quarter': 'Erstes Viertel', 'Waxing gibbous': 'Zunehmender Mond', 'Full moon': 'Vollmond', 'Waning gibbous': 'Abnehmender Mond', 'Last quarter': 'Letztes Viertel', 'Waning crescent': 'Abnehmende Sichel' };
+const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
+const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
+// the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+const DE_TEXT = [
+  ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
+  ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
+  ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Ansicht zurücksetzen'],
+  ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
+  ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
+  ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
+  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolkenvorhersage'],
+  ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
+  ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
+  ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
+];
+const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
+  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen']];
+const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
+<li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
+<li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
+<li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
+<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst, und nie gesendet oder gespeichert.</li>
+<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolkenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du auf <i>In Google Maps öffnen</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
+<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
+if (GER) {
+  document.documentElement.lang = 'de';
+  for (const [sel, t] of DE_TEXT) { const el = sel[0] === '@' ? $(sel.slice(1)).closest('label') : document.querySelector(sel); if (!el) continue; /* '@id': the label around that checkbox */ const tn = el.querySelector('input') ? [...el.childNodes].reverse().find((x) => x.nodeType === 3 && x.data.trim()) : null; if (tn) tn.data = ' ' + t; else el.textContent = t; }
+  for (const [sel, t] of DE_ARIA) { const el = document.querySelector(sel); if (el) el.setAttribute('aria-label', t); }
+  const ab = document.querySelector('#about ul'); if (ab) ab.innerHTML = DE_ABOUT;
+}
+$('lang').value = LANGPREF;
+$('lang').onchange = () => { try { localStorage.setItem('moonspots-lang', $('lang').value); } catch (e) { /* this session only */ } location.reload(); };

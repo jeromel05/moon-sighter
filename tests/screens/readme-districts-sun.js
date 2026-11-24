@@ -1,7 +1,9 @@
-// README screenshots for district packs and sun mode (run with W=378 DPR=2 and a fresh profile)
+// README screenshot script: writes docs/screenshots/*.png from the real app (real districts, live cloud forecast).
+//   python3 tests/serve.py 8767 &
+//   LIVE=1 W=378 H=900 DPR=2 node tests/cdp.js "http://127.0.0.1:8767/" docs/screenshots/ screens/readme-districts-sun.js
 const go = (lat, lon, click) => ({ eval: `__S.lat=${lat};__S.lon=${lon};document.getElementById('latlon').value='${lat}, ${lon}';document.getElementById('latlon').onchange();${click ? "document.getElementById('go').click();" : ''}1` });
 module.exports = [
-  { wait: "window.__S && __S.packsHave", ms: 30000 }, { sleep: 1200 },
+  { wait: 'window.__S && __S.ready', ms: 30000 }, { sleep: 1200 },
   { eval: "const s=document.createElement('style'); s.textContent='#topbar{position:static!important}'; document.head.appendChild(s); window.scrollTo(0,0); 1" },
   { eval: "document.getElementById('mapHint').classList.add('gone');__S.view.scale=0.0105;__S.view.cx=-1500;__S.view.cy=-1800;window.dispatchEvent(new Event('resize'));1" }, { sleep: 600 },
   { shot: '1-pick', clipFrom: 'mapCard' },

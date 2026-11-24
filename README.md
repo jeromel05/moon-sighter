@@ -161,7 +161,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Clouds** | Hourly total, low, mid and high cloud from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 1,205 tiles of about 1 km covering Berlin, grouped into one pack per district (6 to 12 MB compressed, 109 MB for the whole city). Buildings just over the city boundary in Brandenburg are not included. |
 
-**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md). The app makes two kinds of request, and neither contains anything about you:
+**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes two kinds of request, and neither contains anything about you:
 - **District packs:** a fixed file per district on a static site. The request names the district and nothing else.
 - **Cloud forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Google Maps:** opened only when you tap *Open in Google Maps*, with that spot's coordinates.
@@ -184,7 +184,10 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole app: ephemeris, horizon engine and interface, with no dependencies |
+| `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
+| `src/page.html`, `src/style.css` | The page and its styles |
+| `src/engine/` | `astro.js` (moon, sun and planet positions) and `core.js` (map data, skylines, visibility); also used by the Node tools |
+| `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
 | `tools/bake/` | The data pipeline's inputs: `grid.json` (the tile grid and the built-in area), `osm_split.py`, `urls.js`, `dl.sh` |
@@ -192,7 +195,9 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/icon.js <outDir>` | Draws the app icons |
-| `tests/` | Headless-Chrome test scripts |
+| `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
+| `tests/` | Engine tests, browser tests and their test site (see below) |
+| `.github/workflows/tests.yml` | Runs the tests on GitHub for every push |
 
 ### Rebuilding the map data
 
@@ -209,27 +214,51 @@ tools/publish-data.sh $OUT                                # district packs to th
 
 ### The data site
 
-The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet. It also publishes [PRIVACY.md](PRIVACY.md) at `…/moon-spots-data/privacy`, the address to give the Play Store.
+The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet. It also publishes the privacy policy at `…/moon-spots-data/privacy` and the German one at `…/privacy-de`, the addresses to give the Play Store.
 
 ### Building the Android app
 
-You need JDK 21 and the Android SDK; their paths are set in `build.sh`. Release signing reads `~/.android/moonspots-release.properties` and the keystore it points to. Both are kept outside this repo. Updates only install over an existing copy of the app when they're signed with the same key.
+You need JDK 21 and the Android SDK; their paths are set in `build.sh`. `./build.sh --install` also installs the new build on your phone, keeping its settings and downloaded districts. For that, enable Developer options on the phone (tap *Build number* seven times in *About phone*) and either:
+- **USB:** turn on *USB debugging* and plug the phone in; or
+- **Wi-Fi:** turn on *Wireless debugging*, choose *Pair device with pairing code*, and run `adb pair <ip:port> <code>` once, then `adb connect <ip:port>` (the address shown under *Wireless debugging*) whenever the phone has been restarted. Phone and Mac must be on the same network.
+
+`adb` is in `~/Library/Android/sdk/platform-tools/`. Release signing reads `~/.android/moonspots-release.properties` and the keystore it points to. Both are kept outside this repo. Updates only install over an existing copy of the app when they're signed with the same key.
+
+### Working on the app
+
+The app's code lives in `src/`; `index.html` is generated from it. The parts in `src/app/` are plain scripts joined in order into one scope, so a function in one part can use a constant from another, as long as it runs after both are loaded. After a change:
+
+```sh
+node tools/build.js          # index.html from src/ (android-app/build.sh does this too)
+tests/run.sh                 # check it
+```
 
 ### Tests
 
-The tests drive headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Samsung Galaxy S25 with touch. They need Node 22+ and Chrome. Serve the app with the test server, then run a set; several browsers run at once.
+**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, the leaf season, skylines and visibility.
+
+**Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-python3 tests/serve.py 8767 &      # like python3 -m http.server, but copes with parallel browsers
-tests/run.sh                       # quick set, about 30 s: main flows in English and German, packs, sun mode, events, clouds
-tests/run.sh full                  # everything, about 40 s more: races, playback, edge cases; run before a release
+tests/run.sh               # quick set, about 30 s: search, German, downloads, sun mode, events and clouds, layout, privacy
+tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
+tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
 
-District downloads need the packs served too: put them in a `host/` folder next to the page and set `host` in `tiles/index.json` to `host/`. One script can also be run alone:
+| Test | Checks |
+| --- | --- |
+| `search` | first screen, moving the pin with a tap, a search, the results and a spot's card |
+| `german` | the whole page in German with no English left, and red night mode |
+| `packs`, `downloads` | asking before a download, the download, Settings, reloads, removal; the pin moving during the question, a missing district, a download that fails its fingerprint |
+| `sun` | sun mode: midsummer and midwinter shares of sunny spots, Tempelhofer Feld in sun all day, the 3D sun path |
+| `events` | eclipses against published times, the coming year's list, jumping to an event, clouds everywhere they appear |
+| `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop |
+| `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
+| `lists`, `race`, `timeline`, `stars`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, the star list, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
-```sh
-W=360 H=780 DPR=3 node tests/cdp.js "http://localhost:8767/" /tmp/shot stepsUI.js
-```
+**On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
+
+**README screenshots** come from the scripts in `tests/screens/`, run against the real app (the command is at the top of each).
 
 ## Data and credits
 

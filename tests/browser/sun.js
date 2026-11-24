@@ -1,0 +1,25 @@
+// Sun mode: texts, the share of spots in the sun at midday in June and December, a spot's sunny hours,
+// Tempelhofer Feld in sun all day, the 3D sun path, and back to the moon.
+const L = require('./lib');
+const share = "(() => { const v = __S.vis, n = __S.track.n, k = __S.tIdx; let c = 0; for (let i = 0; i < __S.cand.n; i++) if (v.clr[i * n + k] > 0) c++; return Math.round(100 * c / __S.cand.n); })()";
+module.exports = [
+  ...L.ready,
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('stars').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^☀ Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
+  ...L.search,
+  L.setDate('2026-06-21'),
+  { eval: "document.getElementById('moonSum').textContent", label: 'midsummer', expect: (v) => /Sunrise 04:4\d · sunset 21:3\d · highest 61°/.test(v) || v },
+  L.atTime('13:00'), { eval: share + " + '% in the sun'", label: '21 Jun 13:00', expect: (v) => (parseInt(v) >= 40 && parseInt(v) <= 85) || v },
+  { eval: 'window.__june = ' + share + '; 1' },
+  L.setDate('2026-12-21'), L.atTime('12:00'), { eval: share + " + '% in the sun'", label: '21 Dec 12:00 (sun 14° high)', expect: (v) => (parseInt(v) >= 15 && parseInt(v) < 60) || v },
+  { eval: share + ' < window.__june', label: 'less sun in December', expect: (v) => v === true },
+  L.setDate('2026-06-21'), L.atTime('13:00'),
+  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText.replace(/\\n/g, ' | ')", label: 'sunniest spot', expect: (v) => /In the sun \d\d:\d\d–\d\d:\d\d.* \| At 13:00: in the sun/.test(v) || v },
+  { eval: "[...document.querySelectorAll('#nights .it')].length + ' days: ' + document.querySelector('#nights .it').innerText.replace(/\\n/g, ' ')", label: 'coming days', expect: (v) => /^14 days: Sun 21 Jun .*\d+ h/.test(v) || v },
+  { eval: "document.getElementById('card3d').scrollIntoView(); [document.getElementById('v3cap').textContent, document.getElementById('chipOrbit').classList.contains('hide')]", label: '3D sun path', expect: (v) => (/^Sunrise 04:4\d in the NE, highest 61° at 13:1\d, sunset 21:3\d in the NW/.test(v[0]) && v[1]) || v },
+  { shot: 'sun3d', clipFrom: 'card3d' },
+  // Tempelhofer Feld, an open field: the centre gets sun all the time the sun is up
+  L.pin(52.4745, 13.4010, true), { wait: "__S.cand && __S.vis && !__S.busy && document.querySelector('#nights .it') && Math.abs(__S.lat - 52.4745) < 1e-6", label: 'Tempelhofer Feld', ms: 120000 },
+  { eval: "(() => { const C = __S.cand, v = __S.vis, [x0, y0] = __S.cxy; let best = -1, bd = 1e9; for (let i = 0; i < C.n; i++) { const d = (C.x[i] - x0) ** 2 + (C.y[i] - y0) ** 2; if (d < bd) { bd = d; best = i; } } const tr = __S.track; let up = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > 0) up++; return [v.mins[best], up * 5]; })()", label: 'sun all day in the middle of the field', expect: (v) => v[0] === v[1] || 'minutes in sun / sun up: ' + v },
+  { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); [document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('stars').classList.contains('hide'), document.getElementById('v3H').textContent]", label: 'back to the moon', expect: (v) => (v[1] === 'Whole night' && !v[2] && v[3] === 'The moon’s path in 3D') || v },
+  L.noErrors
+];

@@ -1,6 +1,6 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
@@ -10,7 +10,6 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 | Fill in the contact line in `PRIVACY.md` | GDPR and Play require a name and a way to reach you | S |
 | Build an Android App Bundle (`bundleRelease`) and set up Play App Signing with the existing key | Play only accepts bundles; keeping the key lets sideloaded copies update from Play | S |
 | Store listing: 512 px icon, 1024 × 500 feature graphic, screenshots, short and long description (English and German), content rating | Required for the listing | M |
-| German version of `PRIVACY.md` | German users should be able to read the policy in their language | S |
 | Data safety form: "no data collected", with the three services from `PRIVACY.md` named | Required; the policy already has the answers | S |
 | Closed test with 12 testers for 14 days | Required for new personal developer accounts | the 14 days |
 | Check Open-Meteo's terms for a free app, or switch to DWD data (e.g. via Bright Sky) | Open-Meteo's free tier is for non-commercial use | S |
@@ -50,9 +49,6 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 
 ## Engineering
 
-- **Split `index.html` into modules** (astronomy, map data, engine, interface) with a small build step that still produces one file. It is about 150 KB and growing. *M*
-- **Continuous tests.** Run the Node engine checks and the headless-Chrome scripts in GitHub Actions on each push. *M*
-- **Retire or update the old tests** (`stepsS25*.js` and `stepsNet.js` in the scratchpad wait for element ids from before the redesign). *S*
 - **Smaller tiles.** Delta-encode coordinates like the overview map; tiles and packs would shrink by about half on the phone. *M*
 - **"New map data available".** Offer to update downloaded districts when a newer build of the packs is published. *S*
 - **Low-memory phones.** Measure the largest search (1.5 km radius in a dense district) on an older phone and limit the radius if needed. *S*

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon spots Berlin</title>
+<!-- Built from src/ by tools/build.js. Edit the files in src/, not this one. -->
+<style>
+@@include style.css
+</style>
+</head>
+<body>
+<main>
+<header id="topbar">
+  <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on">🌙 Moon</button><button data-b="sun">☀ Sun</button></div>
+  <div class="datebar">
+    <button id="prev" class="ic" aria-label="Previous day">‹</button>
+    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a date"></div>
+    <button id="next" class="ic" aria-label="Next day">›</button>
+  </div>
+</header>
+
+<section class="card" id="mapCard">
+  <div class="mapwrap">
+    <canvas id="map" style="touch-action:none"></canvas>
+    <button id="loc" class="fab" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+    <div class="maphint" id="mapHint">Tap the map to pick a place</div>
+    <button id="go" class="primary mapgo">Find moon spots here</button>
+  </div>
+  <div class="bar hide" id="barWrap"><i id="bar"></i></div>
+  <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button></div>
+  <div class="legend hide" id="legend"></div>
+  <div class="muted" id="status"></div>
+</section>
+
+<section class="card" id="moonCard">
+  <div id="moonSum" class="moonsum"></div>
+  <div id="cloudSum" class="hide"></div>
+  <canvas id="tl" style="touch-action:pan-y"></canvas>
+  <div id="tNow" class="tnow"></div>
+  <h2 style="margin:14px 0 2px" id="starsH">Planets and stars to spot</h2>
+  <div id="stars" class="list"></div>
+</section>
+
+<section class="card hide reveal" id="spotCard">
+  <div id="spotInfo"></div>
+  <canvas id="pano" style="margin-top:10px"></canvas>
+</section>
+
+<section class="card hide reveal" id="topCard">
+  <h2 id="topH">Best spots</h2>
+  <div id="top" class="list"></div>
+</section>
+
+<section class="card hide reveal" id="nightsCard">
+  <h2 id="nightsH">Coming nights · best spot</h2>
+  <div id="nights" class="list"></div>
+</section>
+
+<section class="card" id="eventsCard">
+  <h2>Coming up in the sky</h2>
+  <div id="events" class="list"></div>
+  <button id="evMore" class="hide" style="margin-top:8px;width:100%">Show all</button>
+</section>
+
+<section class="card" id="card3d">
+  <h2 id="v3H">The moon’s path in 3D</h2>
+  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth and orbit</button></div>
+  <canvas id="v3" style="touch-action:pan-y;cursor:grab"></canvas>
+  <div class="legend" id="v3leg"></div>
+  <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
+  <div id="v3t" class="tnow" style="margin-top:0"></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3back" aria-label="One day back">−1 d</button><button id="v3play" class="primary" style="flex:1">▶ Play</button><button id="v3fwd" aria-label="One day forward">+1 d</button>
+    <select id="v3speed" aria-label="Playback speed"><option value="0.5">½ h/s</option><option value="2">2 h/s</option><option value="6" selected>6 h/s</option><option value="24">1 day/s</option><option value="72">3 days/s</option></select></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset">Reset view</button></div>
+  <div id="v3cap" class="muted" style="margin-top:8px"></div>
+</section>
+
+<details class="card" id="settings">
+  <summary>Settings</summary>
+  <div class="grid" style="margin-top:10px">
+    <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
+    <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
+    <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
+    <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
+    <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
+    <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
+    <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
+  </div>
+  <h2 style="margin-top:16px">Map data</h2>
+  <div id="dataInfo" class="muted">No data loaded yet.</div>
+  <div id="packList" class="list" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:8px">
+    <button id="btnFile">Load file…</button>
+    <button id="btnDemo">Demo city</button>
+    <button id="btnSave" class="hide">Save data file</button>
+    <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
+  </div>
+</details>
+
+<details class="card" id="about">
+  <summary>About</summary>
+  <ul class="notes">
+    <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
+    <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
+    <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
+    <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
+    <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button, and is never sent or stored.</li>
+    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Open in Google Maps</i>. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
+    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
+  </ul>
+</details>
+<div id="err"></div>
+</main>
+<div id="redveil"></div>
+
+<script>
+@@include engine/astro.js
+@@include engine/core.js
+</script>
+<script>
+(function () {
+'use strict';
+@@include app/01-basics.js
+@@include app/02-night-mode.js
+@@include app/03-state.js
+@@include app/04-controls.js
+@@include app/05-data.js
+@@include app/06-packs.js
+@@include app/07-search.js
+@@include app/08-timeline.js
+@@include app/09-map.js
+@@include app/10-spot-lists.js
+@@include app/11-view3d.js
+@@include app/12-stars.js
+@@include app/13-scenes3d.js
+@@include app/14-events.js
+@@include app/15-clouds.js
+@@include app/16-start.js
+})();
+</script>
+</body>
+</html>

@@ -1,21 +1,31 @@
 #!/bin/bash
-# Runs the headless-Chrome tests against a served copy of the app, several at a time.
-#   tests/run.sh [quick|full] [url]      default: quick, http://127.0.0.1:8767/
-# quick (about a minute): the main flows in English and German, district packs, sun mode, events and clouds.
-# full (a few minutes): everything, including the race, playback and edge-case scripts. Run it before a release.
-cd "$(dirname "$0")"
-SET=${1:-quick}; URL=${2:-http://127.0.0.1:8767/}; JOBS=${JOBS:-4}
-QUICK="stepsUI stepsGerman stepsPacks stepsSun stepsEvents stepsReview"
-FULL="$QUICK stepsUI2 stepsRace stepsPlan stepsStars stepsEdge stepsPlay stepsCap"
-[ "$SET" = full ] && LIST=$FULL || LIST=$QUICK
-OUT=$(mktemp -d); port=9400; start=$(date +%s)
+# Runs the browser tests on a test site built from the repo (tests/make-site.js), several at a time.
+#   tests/run.sh             quick set (about 30 s): the main flows, German, downloads, sun mode, events, layout, privacy
+#   tests/run.sh full        everything (about a minute): adds lists, races, dates, playback, captions and speed
+#   tests/run.sh sun events  just these (names of files in tests/browser/)
+# Env: JOBS (browsers at once, default 4), OUT (keep logs and screenshots there). Exits 1 if any test fails.
+cd "$(dirname "$0")" || exit 2
+QUICK="search german packs downloads sun events layout privacy"
+FULL="$QUICK lists race timeline stars dates playback captions perf"
+case "${1:-quick}" in quick) LIST=$QUICK;; full) LIST=$FULL;; *) LIST="$*";; esac
+JOBS=${JOBS:-4}; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"; rm -f "$OUT/failed"; start=$(date +%s)
+
+node ../tools/build.js > /dev/null || exit 1
+SITE=$(mktemp -d); node make-site.js "$SITE" > /dev/null || exit 1
+HTTP=$((8800 + RANDOM % 900)); python3 serve.py $HTTP "$SITE" & SRV=$!; disown $SRV
+trap 'kill $SRV 2>/dev/null; rm -rf "$SITE"' EXIT
+for i in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$HTTP/tiles/index.json" && break; sleep 0.2; done
+URL="http://127.0.0.1:$HTTP/?cloudapi=http://127.0.0.1:$HTTP/clouds.json"
+
+port=$((9400 + RANDOM % 400))
 for t in $LIST; do
-  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.5; done
+  [ -f "browser/$t.js" ] || { echo "no test browser/$t.js"; echo "$t" >> "$OUT/failed"; continue; }
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.3; done
   port=$((port + 1))
-  ( PORT=$port W=360 H=780 DPR=3 timeout 600 node cdp.js "$URL?t=$t" "$OUT/$t" $t.js > "$OUT/$t.log" 2>&1
-    bad=$(grep -E "TIMEOUT|^> .*=> \"EXC|^EXC" "$OUT/$t.log" | grep -v "^> lunarEclipse" | head -3)
-    err=$(grep "error box" "$OUT/$t.log" | grep -v "no errors shown")
-    if [ -z "$bad$err" ] && grep -q "error box" "$OUT/$t.log"; then echo "ok    $t"; else echo "FAIL  $t  (log: $OUT/$t.log)"; echo "$bad$err" | sed 's/^/      /' | cut -c1-200; fi ) &
+  ( if PORT=$port timeout 600 node cdp.js "$URL&t=$t" "$OUT/$t" "browser/$t.js" > "$OUT/$t.log" 2>&1; then echo "ok    $t"
+    else echo "FAIL  $t   (log: $OUT/$t.log)"; grep -E "^FAIL|RESULT" "$OUT/$t.log" | head -6 | cut -c1-220 | sed 's/^/        /'; echo "$t" >> "$OUT/failed"; fi ) &
 done
 wait
-echo "done in $(( $(date +%s) - start )) s"
+n=$(echo $LIST | wc -w | tr -d ' '); f=$( [ -f "$OUT/failed" ] && wc -l < "$OUT/failed" | tr -d ' ' || echo 0)
+echo "$((n - f)) of $n passed in $(( $(date +%s) - start )) s · logs and screenshots in $OUT"
+[ "$f" = 0 ]

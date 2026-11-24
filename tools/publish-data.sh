@@ -12,7 +12,8 @@ NEW=$(ls "$OUT/host/packs" | sed -E 's/.*-([0-9]{8})\.ndjson\.gz/\1/' | sort -u 
 PREV=$(ls "$W/packs" 2>/dev/null | sed -E 's/.*-([0-9]{8})\.ndjson\.gz/\1/' | grep -v "$NEW" | sort -u | tail -1 || true)
 for f in "$W"/packs/*.ndjson.gz; do [ -e "$f" ] || continue; case "$f" in *"-$NEW.ndjson.gz"|*"-$PREV.ndjson.gz") ;; *) rm "$f";; esac; done
 cp "$OUT"/host/packs/*.ndjson.gz "$W/packs/"; cp "$OUT/host/README.md" "$OUT/host/packs.json" "$W/"
-cp "$(dirname "$0")/../PRIVACY.md" "$W/privacy.md"   # the app's privacy policy, at <site>/privacy
+L='s/(PRIVACY\.de\.md)/(privacy-de)/; s/(PRIVACY\.md)/(privacy)/'   # the privacy policy at <site>/privacy and <site>/privacy-de
+sed "$L" "$(dirname "$0")/../PRIVACY.md" > "$W/privacy.md"; sed "$L" "$(dirname "$0")/../PRIVACY.de.md" > "$W/privacy-de.md"
 cd "$W" && rm -rf .git && git init -q -b main && git add -A && git commit -q -m "District packs $NEW" && git remote add origin "https://github.com/$REPO.git" && git push -q -f origin main
 gh api "repos/$REPO/pages" >/dev/null 2>&1 || gh api -X POST "repos/$REPO/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null
 echo "Published $NEW (kept ${PREV:-nothing older}) to https://${REPO%%/*}.github.io/${REPO#*/}/"

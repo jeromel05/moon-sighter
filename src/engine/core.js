@@ -1,0 +1,537 @@
+// Scene building, horizon profiles and moon visibility. No DOM, runs in node and in the browser.
+const Core = (function () {
+  'use strict';
+  const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+  const NB = 720;            // azimuth bins (0.5 deg)
+  const BIN = 360 / NB;
+
+  // ---------------- time (Berlin) ----------------
+  const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function berlinParts(ms) {
+    const p = {};
+    for (const x of dtf.formatToParts(new Date(ms))) p[x.type] = x.value;
+    return { y: +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute, s: +p.second };
+  }
+  function berlinOffsetMs(utc) {
+    const p = berlinParts(utc);
+    return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(utc / 1000) * 1000;
+  }
+  function berlinToUTC(y, m, d, h, mi) {
+    const naive = Date.UTC(y, m - 1, d, h, mi);
+    const u = naive - berlinOffsetMs(naive - 3600000);
+    return naive - berlinOffsetMs(u);
+  }
+  const two = (n) => (n < 10 ? '0' : '') + n;
+  function fmtHM(ms) { const p = berlinParts(ms); return two(p.h) + ':' + two(p.mi); }
+  function fmtDate(ms) { const p = berlinParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+
+  // ---------------- tag handling ----------------
+  const ROAD_OK = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'footway', 'path', 'cycleway', 'track', 'primary_link', 'secondary_link', 'tertiary_link']);
+  const GREEN_LEISURE = new Set(['park', 'garden', 'pitch', 'playground', 'common', 'recreation_ground', 'dog_park']);
+  const GREEN_LANDUSE = new Set(['grass', 'recreation_ground', 'village_green', 'cemetery', 'meadow']);
+  function classify(t) {
+    if (!t) return null;
+    if (t.building && t.building !== 'no') return 'building';
+    if (t['building:part'] && t['building:part'] !== 'no') return 'part';
+    if (t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir') return 'water';
+    if (t.access === 'private' || t.access === 'no') return null;
+    if (t.highway) {
+      if (t.area === 'yes') return 'green';
+      if (!ROAD_OK.has(t.highway)) return null;
+      if (t.footway === 'sidewalk' || t.footway === 'crossing' || t.tunnel === 'yes' || t.tunnel === 'building_passage' || t.indoor) return null;
+      return 'road';
+    }
+    if (t.leisure && GREEN_LEISURE.has(t.leisure)) return 'green';
+    if (t.landuse && GREEN_LANDUSE.has(t.landuse)) return 'green';
+    if (t.place === 'square') return 'green';
+    return null;
+  }
+  const KEEP = ['height', 'building:height', 'est_height', 'building:levels', 'roof:height', 'roof:levels', 'min_height', 'name', 'highway', 'bridge', 'layer', 'building', 'building:part', 'height:m', 'measuredHeight', 'Height'];
+  function slim(t) { const o = {}; for (const k of KEEP) if (t[k] != null) o[k] = t[k]; return o; }
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const m = String(v).replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+  function heightOf(t, defH) {
+    let h = parseNum(t.height);
+    if (!(h > 0)) h = parseNum(t['building:height']);
+    if (!(h > 0)) h = parseNum(t['height:m']);
+    if (!(h > 0)) h = parseNum(t.measuredHeight);
+    if (!(h > 0)) h = parseNum(t.Height);
+    if (!(h > 0)) h = parseNum(t.est_height);
+    if (h > 0) return { h, tagged: true };
+    const lv = parseNum(t['building:levels']);
+    if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: lv * 3.2 + (rh > 0 ? rh : rl > 0 ? rl * 2.8 : 1.5), tagged: true }; }
+    return { h: defH, tagged: false };
+  }
+  const levelsToH = (lv) => lv * 3.2 + 1.5;
+
+  // ---------------- input parsing -> features ----------------
+  // feature: { c: 'building'|'part'|'road'|'green'|'water', t: tags, rings: [{ pts: [[lat,lon],...], inner: bool }] }
+  function keyOf(p) { return p[0].toFixed(7) + ',' + p[1].toFixed(7); }
+  function stitch(ways) { // join open polylines into closed rings
+    const rings = [];
+    const open = ways.map((w) => w.slice());
+    while (open.length) {
+      let cur = open.pop();
+      let guard = 0;
+      while (keyOf(cur[0]) !== keyOf(cur[cur.length - 1]) && guard++ < 10000) {
+        const end = keyOf(cur[cur.length - 1]);
+        let found = -1, rev = false;
+        for (let i = 0; i < open.length; i++) {
+          if (keyOf(open[i][0]) === end) { found = i; break; }
+          if (keyOf(open[i][open[i].length - 1]) === end) { found = i; rev = true; break; }
+        }
+        if (found < 0) break;
+        let nxt = open.splice(found, 1)[0];
+        if (rev) nxt = nxt.reverse();
+        cur = cur.concat(nxt.slice(1));
+      }
+      if (cur.length >= 4 && keyOf(cur[0]) === keyOf(cur[cur.length - 1])) rings.push(cur);
+    }
+    return rings;
+  }
+  function featuresFromOverpass(json) {
+    const out = [];
+    for (const el of json.elements || []) {
+      const c = classify(el.tags);
+      if (!c) continue;
+      const t = slim(el.tags);
+      if (el.type === 'way' && el.geometry) {
+        const pts = el.geometry.map((g) => [g.lat, g.lon]);
+        if (pts.length < 2) continue;
+        const closed = keyOf(pts[0]) === keyOf(pts[pts.length - 1]);
+        const id = 'w' + el.id;
+        if (c === 'road') out.push({ id, c, t, rings: [{ pts, inner: false }] });
+        else if (closed && pts.length >= 4) out.push({ id, c, t, rings: [{ pts, inner: false }] });
+      } else if (el.type === 'relation' && el.members && c !== 'road') {
+        const outerW = [], innerW = [];
+        for (const m of el.members) {
+          if (m.type !== 'way' || !m.geometry) continue;
+          const pts = m.geometry.map((g) => [g.lat, g.lon]);
+          (m.role === 'inner' ? innerW : outerW).push(pts);
+        }
+        const rings = stitch(outerW).map((pts) => ({ pts, inner: false })).concat(stitch(innerW).map((pts) => ({ pts, inner: true })));
+        if (rings.length) out.push({ id: 'r' + el.id, c, t, rings });
+      }
+    }
+    return out;
+  }
+  function featuresFromGeoJSON(gj) {
+    const out = [];
+    const feats = gj.type === 'FeatureCollection' ? gj.features : (gj.type === 'Feature' ? [gj] : []);
+    const ll = (c) => [c[1], c[0]];
+    for (const f of feats) {
+      if (!f.geometry) continue;
+      const props = f.properties || {};
+      const tags = props.tags ? Object.assign({}, props, props.tags) : props;
+      let c = classify(tags);
+      if (!c) { // plain building footprints with only a height attribute
+        if (/Polygon/.test(f.geometry.type) && (tags.height != null || tags.measuredHeight != null || tags.Height != null || tags['building:levels'] != null)) c = 'building';
+        else continue;
+      }
+      const t = slim(tags);
+      const g = f.geometry;
+      if (g.type === 'LineString' && c === 'road') out.push({ c, t, rings: [{ pts: g.coordinates.map(ll), inner: false }] });
+      else if (g.type === 'MultiLineString' && c === 'road') for (const l of g.coordinates) out.push({ c, t, rings: [{ pts: l.map(ll), inner: false }] });
+      else if (g.type === 'Polygon' && c !== 'road') out.push({ c, t, rings: g.coordinates.map((r, i) => ({ pts: r.map(ll), inner: i > 0 })) });
+      else if (g.type === 'MultiPolygon' && c !== 'road') for (const poly of g.coordinates) out.push({ c, t, rings: poly.map((r, i) => ({ pts: r.map(ll), inner: i > 0 })) });
+    }
+    return out;
+  }
+  function featuresFromAny(json) {
+    if (json && json.elements) return featuresFromOverpass(json);
+    if (json && (json.type === 'FeatureCollection' || json.type === 'Feature')) return featuresFromGeoJSON(json);
+    throw new Error('Unrecognised file: expected Overpass JSON (out geom) or GeoJSON');
+  }
+
+  function overpassQuery(s, w, n, e) {
+    const bb = `(${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)})`;
+    return `[out:json][timeout:180];(` +
+      `way["building"]${bb};relation["building"]${bb};way["building:part"]${bb};` +
+      `way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway|track|primary_link|secondary_link|tertiary_link)$"]${bb};` +
+      `way["leisure"~"^(park|garden|pitch|playground|common|dog_park)$"]${bb};relation["leisure"="park"]${bb};` +
+      `way["landuse"~"^(grass|recreation_ground|village_green|cemetery|meadow|reservoir)$"]${bb};way["place"="square"]${bb};` +
+      `way["natural"="water"]${bb};relation["natural"="water"]${bb};way["waterway"="riverbank"]${bb};` +
+      `);out geom;`;
+  }
+
+  // ---------------- Berlin open data (Geoportal Berlin WFS, dl-de/zero-2-0) ----------------
+  // ALKIS cadastre: floor count (aog) for nearly every building. Tree register: height + crown width per tree.
+  const WFS = 'https://gdi.berlin.de/services/wfs/';
+  function wfsUrl(service, layer, props, s, w, n, e, filterXml) {
+    const p = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: service + ':' + layer, OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', PROPERTYNAME: props });
+    if (filterXml) p.set('FILTER', filterXml); else p.set('BBOX', [s, w, n, e].map((v) => v.toFixed(5)).join(',') + ',urn:ogc:def:crs:EPSG::4326');
+    return WFS + service + '?' + p.toString();
+  }
+  function berlinUrls(s, w, n, e) {
+    const f = '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"><fes:And>' +
+      '<fes:PropertyIsEqualTo><fes:ValueReference>bezeich</fes:ValueReference><fes:Literal>AX_Gebaeude</fes:Literal></fes:PropertyIsEqualTo>' +
+      '<fes:BBOX><fes:ValueReference>geom</fes:ValueReference><gml:Envelope srsName="urn:ogc:def:crs:EPSG::4326"><gml:lowerCorner>' + s.toFixed(5) + ' ' + w.toFixed(5) + '</gml:lowerCorner><gml:upperCorner>' + n.toFixed(5) + ' ' + e.toFixed(5) + '</gml:upperCorner></gml:Envelope></fes:BBOX>' +
+      '</fes:And></fes:Filter>';
+    return {
+      alkis: wfsUrl('alkis_gebaeude', 'gebaeude', 'aog,geom', s, w, n, e, f),
+      street: wfsUrl('baumbestand', 'strassenbaeume', 'baumhoehe,kronedurch,art_gruppe,geom', s, w, n, e),
+      park: wfsUrl('baumbestand', 'anlagenbaeume', 'baumhoehe,kronedurch,art_gruppe,geom', s, w, n, e)
+    };
+  }
+  const r6 = (v) => Math.round(v * 1e6) / 1e6;
+  // -> [{ a: floors, r: [[[lat,lon],...] outer, inner...] }]
+  function alkisFromGeoJSON(gj) {
+    const out = [];
+    for (const f of gj.features || []) {
+      const a = f.properties && f.properties.aog; if (!(a > 0) || !f.geometry) continue;
+      const g = f.geometry, polys = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : [];
+      polys.forEach((poly, k) => out.push({ id: (f.id || '') + (k ? '#' + k : ''), a, r: poly.map((ring) => ring.map((c) => [r6(c[1]), r6(c[0])])) }));
+    }
+    return out;
+  }
+  // -> flat [lat, lon, height m, crown diameter m, conifer 0/1, ...]
+  function treesFromGeoJSON(gj, out) {
+    out = out || [];
+    for (const f of gj.features || []) {
+      if (!f.geometry || f.geometry.type !== 'Point') continue;
+      const p = f.properties || {}, c = f.geometry.coordinates;
+      let h = +p.baumhoehe, d = +p.kronedurch;
+      if (!(h > 0)) h = 10;
+      if (!(d > 0)) d = Math.max(3, 0.6 * h);
+      out.push(r6(c[1]), r6(c[0]), Math.round(h * 10) / 10, Math.round(d * 10) / 10, p.art_gruppe === 'Nadelbäume' ? 1 : 0);
+    }
+    return out;
+  }
+  // Combined data file written by "Save data file", or a plain Overpass / GeoJSON export.
+  function dataFromAny(json) {
+    if (json && typeof json.format === 'string' && json.format.indexOf('moonspots-data') === 0) {
+      if (!Array.isArray(json.features)) throw new Error('Data file has no features');
+      return { features: json.features, alkis: json.alkis || null, trees: json.trees || null, source: json.source || '' };
+    }
+    return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
+  }
+  // Deciduous trees count as in leaf from late April to early November (Berlin).
+  function inLeaf(y, m, d) { const md = m * 100 + d; return md >= 420 && md <= 1110; }
+
+  // ---------------- scene ----------------
+  function ringArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
+  function pointInRing(x, y, p) {
+    let ins = false;
+    for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) {
+      const xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
+    }
+    return ins;
+  }
+  function pointInPoly(x, y, rings) { let ins = false; for (const r of rings) if (pointInRing(x, y, r)) ins = !ins; return ins; }
+
+  class Grid {
+    constructor(cell) { this.cell = cell; this.m = new Map(); }
+    key(ix, iy) { return (ix + 20000) * 40000 + (iy + 20000); }
+    addBox(id, x0, y0, x1, y1) {
+      const c = this.cell, ix0 = Math.floor(x0 / c), ix1 = Math.floor(x1 / c), iy0 = Math.floor(y0 / c), iy1 = Math.floor(y1 / c);
+      for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+        const k = this.key(ix, iy); let a = this.m.get(k); if (!a) { a = []; this.m.set(k, a); } a.push(id);
+      }
+    }
+    get(ix, iy) { return this.m.get(this.key(ix, iy)); }
+  }
+
+  function buildScene(features, opts) {
+    opts = opts || {};
+    const defH = opts.defaultHeight || 18;
+    // origin = centre of data bbox (or given)
+    let s = 90, n = -90, w = 180, e = -180;
+    for (const f of features) for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+    if (!features.length) throw new Error('No usable features in data');
+    const lat0 = opts.lat0 != null ? opts.lat0 : (s + n) / 2, lon0 = opts.lon0 != null ? opts.lon0 : (w + e) / 2;
+    const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
+    const proj = { lat0, lon0, kx, ky, toXY: (lat, lon) => [(lon - lon0) * kx, (lat - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] };
+
+    const conv = (r, inner) => {
+      let pts = r.pts; if (pts.length > 1 && keyOf(pts[0]) === keyOf(pts[pts.length - 1])) pts = pts.slice(0, -1);
+      const a = new Float64Array(pts.length * 2);
+      for (let i = 0; i < pts.length; i++) { a[2 * i] = (pts[i][1] - lon0) * kx; a[2 * i + 1] = (pts[i][0] - lat0) * ky; }
+      const ar = ringArea(a);
+      // outer rings CCW (solid on the left), inner rings CW (solid still on the left)
+      if ((!inner && ar < 0) || (inner && ar > 0)) { const b = new Float64Array(a.length); const nn = a.length / 2; for (let i = 0; i < nn; i++) { b[2 * i] = a[2 * (nn - 1 - i)]; b[2 * i + 1] = a[2 * (nn - 1 - i) + 1]; } return b; }
+      return a;
+    };
+    const bbox = (rings) => { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (const r of rings) for (let i = 0; i < r.length; i += 2) { if (r[i] < x0) x0 = r[i]; if (r[i] > x1) x1 = r[i]; if (r[i + 1] < y0) y0 = r[i + 1]; if (r[i + 1] > y1) y1 = r[i + 1]; } return [x0, y0, x1, y1]; };
+
+    const buildings = [], parts = [], roads = [], greens = [], waters = [];
+    for (const f of features) {
+      if (f.c === 'road') {
+        const pts = f.rings[0].pts; const l = new Float64Array(pts.length * 2);
+        for (let i = 0; i < pts.length; i++) { l[2 * i] = (pts[i][1] - lon0) * kx; l[2 * i + 1] = (pts[i][0] - lat0) * ky; }
+        roads.push({ pts: l, name: f.t.name || '', bridge: f.t.bridge === 'yes', hw: f.t.highway || '' });
+      } else {
+        const rings = f.rings.map((r) => conv(r, r.inner));
+        if (rings.some((r) => r.length < 6)) continue;
+        const o = { rings, bb: bbox(rings), t: f.t };
+        if (f.c === 'building') buildings.push(o); else if (f.c === 'part') parts.push(o);
+        else if (f.c === 'green') { o.name = f.t.name || ''; greens.push(o); } else waters.push(o);
+      }
+    }
+    // heights; building:parts override untagged outlines they cover
+    const occ = [];
+    let nTagged = 0;
+    const partGrid = new Grid(100);
+    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
+    // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
+    let alkisAt = null;
+    if (opts.alkis && opts.alkis.length) {
+      const ag = new Grid(100), al = [];
+      for (const o of opts.alkis) {
+        const rings = o.r.map((r, i) => conv({ pts: r }, i > 0)); if (rings.some((r) => r.length < 6)) continue;
+        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, a: o.a });
+      }
+      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = 0; if (a) for (const id of a) { const o = al[id]; if (o.a > m && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o.a; } return m; };
+    }
+    // floors of the tallest cadastre building under a few points just inside the outline (centroids fall into courtyards)
+    const alkisFloors = (b) => {
+      const r = b.rings[0], nn = r.length / 2, es = [];
+      for (let i = 0; i < nn; i++) { const j = (i + 1) % nn, L = Math.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); if (L > 2.5) es.push([L, i, j]); }
+      es.sort((p, q) => q[0] - p[0]); let m = 0;
+      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex; m = Math.max(m, alkisAt(x, y)); }
+      return m;
+    };
+    let nAlkis = 0;
+    const fill = (b) => { if (b.tagged || !alkisAt) return; const f = alkisFloors(b); if (f > 0) { b.h = levelsToH(f); b.tagged = true; b.alkis = true; } };
+    for (const b of buildings) {
+      const hh = heightOf(b.t, defH); b.h = hh.h; b.tagged = hh.tagged;
+      if (!b.tagged) { // covered by parts?
+        const c = partGrid.cell; let covered = false;
+        for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
+          const a = partGrid.get(ix, iy); if (!a) continue;
+          for (const id of a) { const p = parts[id]; if (p.cx >= b.bb[0] && p.cx <= b.bb[2] && p.cy >= b.bb[1] && p.cy <= b.bb[3] && pointInPoly(p.cx, p.cy, b.rings)) { covered = true; break; } }
+        }
+        b.covered = covered;
+      }
+      if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
+    }
+    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.h; p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+
+    // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
+    const tr = opts.trees || [], nT = Math.floor(tr.length / 5);
+    const tx = new Float64Array(nT), ty = new Float64Array(nT), th = new Float32Array(nT), trad = new Float32Array(nT), tcon = new Uint8Array(nT), tgrid = new Grid(50);
+    for (let i = 0; i < nT; i++) {
+      tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
+      tgrid.addBox(i, tx[i], ty[i], tx[i], ty[i]);
+    }
+
+    // edges + indices
+    let nEdges = 0; for (const b of occ) for (const r of b.rings) nEdges += r.length / 2;
+    const ex1 = new Float64Array(nEdges), ey1 = new Float64Array(nEdges), ex2 = new Float64Array(nEdges), ey2 = new Float64Array(nEdges), eh = new Float32Array(nEdges);
+    const egrid = new Grid(100), bgrid = new Grid(100);
+    let k = 0;
+    occ.forEach((b, bi) => {
+      bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+      for (const r of b.rings) {
+        const nn = r.length / 2;
+        for (let i = 0; i < nn; i++) {
+          const j = (i + 1) % nn;
+          ex1[k] = r[2 * i]; ey1[k] = r[2 * i + 1]; ex2[k] = r[2 * j]; ey2[k] = r[2 * j + 1]; eh[k] = b.h;
+          egrid.addBox(k, Math.min(ex1[k], ex2[k]), Math.min(ey1[k], ey2[k]), Math.max(ex1[k], ex2[k]), Math.max(ey1[k], ey2[k]));
+          k++;
+        }
+      }
+    });
+    const cv = opts.cover || [s, w, n, e], [bx0, by0] = proj.toXY(cv[0], cv[1]), [bx1, by1] = proj.toXY(cv[2], cv[3]);
+    return {
+      proj, occ, buildings: occ, roads, greens, waters, nEdges, ex1, ey1, ex2, ey2, eh, egrid, bgrid, stamp: new Uint32Array(nEdges), stampId: 0,
+      trees: { n: nT, x: tx, y: ty, h: th, r: trad, con: tcon, grid: tgrid },
+      cover: [bx0, by0, bx1, by1], stats: { buildings: occ.length, tagged: nTagged, alkis: nAlkis, defaultHeight: defH, trees: nT }
+    };
+  }
+
+  function inBuilding(scene, x, y) {
+    const c = scene.bgrid.cell, a = scene.bgrid.get(Math.floor(x / c), Math.floor(y / c));
+    if (!a) return false;
+    for (const id of a) { const b = scene.occ[id]; if (x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && pointInPoly(x, y, b.rings)) return true; }
+    return false;
+  }
+  function inAny(list, x, y) { for (const o of list) if (x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) return o; return null; }
+
+  // ---------------- candidate spots ----------------
+  function candidates(scene, cx, cy, radius, spacing, maxN) {
+    maxN = maxN || 6000;
+    const xs = [], ys = [], type = [], name = [];
+    const seen = new Set(), q = spacing * 0.6;
+    const add = (x, y, t, nm) => {
+      const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > radius * radius) return;
+      const k = Math.round(x / q) + ',' + Math.round(y / q); if (seen.has(k)) return;
+      if (inBuilding(scene, x, y)) return;
+      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm);
+    };
+    for (const r of scene.roads) {
+      const p = r.pts; let carry = 0;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
+        if (L === 0) continue;
+        if (Math.min(x1, x2) > cx + radius || Math.max(x1, x2) < cx - radius || Math.min(y1, y2) > cy + radius || Math.max(y1, y2) < cy - radius) { carry = 0; continue; }
+        let d = carry;
+        while (d <= L) { const t = d / L; add(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, r.bridge ? 2 : (r.hw === 'pedestrian' || r.hw === 'footway' || r.hw === 'path' || r.hw === 'cycleway' ? 3 : 0), r.name); d += spacing; }
+        carry = d - L;
+      }
+    }
+    // open areas (parks, squares): grid, adaptively coarsened
+    let sg = spacing * 1.5;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let cnt = 0;
+      for (const g of scene.greens) {
+        if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
+        const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
+        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++;
+      }
+      if (cnt <= 1500) break; sg *= 1.4;
+    }
+    for (const g of scene.greens) {
+      if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
+      const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name);
+    }
+    let N = xs.length;
+    if (N > maxN) { // thin out deterministically
+      const step = N / maxN, keep = [];
+      for (let i = 0; i < maxN; i++) keep.push(Math.floor(i * step));
+      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), thinned: true };
+    }
+    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, thinned: false };
+  }
+
+  // ---------------- horizon ----------------
+  // Writes max elevation angle (deg) of any building edge for each azimuth bin into out[off .. off+NB)
+  function horizonAt(scene, px, py, eyeH, Rh, out, off) {
+    for (let i = 0; i < NB; i++) out[off + i] = 0;
+    const g = scene.egrid, c = g.cell, st = scene.stamp, sid = ++scene.stampId;
+    const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
+    const { ex1, ey1, ex2, ey2, eh } = scene;
+    const Rh2 = Rh * Rh;
+    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+      const a = g.get(ix, iy); if (!a) continue;
+      for (let q = 0; q < a.length; q++) {
+        const id = a[q]; if (st[id] === sid) continue; st[id] = sid;
+        const ehh = eh[id] - eyeH; if (ehh <= 0) continue;
+        const x1 = ex1[id] - px, y1 = ey1[id] - py, x2 = ex2[id] - px, y2 = ey2[id] - py;
+        const exx = x2 - x1, eyy = y2 - y1;
+        if (eyy * x1 - exx * y1 >= 0) continue;                 // faces away (observer on the solid side)
+        if (x1 * x1 + y1 * y1 > Rh2 && x2 * x2 + y2 * y2 > Rh2) continue;
+        let a1 = Math.atan2(x1, y1) * DEG, a2 = Math.atan2(x2, y2) * DEG;
+        let diff = a2 - a1; if (diff > 180) diff -= 360; else if (diff < -180) diff += 360;
+        const wdt = Math.abs(diff); if (wdt < 1e-7 || wdt > 179.9) continue;
+        let lo = diff > 0 ? a1 : a2; if (lo < 0) lo += 360;   // start azimuth in [0,360)
+        const hi = lo + wdt;
+        const b0 = Math.floor(lo / BIN), b1 = Math.floor(hi / BIN);
+        for (let b = b0; b <= b1; b++) {
+          let u = (b + 0.5) * BIN; if (u < lo) u = lo; else if (u > hi) u = hi;
+          const ur = u * RAD, dx = Math.sin(ur), dy = Math.cos(ur);
+          const den = dx * eyy - dy * exx; if (den > -1e-12 && den < 1e-12) continue;
+          let t = (x1 * eyy - y1 * exx) / den; if (t < 0.3) t = 0.3;
+          const ang = Math.atan(ehh / t) * DEG;
+          const bi = b % NB + off; if (ang > out[bi]) out[bi] = ang;
+        }
+      }
+    }
+  }
+
+  // Adds trees to two horizons that already hold the buildings: conifers go into both,
+  // deciduous trees only into outLeaf (the in-leaf horizon).
+  function treesAt(scene, px, py, eyeH, Rh, outBare, outLeaf, off) {
+    const T = scene.trees; if (!T || !T.n) return;
+    const g = T.grid, c = g.cell, Rh2 = Rh * Rh;
+    const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
+    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
+      const a = g.get(ix, iy); if (!a) continue;
+      for (let q = 0; q < a.length; q++) {
+        const id = a[q], hh = T.h[id] - eyeH; if (hh <= 0) continue;
+        const dx = T.x[id] - px, dy = T.y[id] - py, d2 = dx * dx + dy * dy; if (d2 > Rh2) continue;
+        const d = Math.sqrt(d2), r = T.r[id], con = T.con[id];
+        let b0, b1, ang;
+        if (d <= r) { b0 = 0; b1 = NB - 1; ang = Math.atan(hh / Math.max(0.5, r - d)) * DEG; } // standing under the crown
+        else {
+          const az = Math.atan2(dx, dy) * DEG, half = Math.asin(r / d) * DEG;
+          ang = Math.atan(hh / Math.max(0.5, d - r)) * DEG;
+          b0 = Math.floor((az - half) / BIN); b1 = Math.floor((az + half) / BIN);
+        }
+        for (let b = b0; b <= b1; b++) {
+          const bi = ((b % NB) + NB) % NB + off;
+          if (ang > outLeaf[bi]) outLeaf[bi] = ang;
+          if (con && ang > outBare[bi]) outBare[bi] = ang;
+        }
+      }
+    }
+  }
+
+  function maxHorizon(hor, off, az) { // largest horizon angle across the moon disc (+-0.27 deg)
+    let i0 = Math.floor((az - 0.27) / BIN), i1 = Math.floor((az + 0.27) / BIN), m = 0;
+    for (let i = i0; i <= i1; i++) { const v = hor[off + ((i % NB) + NB) % NB]; if (v > m) m = v; }
+    return m;
+  }
+
+  // ---------------- track ----------------
+  // body: 'moon' (default) or 'sun'; salt is always the sun's altitude
+  function makeTrack(Astro, startMs, endMs, stepMin, lat, lon, body) {
+    const n = Math.floor((endMs - startMs) / (stepMin * 60000)) + 1;
+    const t = new Float64Array(n), alt = new Float32Array(n), az = new Float32Array(n), salt = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const ms = startMs + i * stepMin * 60000; t[i] = ms;
+      const sp = Astro.sunPos(ms, lat, lon), m = body === 'sun' ? sp : Astro.moonPos(ms, lat, lon); alt[i] = m.alt; az[i] = m.az;
+      salt[i] = sp.alt;
+    }
+    return { n, t, alt, az, salt, stepMin };
+  }
+
+  // visibility of each candidate over the track.
+  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does)
+  function visibility(track, cand, hor, darkOnly, disc) {
+    if (disc == null) disc = 0.27;
+    const S = track.n, N = cand.n;
+    const clr = new Float32Array(N * S);
+    const mins = new Float32Array(N), longest = new Float32Array(N), first = new Int32Array(N).fill(-1), last = new Int32Array(N).fill(-1);
+    const active = new Uint8Array(S);
+    for (let k = 0; k < S; k++) active[k] = (!darkOnly || track.salt[k] < -6) ? 1 : 0;
+    for (let i = 0; i < N; i++) {
+      let run = 0, best = 0, tot = 0;
+      for (let k = 0; k < S; k++) {
+        const h = maxHorizon(hor, i * NB, track.az[k]);
+        const cl = (track.alt[k] - disc) - h; clr[i * S + k] = cl;
+        if (cl > 0 && active[k]) { tot++; run++; if (run > best) best = run; if (first[i] < 0) first[i] = k; last[i] = k; } else run = 0;
+      }
+      mins[i] = tot * track.stepMin; longest[i] = best * track.stepMin;
+    }
+    return { clr, mins, longest, first, last, active, S };
+  }
+
+  function windows(track, clrRow, S, activeArr) { // list of [startIdx, endIdx] visible runs
+    const w = []; let s = -1;
+    for (let k = 0; k < S; k++) {
+      const ok = clrRow[k] > 0 && activeArr[k];
+      if (ok && s < 0) s = k; if ((!ok || k === S - 1) && s >= 0) { w.push([s, ok ? k : k - 1]); s = -1; }
+    }
+    return w;
+  }
+
+  // ---------------- demo scene (synthetic, NOT real Berlin) ----------------
+  function demoFeatures(lat0, lon0) {
+    const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
+    const ll = (x, y) => [lat0 + y / ky, lon0 + x / kx];
+    const rect = (x0, y0, x1, y1) => [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1), ll(x0, y0)];
+    const f = [];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = -5; i <= 4; i++) for (let j = -5; j <= 3; j++) {
+      const x0 = i * 120, y0 = j * 100;
+      if (i === 0 && j === 0) { f.push({ c: 'green', t: { name: 'Demo park' }, rings: [{ pts: rect(x0, y0, x0 + 100, y0 + 80), inner: false }] }); continue; }
+      if (j === -4) continue; // river band
+      const h = 16 + Math.round(rnd() * 8);
+      const tags = rnd() < 0.6 ? { building: 'yes', 'building:levels': String(Math.round((h - 1.5) / 3.2)) } : { building: 'yes' };
+      f.push({ c: 'building', t: tags, rings: [{ pts: rect(x0, y0, x0 + 100, y0 + 80), inner: false }, { pts: rect(x0 + 14, y0 + 14, x0 + 86, y0 + 66), inner: true }] });
+    }
+    f.push({ c: 'building', t: { building: 'yes', height: '80', name: 'Demo tower' }, rings: [{ pts: rect(130, 120, 150, 140), inner: false }] });
+    f.push({ c: 'water', t: { natural: 'water' }, rings: [{ pts: rect(-640, -390, 520, -330), inner: false }] });
+    for (let i = -5; i <= 5; i++) f.push({ c: 'road', t: { highway: 'residential', name: 'Demo Strasse ' + (i + 6), bridge: i === 1 ? 'yes' : undefined }, rings: [{ pts: [ll(i * 120 - 10, -520), ll(i * 120 - 10, 330)], inner: false }] });
+    for (let j = -5; j <= 3; j++) f.push({ c: 'road', t: { highway: 'residential', name: 'Demo Allee ' + (j + 6) }, rings: [{ pts: [ll(-640, j * 100 - 10), ll(520, j * 100 - 10)], inner: false }] });
+    return f;
+  }
+
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly };
+})();
+

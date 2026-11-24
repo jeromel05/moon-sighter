@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Moon spots Berlin</title>
+<!-- Built from src/ by tools/build.js. Edit the files in src/, not this one. -->
 <style>
 :root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#4ade80;--bad:#f0647e}
 *{box-sizing:border-box}
@@ -89,7 +90,7 @@ body.sun{--moon:#ffb547}
 .ask{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0e1427;font-size:14px}
 .list .it.ev{justify-content:flex-start;align-items:flex-start}.evi{flex:0 0 22px;text-align:center}.evt{flex:1;min-width:0}.evt .muted{margin-top:2px}
 #cloudSum{font-size:13px;color:var(--mu);margin:-4px 0 8px}
-.list .it .sz{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}.list .it button{min-height:34px;padding:4px 12px;font-size:13px}
+.list .it .sz{color:var(--mu);font-size:13px;margin-left:6px;white-space:nowrap}.list .it button{min-height:38px;padding:4px 12px;font-size:13px}
 #redveil{display:none;position:fixed;inset:0;background:#ff2200;mix-blend-mode:multiply;pointer-events:none;z-index:50}
 body.red #redveil{display:block}body.red main{filter:grayscale(1) brightness(.8)}
 .fab.fab2{top:58px}.fab2 svg{color:#f0647e}
@@ -937,6 +938,7 @@ const Core = (function () {
 <script>
 (function () {
 'use strict';
+// ---------- basics: element lookup, the Android check, language and the page's German texts ----------
 const $ = (id) => document.getElementById(id);
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); // inside the Android app
 // language: German when chosen under Settings, or on "automatic" when the phone is set to German; English otherwise
@@ -957,7 +959,7 @@ const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
-  ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Abspielen'], ['#v3reset', 'Ansicht zurücksetzen'],
+  ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Ansicht zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
@@ -990,6 +992,7 @@ function setRed(on) { document.body.classList.toggle('red', on); $('redOn').chec
 $('redBtn').onclick = () => setRed(!document.body.classList.contains('red'));
 $('redOn').onchange = () => setRed($('redOn').checked);
 try { if (localStorage.getItem('moonspots-red') === '1') setRed(true); } catch (e) { /* off */ }
+// ---------- state: error display, places, the page state S, map projection and small helpers ----------
 window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + ' @' + (e.lineno || '') + '\n'; });
 window.addEventListener('unhandledrejection', (e) => { $('err').textContent += 'promise: ' + (e.reason && e.reason.message || e.reason) + '\n'; });
 
@@ -1837,6 +1840,7 @@ function renderStars() {
     .concat(list.map((r) => row(conName(r.c.name), '', r.seen.slice(0, 2).map((i) => SKYCAT.stars[i].n).join(', '), r.az, r.alt)));
   el.innerHTML = rows.length ? rows.join('') : '<span class="muted">' + (sky.sun.alt > -6 ? TX('Too bright for stars', 'Zu hell für Sterne') : TX('Nothing bright enough high up', 'Nichts Helles hoch genug am Himmel')) + at + '</span>';
 }
+// ---------- 3D scenes: the sky dome over the spot, and Earth with the moon's orbit ----------
 // moon drawn with its phase: lit fraction `frac`, bright limb pointing at screen angle `ang`
 function drawPhase(c, x, y, r, frac, ang, glow) {
   if (glow) { const g = c.createRadialGradient(x, y, r * 0.6, x, y, r * 3.4); g.addColorStop(0, 'rgba(255,240,200,' + (0.18 + 0.4 * frac).toFixed(2) + ')'); g.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 3.4, 0, 7); c.fill(); }
@@ -1999,11 +2003,11 @@ function drawSky(c, W, H, sun) {
   if (V3.capKey !== capKey) {
     V3.capKey = capKey;
     const last = cur && cur.pts[cur.pts.length - 1];
-    if (isSun()) { $('v3cap').innerHTML = (cur ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sunset ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch the path shift over four weeks.', 'Mit Abspielen siehst du, wie sich der Weg über vier Wochen verschiebt.'); return; }
+    if (isSun()) { $('v3cap').innerHTML = (cur ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sunset ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch the path shift over four weeks.', 'Mit Start siehst du, wie sich der Weg über vier Wochen verschiebt.'); return; }
     // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
     const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
     const nm = !thin ? '' : !dk ? TX('New moon: it is only up in daytime, next to the sun, so it cannot be seen. ', 'Neumond: Er steht nur tagsüber neben der Sonne und ist nicht zu sehen. ') : TX('Thin crescent: look low in the ', 'Schmale Sichel: Schau tief in Richtung ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang')) + '. ';
-    $('v3cap').innerHTML = (cur ? nm + TX('Rises ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sets ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch four weeks.', 'Mit Abspielen siehst du vier Wochen.');
+    $('v3cap').innerHTML = (cur ? nm + TX('Rises ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sets ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch four weeks.', 'Mit Start siehst du vier Wochen.');
   }
 }
 function getOrbit() {
@@ -2100,7 +2104,7 @@ function draw3D() {
 }
 // ---- controls ----
 function setPlaying(on) {
-  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : TX('▶ Play', '▶ Abspielen');
+  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : TX('▶ Play', '▶ Start');
   if (!on) { draw3D(); return; }
   if (V3.t >= V3.t1 - SLIDE_MS) setT3(V3.t0); // at the end: start over
   let last = performance.now();
@@ -2446,6 +2450,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       }
     }
   } catch (e) { /* none */ }
+  S.ready = true; // startup done (the tests wait for this)
   if (S.baked && !S.features) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);

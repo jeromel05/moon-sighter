@@ -1,0 +1,35 @@
+// District downloads: a built-in search needs none; a search in "Test north" asks, downloads and finds spots;
+// the district shows in Settings, survives a reload, and can be removed again (leaving nothing stored).
+const L = require('./lib');
+const [la, lo] = L.NORTH, asked = "!document.getElementById('packAsk').classList.contains('hide')";
+const tilesStored = "await new Promise((r) => { const q = indexedDB.open('moonspots-packs'); q.onsuccess = () => { const c = q.result.transaction('tiles').objectStore('tiles').count(); c.onsuccess = () => r(c.result); }; })";
+module.exports = [
+  ...L.ready,
+  { eval: "({ format: __S.baked.format, packs: __S.baked.packs.map((p) => p.name), stored: __S.packsHave.size, builtin: __S.bundled.size, all: __S.baked.have.length })", label: 'test site', expect: (v) => (v.format === 'moonspots-tiles/2' && v.packs.join() === 'Test north,Test south' && v.stored === 0 && v.builtin < v.all) || JSON.stringify(v) },
+  // Kreuzberg is built in: no question
+  ...L.search,
+  { eval: asked, label: 'no download question for Kreuzberg', expect: (v) => v === false },
+  // the north of the test area is not: the app asks first
+  L.pin(la, lo, true),
+  { wait: asked, label: 'asks before downloading', ms: 20000 },
+  { eval: "[document.getElementById('packMsg').textContent, document.getElementById('go').classList.contains('gone')]", label: 'the question', expect: (v) => (/^Map data for Test north isn’t on this device yet\. Download it once \([\d.]+ MB\)/.test(v[0]) && v[1]) || v },
+  { shot: 'ask', viewport: true },
+  { eval: "document.getElementById('packYes').click(); 1" },
+  { wait: "__S.cand && __S.vis && !__S.busy && __S.bakedKey.includes('20_27') && document.querySelector('#nights .it')", label: 'results after the download', ms: 120000 },
+  { eval: "({ stored: [...__S.packsHave.keys()], spots: __S.cand.n, buildings: __S.scene.stats.buildings, status: document.getElementById('status').textContent })", label: 'downloaded', expect: (v) => (v.stored.join() === 'test-north' && v.spots > 300 && v.buildings > 1000 && v.status === '') || JSON.stringify(v) },
+  { eval: tilesStored, label: 'tiles stored', expect: (v) => v === 10 || v + ' tiles' },
+  { eval: "document.getElementById('settings').open = true; [...document.querySelectorAll('#packList .it')].map((d) => d.innerText.replace(/\\n/g, ' '))", label: 'Settings', expect: (v) => (/^Test north\s*on this device\s*Remove/.test(v[0]) && /^Test south\s*[\d.]+ MB\s*Download/.test(v[1])) || v },
+  // after a reload the district is still there: no second question
+  { cdp: 'Page.reload' }, { sleep: 500 }, ...L.ready,
+  { eval: '__S.packsHave.size', label: 'remembered after reload', expect: (v) => v === 1 },
+  L.pin(la, lo, true),
+  { wait: "(__S.cand && __S.vis && !__S.busy && document.querySelector('#nights .it')) || " + asked, label: 'second search', ms: 120000 },
+  { eval: asked, label: 'no second question', expect: (v) => v === false },
+  // remove it in Settings: the stored tiles go too
+  { eval: "document.getElementById('settings').open = true; document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
+  { eval: tilesStored, label: 'nothing left stored', expect: (v) => v === 0 || v + ' tiles left' },
+  // outside Berlin
+  L.pin(52.30, 13.10, true), { sleep: 800 },
+  { eval: "document.getElementById('status').textContent", label: 'outside Berlin', expect: (v) => v === 'Moon spots covers Berlin only. Pick a place inside the city.' || v },
+  L.noErrors
+];
