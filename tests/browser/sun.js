@@ -14,6 +14,7 @@ module.exports = [
   { eval: share + ' < window.__june', label: 'less sun in December', expect: (v) => v === true },
   L.setDate('2026-06-21'), L.atTime('13:00'),
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText.replace(/\\n/g, ' | ')", label: 'sunniest spot', expect: (v) => /In the sun \d\d:\d\d–\d\d:\d\d.* \| At 13:00: in the sun/.test(v) || v },
+  { wait: "document.querySelectorAll('#nights .it').length === 14", label: 'coming days listed', ms: 30000 }, // filled in the background
   { eval: "[...document.querySelectorAll('#nights .it')].length + ' days: ' + document.querySelector('#nights .it').innerText.replace(/\\n/g, ' ')", label: 'coming days', expect: (v) => /^14 days: Sun 21 Jun .*\d+ h/.test(v) || v },
   { eval: "document.getElementById('card3d').scrollIntoView(); [document.getElementById('v3cap').textContent, document.getElementById('chipOrbit').classList.contains('hide')]", label: '3D sun path', expect: (v) => (/^Sunrise 04:4\d in the NE, highest 61° at 13:1\d, sunset 21:3\d in the NW/.test(v[0]) && v[1]) || v },
   { shot: 'sun3d', clipFrom: 'card3d' },
