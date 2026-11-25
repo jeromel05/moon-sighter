@@ -12,7 +12,7 @@ const PRESETS = [
 const S = {
   features: null, alkis: null, trees: null, horBare: null, horLeaf: null, leafMode: 'auto', scene: null, sceneH: 0, source: '', lat: 52.4990, lon: 13.4177, radius: 1000, spacing: 30, defH: 18, eye: 1.6,
   body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
-  view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, pending: true, runId: 0, nights: null, busy: false
+  view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, nightsAll: false, pending: true, runId: 0, nights: null, busy: false
 };
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
 const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();

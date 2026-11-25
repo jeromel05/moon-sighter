@@ -1,6 +1,6 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass arrow, rain and showers. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
@@ -19,7 +19,7 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 ### For people using the app
 - **Saved spots and reminders.** Star a spot; get a local notification for a good night there ("your spot sees the full moon tonight from 18:10, clear sky forecast"). Local notifications need no server. *M*
 - **Landmark alignments for photographers.** "Stand here at 17:42 to see the moon rise next to the TV tower." The ephemeris and skylines already do the hard part; needs a small list of landmarks with heights. *M*
-- **Live direction.** Use the phone's compass to show which way to face, or overlay the moon's or sun's path on the camera view. *M–L*
+- **Camera view.** The compass arrow is done; next, overlay the moon's or sun's path and the skyline on the camera view. *M–L*
 - **Share a spot as a picture** of its card, not just as text and a link. *S*
 - **Home-screen widget.** Tonight's moon, clouds and the best nearby spot at a glance. *M*
 - **Shade planner for summer.** In sun mode, the reverse question: where is it shady at 15:00 in July? *S*
@@ -30,9 +30,6 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 - **Comets and novae** when one is bright enough, from a small list kept with the app data. *S per event*
 - **Aurora alerts** from the NOAA Kp forecast, which occasionally reach Berlin. *S–M*
 - **Events per spot.** Check each event against the selected spot's skyline ("from Görlitzer Park the eclipse is visible until 06:05"). *M*
-
-### Weather
-- **Rain and showers** for the coming hours, next to the clouds. *S*
 
 ## Better results
 

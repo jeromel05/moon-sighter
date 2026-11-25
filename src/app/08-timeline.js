@@ -19,7 +19,7 @@ function drawTimeline() {
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
   for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
-  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 2, Y(a) + 4); }
+  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
@@ -27,6 +27,7 @@ function drawTimeline() {
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
     c.fillStyle = foggy(cl) ? 'rgba(226,182,112,.9)' : 'rgba(214,220,240,' + (0.08 + 0.82 * Math.max(cl.lo, cl.mi) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
+    if (cl.pp != null && cl.pp >= 30) { c.fillStyle = 'rgba(96,165,250,' + (cl.pp / 100).toFixed(2) + ')'; c.fillRect(x, T + 8, w, 4); } // rain: the likelier, the stronger the blue
   }
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
@@ -47,7 +48,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)))(cloudAt(tr.t[S.tIdx]));
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)) + rainNote(cl))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 

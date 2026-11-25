@@ -29,18 +29,20 @@ const test = Object.assign({}, idx, {
 });
 fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
-// fog every morning from 04:00 to 07:00 UTC, and sunshine in the day when it is not cloudy
+// fog every morning from 04:00 to 07:00 UTC, sunshine in the day when it is not cloudy, and rain on the second
+// evening (the hours to 18:00–22:00 UTC, so 18:00–23:00 Berlin time), with a 40% chance in the two hours before
 const now = process.env.NOW ? Date.parse(process.env.NOW) : Date.now(); // the tests' fixed clock (run.sh)
 const t0 = Math.floor(now / 86400000) * 86400, hours = 16 * 24, grid = [];
 for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) grid.push([la, lo]);
 const clouds = grid.map(([la, lo], g) => {
-  const time = [], c = [], low = [], mid = [], high = [], vis = [], sun = [];
+  const time = [], c = [], low = [], mid = [], high = [], vis = [], sun = [], pr = [], pp = [];
   for (let h = 0; h < hours; h++) {
     const v = Math.round(Math.max(0, Math.min(100, 50 + 48 * Math.sin((h + g) / 9) + 20 * Math.sin(h / 2.7))));
     time.push(t0 + h * 3600); c.push(v); high.push(v); low.push(h % 72 < 24 ? 5 : Math.round(v * 0.7)); mid.push(Math.round(v * 0.4));
     const hr = h % 24; vis.push(hr >= 4 && hr <= 7 ? 300 : 24000); sun.push(hr >= 8 && hr <= 15 ? Math.round(3600 * (100 - v) / 100) : 0);
+    pp.push(h >= 42 && h <= 46 ? 80 : h >= 40 && h <= 41 ? 40 : 5); pr.push(h >= 42 && h <= 46 ? 1.2 : 0);
   }
-  return { latitude: la, longitude: lo, hourly: { time, cloud_cover: c, cloud_cover_low: low, cloud_cover_mid: mid, cloud_cover_high: high, visibility: vis, sunshine_duration: sun } };
+  return { latitude: la, longitude: lo, hourly: { time, cloud_cover: c, cloud_cover_low: low, cloud_cover_mid: mid, cloud_cover_high: high, visibility: vis, sunshine_duration: sun, precipitation: pr, precipitation_probability: pp } };
 });
 fs.writeFileSync(path.join(OUT, 'clouds.json'), JSON.stringify(clouds));
 console.log('test site in', OUT, '·', test.builtin.have.length, 'built-in tiles · packs', test.packs.map((p) => p.name + ' (' + p.tiles.length + ' tiles, ' + (p.bytes / 1e6).toFixed(1) + ' MB)').join(', '));

@@ -47,6 +47,34 @@
 
 <section class="card hide reveal" id="spotCard">
   <div id="spotInfo"></div>
+  <div id="pointMe" class="cmpbox hide">
+    <button id="cmpStop" class="cmpx" type="button" aria-label="Close the compass">×</button>
+    <div class="cmpwrap">
+      <svg id="cmpDial" viewBox="-70 -70 140 140" aria-hidden="true">
+        <defs><radialGradient id="cmpBg"><stop offset="0" stop-color="#1d2748"/><stop offset="1" stop-color="#0b1126"/></radialGradient></defs>
+        <circle r="60" fill="url(#cmpBg)"/>
+        <circle id="cmpRing" r="60" fill="none" stroke="#2c375c" stroke-width="2"/>
+        <line x1="0" y1="-14" x2="0" y2="-40" stroke="rgba(232,235,247,.22)" stroke-dasharray="2 3"/>
+        <path id="cmpTurn" fill="none" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>
+        <g id="cmpRose"><g id="cmpTicks"></g><g id="cmpBodyG"><circle cy="-57" r="11" id="cmpGlow" opacity=".25"/><circle cy="-57" r="6.5" id="cmpBody" stroke="#0b1126" stroke-width="1.5"/></g></g>
+        <g id="cmpLetters" font-size="10" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central" fill="#97a0c0"><text data-a="0" fill="#f0647e">N</text><text data-a="90">E</text><text data-a="180">S</text><text data-a="270">W</text></g>
+        <path d="M0 -57 L-6 -66 L6 -66 Z" fill="#e8ebf7"/>
+        <text id="cmpMid" y="-1" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#e8ebf7"></text>
+        <text id="cmpMid2" y="15" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-size="8" fill="#97a0c0"></text>
+      </svg>
+      <svg id="cmpAlt" viewBox="0 0 74 128" aria-hidden="true">
+        <path d="M70 112 A62 62 0 0 0 8 50" fill="none" stroke="#2c375c" stroke-width="2"/>
+        <line x1="0" y1="112" x2="74" y2="112" stroke="#3a4670" stroke-width="2"/>
+        <path d="M61.7 81 L64.3 79.5 M39 58.3 L40.5 55.7" stroke="#3a4670" stroke-width="2"/>
+        <line id="cmpTilt" x1="8" y1="112" x2="58" y2="112" stroke="#e8ebf7" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        <line id="cmpAltLine" x1="8" y1="112" stroke-dasharray="2 3" stroke-width="1.5"/>
+        <circle id="cmpAltDot" r="5.5"/>
+        <text id="cmpAltTx" x="37" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#97a0c0"></text>
+      </svg>
+    </div>
+    <div id="cmpTxt" class="cmptxt"></div>
+    <div class="muted cmphint" id="cmpHint">Hold the phone flat, or up like a camera. City compasses are often 10–20° off: wave the phone in a figure 8 to calibrate.</div>
+  </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
 
@@ -58,6 +86,7 @@
 <section class="card hide reveal" id="nightsCard">
   <h2 id="nightsH">Coming nights · best spot</h2>
   <div id="nights" class="list"></div>
+  <button id="nightsMore" class="more hide" type="button" aria-expanded="false"></button>
 </section>
 
 <section class="card" id="eventsCard">
@@ -86,7 +115,7 @@
     <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
     <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
-    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
@@ -113,7 +142,7 @@
     <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
-    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Open in Google Maps</i>. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
@@ -139,6 +168,7 @@
 @@include app/08-timeline.js
 @@include app/09-map.js
 @@include app/10-spot-lists.js
+@@include app/10-compass.js
 @@include app/11-view3d.js
 @@include app/12-stars.js
 @@include app/13-scenes3d.js

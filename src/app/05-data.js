@@ -23,7 +23,7 @@ function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || '';
-  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null;
+  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
   buildSceneNow();
   dataInfo();
   if (persist && !S.baked) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });

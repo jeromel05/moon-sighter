@@ -74,13 +74,12 @@ ul.notes li{margin:3px 0}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 details.card>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--tx);list-style:none;margin:0;display:flex;justify-content:space-between}
 details.card>summary::-webkit-details-marker{display:none}
-details.card>summary::after{content:'›';color:var(--mu);font-size:20px;line-height:1;transition:transform .2s}
-details[open].card>summary::after{transform:rotate(90deg)}
+details.card>summary::after{content:'';width:8px;height:8px;margin:5px 6px 0 0;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:transform .2s}
+details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
-a.btnlink{display:inline-block;margin-top:10px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none}
 body.sun{--moon:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
@@ -95,6 +94,20 @@ body.sun{--moon:#ffb547}
 body.red #redveil{display:block}body.red main{filter:grayscale(1) brightness(.8)}
 .fab.fab2{top:58px}.fab2 svg{color:#f0647e}
 input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:transparent;accent-color:var(--moon);margin:6px 0 0}
+.acts .on{border-color:var(--moon);background:#2a2f4a}
+.cmpbox{position:relative;margin-top:10px;padding:14px 12px 12px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#151d38,#0e1427)}
+.cmpx{position:absolute;right:6px;top:6px;width:34px;height:34px;min-height:0;padding:0;border:0;background:transparent;color:var(--mu);font-size:22px;line-height:1}
+.cmpwrap{position:relative;display:flex;justify-content:center}
+#cmpDial{width:min(212px,58vw);height:auto}#cmpAlt{position:absolute;right:0;bottom:2px;width:min(60px,15vw);height:auto}
+#cmpRing,#cmpTurn,#cmpBody,#cmpAltDot{transition:stroke .2s,fill .2s}
+.cmptxt{text-align:center;margin-top:8px;font-size:14px}.cmptxt .go{font-size:17px;font-weight:650}.cmptxt .muted{margin-top:3px}
+.cmphint{text-align:center;margin-top:8px;font-size:12px}
+.acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1 1 0;min-width:0;margin:0;padding:9px 4px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px}
+.look{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#0e1427;color:var(--tx);font-size:14px}.look svg{flex:0 0 44px}
+#nights:not(.all) .extra:not(.on){display:none}
+.list .it.nt{display:grid;grid-template-columns:1fr auto 92px;gap:8px}.nt .nc{color:var(--mu);font-size:13px;white-space:nowrap;text-align:right}.nt .nv{text-align:right;white-space:nowrap}.nt .nr{display:inline-block;width:1.4em;text-align:right}
+.more{margin-top:8px;width:100%;background:transparent;color:var(--mu);font-size:14px}
+input[type=checkbox],input[type=range]{accent-color:var(--moon)}
 </style>
 </head>
 <body>
@@ -135,6 +148,34 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 
 <section class="card hide reveal" id="spotCard">
   <div id="spotInfo"></div>
+  <div id="pointMe" class="cmpbox hide">
+    <button id="cmpStop" class="cmpx" type="button" aria-label="Close the compass">×</button>
+    <div class="cmpwrap">
+      <svg id="cmpDial" viewBox="-70 -70 140 140" aria-hidden="true">
+        <defs><radialGradient id="cmpBg"><stop offset="0" stop-color="#1d2748"/><stop offset="1" stop-color="#0b1126"/></radialGradient></defs>
+        <circle r="60" fill="url(#cmpBg)"/>
+        <circle id="cmpRing" r="60" fill="none" stroke="#2c375c" stroke-width="2"/>
+        <line x1="0" y1="-14" x2="0" y2="-40" stroke="rgba(232,235,247,.22)" stroke-dasharray="2 3"/>
+        <path id="cmpTurn" fill="none" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>
+        <g id="cmpRose"><g id="cmpTicks"></g><g id="cmpBodyG"><circle cy="-57" r="11" id="cmpGlow" opacity=".25"/><circle cy="-57" r="6.5" id="cmpBody" stroke="#0b1126" stroke-width="1.5"/></g></g>
+        <g id="cmpLetters" font-size="10" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central" fill="#97a0c0"><text data-a="0" fill="#f0647e">N</text><text data-a="90">E</text><text data-a="180">S</text><text data-a="270">W</text></g>
+        <path d="M0 -57 L-6 -66 L6 -66 Z" fill="#e8ebf7"/>
+        <text id="cmpMid" y="-1" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-size="17" font-weight="700" fill="#e8ebf7"></text>
+        <text id="cmpMid2" y="15" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-size="8" fill="#97a0c0"></text>
+      </svg>
+      <svg id="cmpAlt" viewBox="0 0 74 128" aria-hidden="true">
+        <path d="M70 112 A62 62 0 0 0 8 50" fill="none" stroke="#2c375c" stroke-width="2"/>
+        <line x1="0" y1="112" x2="74" y2="112" stroke="#3a4670" stroke-width="2"/>
+        <path d="M61.7 81 L64.3 79.5 M39 58.3 L40.5 55.7" stroke="#3a4670" stroke-width="2"/>
+        <line id="cmpTilt" x1="8" y1="112" x2="58" y2="112" stroke="#e8ebf7" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        <line id="cmpAltLine" x1="8" y1="112" stroke-dasharray="2 3" stroke-width="1.5"/>
+        <circle id="cmpAltDot" r="5.5"/>
+        <text id="cmpAltTx" x="37" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#97a0c0"></text>
+      </svg>
+    </div>
+    <div id="cmpTxt" class="cmptxt"></div>
+    <div class="muted cmphint" id="cmpHint">Hold the phone flat, or up like a camera. City compasses are often 10–20° off: wave the phone in a figure 8 to calibrate.</div>
+  </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
 
@@ -146,6 +187,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 <section class="card hide reveal" id="nightsCard">
   <h2 id="nightsH">Coming nights · best spot</h2>
   <div id="nights" class="list"></div>
+  <button id="nightsMore" class="more hide" type="button" aria-expanded="false"></button>
 </section>
 
 <section class="card" id="eventsCard">
@@ -174,7 +216,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
     <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
-    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
@@ -201,7 +243,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
-    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Open in Google Maps</i>. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
@@ -1007,7 +1049,8 @@ const DE_TEXT = [
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
-  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolkenvorhersage'],
+  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
+  ['#cmpHint', 'Halte das Handy flach oder hoch wie eine Kamera. In der Stadt liegen Kompasse oft 10–20° daneben: Schwenke das Handy in einer Acht, um ihn zu kalibrieren.'],
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
@@ -1015,13 +1058,13 @@ const DE_TEXT = [
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
-  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen']];
+  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
 <li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
-<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolkenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du auf <i>In Google Maps öffnen</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
 <li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
 if (GER) {
@@ -1051,7 +1094,7 @@ const PRESETS = [
 const S = {
   features: null, alkis: null, trees: null, horBare: null, horLeaf: null, leafMode: 'auto', scene: null, sceneH: 0, source: '', lat: 52.4990, lon: 13.4177, radius: 1000, spacing: 30, defH: 18, eye: 1.6,
   body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
-  view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, pending: true, runId: 0, nights: null, busy: false
+  view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, nightsAll: false, pending: true, runId: 0, nights: null, busy: false
 };
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
 const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
@@ -1194,7 +1237,7 @@ function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || '';
-  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null;
+  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
   buildSceneNow();
   dataInfo();
   if (persist && !S.baked) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
@@ -1435,7 +1478,7 @@ async function runAll() {
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
-    S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; // old results stop being clickable
+    S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
     if (S.baked && S.bakedKey) { // near Berlin's border: buildings beyond it are not in the data
@@ -1540,7 +1583,7 @@ function drawTimeline() {
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
   for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
-  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 2, Y(a) + 4); }
+  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
@@ -1548,6 +1591,7 @@ function drawTimeline() {
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
     c.fillStyle = foggy(cl) ? 'rgba(226,182,112,.9)' : 'rgba(214,220,240,' + (0.08 + 0.82 * Math.max(cl.lo, cl.mi) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
+    if (cl.pp != null && cl.pp >= 30) { c.fillStyle = 'rgba(96,165,250,' + (cl.pp / 100).toFixed(2) + ')'; c.fillRect(x, T + 8, w, 4); } // rain: the likelier, the stronger the blue
   }
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
@@ -1568,7 +1612,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)))(cloudAt(tr.t[S.tIdx]));
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)) + rainNote(cl))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 
@@ -1673,7 +1717,14 @@ function drawMap() {
     c.globalAlpha = 1;
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
-      if (alt > 0) { const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0; c.strokeStyle = ok ? Bd().col : '#f0647e'; c.lineWidth = 2; c.setLineDash(ok ? [] : [5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(az) * L, y - Math.cos(az) * L); c.stroke(); c.setLineDash([]); c.fillStyle = Bd().col; c.beginPath(); c.arc(x + Math.sin(az) * L, y - Math.cos(az) * L, 6, 0, 7); c.fill(); }
+      if (alt > 0) { // the line of sight: a bright stretch with the moon (or sun), then thinner to the edge of the map, to follow along the streets
+        const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
+        c.strokeStyle = ok ? Bd().col : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+        c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
+        c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
+        c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
+        const tx = x + dx * (L + 20), ty = y + dy * (L + 20); c.font = '600 12px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(compass(tr.az[S.tIdx]), tx, ty + 4); c.fillStyle = Bd().col; c.fillText(compass(tr.az[S.tIdx]), tx, ty + 4); c.textAlign = 'left';
+      }
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
   }
@@ -1748,20 +1799,21 @@ function spotWindows(i) {
 }
 function renderSpot() {
   const el = $('spotInfo'), card = $('spotCard');
-  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); drawPano(); return; }
+  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); drawPano(); return; }
   card.classList.remove('hide');
   const i = S.sel, tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]);
   const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
     '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
-    ((a) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + '</div>'))(w.length ? avgCloud(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) : null) +
+    ((inView) => ((a, r) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + (r != null && r >= 30 ? ' · 🌧 ' + TX('up to ', 'bis ') + Math.round(r) + TX('% chance of rain', '% Regenwahrscheinlichkeit') : r == null && rainLikely(tr, inView) ? ' · 🌧 ' + TX('rain likely', 'Regen wahrscheinlich') : '') + '</div>'))(w.length ? avgCloud(tr, inView) : null, w.length ? maxRain(tr, inView) : null))((k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
     (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
-    '<a class="btnlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">' + TX('Open in Google Maps', 'In Google Maps öffnen') + '</a> ' +
-    '<button class="btnlink" id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button>';
-  $('shareSpot').onclick = shareSpot;
+    '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '">🧭 ' + TX('Compass', 'Kompass') + '</button>' +
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Google Maps</a>' +
+    '<button id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button></div>';
+  $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
 // sun mode: forecast minutes of real sunshine while the spot is in the sun
@@ -1804,11 +1856,40 @@ async function shareSpot() {
     setStatus(TX('Could not share: ', 'Teilen ging nicht: ') + (e && e.message || e));
   }
 }
+// the eight directions in words ("face south-east"), and a height in fists at arm's length (about 10° each)
+const dirWord = (az) => (GER ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'])[(Math.round(az / 45) % 8 + 8) % 8];
+function fists(a) {
+  if (a < 4) return TX('just above the horizon', 'knapp über dem Horizont');
+  const f = Math.round(a / 5) / 2, s = f % 1 ? (Math.floor(f) || '') + '½' : String(f);
+  return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' above the horizon at arm’s length', ' über dem Horizont, mit ausgestrecktem Arm');
+}
+// a small north-up dial with the direction of the moon (or sun), like the map
+function miniDial(az, clear) {
+  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().col : '#f0647e';
+  return '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="20" fill="#131a30" stroke="#2c375c" stroke-width="1.5"/>' +
+    '<path d="M0 -20 L-3 -14 L3 -14 Z" fill="#f0647e"/><line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"' + (clear ? '' : ' stroke-dasharray="3 2"') + '/>' +
+    '<circle r="2" fill="#97a0c0"/><circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + c + '"/></svg>';
+}
+// under the spot's times: what the moon (or sun) does there at the chosen time, which way to face, how high to look,
+// how far it clears the skyline, and when it comes into view if it is hidden now
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
-  const tr = S.track, k = S.tIdx, h = Core.maxHorizon(S.hor, S.sel * NB, tr.az[k]), hb = Core.maxHorizon(S.horBare, S.sel * NB, tr.az[k]), a = tr.alt[k], d = Bd().disc, sun = isSun();
+  const tr = S.track, k = S.tIdx, az = tr.az[k], h = Core.maxHorizon(S.hor, S.sel * NB, az), hb = Core.maxHorizon(S.horBare, S.sel * NB, az), a = tr.alt[k], d = Bd().disc, sun = isSun();
   const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
-  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (a <= d ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : a - d > h ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>');
+  const up = a > d, clear = up && a - d > h, edge = S.leafNow && h > hb + 0.2 ? TX('the treetops', 'den Baumkronen') : TX('the rooftops', 'den Dächern');
+  const dir = '<b>' + dirWord(az) + '</b> (' + Math.round(az) + '°)', m = Math.round(Math.abs(a - d - h));
+  let look = '';
+  if (up && !sun) look = clear ? TX('Face ', 'Schau nach ') + dir + TX(' and look up ', ' und ') + '<b>' + Math.round(a) + '°</b>' + TX('', ' nach oben') + ', ' + fists(a) + '. ' +
+      (h < 2 ? TX('Nothing blocks the view that way.', 'In diese Richtung ist der Blick frei.') : a - d - h < 3 ? '<span class="warn">' + TX('Only just clear of ', 'Nur knapp über ') + edge + TX(': a roof edge or a tree not in the tree register may hide it.', ': eine Dachkante oder ein Baum, der nicht im Baumkataster steht, kann ihn verdecken.') + '</span>' : TX('It is ', 'Er steht dort ') + m + TX('° clear of ', '° über ') + edge + TX(' there.', '.'))
+    : TX('It is to the ', 'Er steht im ') + dir + ', ' + Math.round(a) + TX('° up, but ', '° hoch, aber ') + m + TX('° below ', '° unter ') + edge + TX(' from here.', ', von hier aus gesehen.');
+  else if (up) look = TX('The sun is in the ', 'Die Sonne steht im ') + dir + ', ' + Math.round(a) + TX('° up, ', '° hoch, ') + m + (clear ? TX('° clear of ', '° über ') : TX('° behind ', '° hinter ')) + edge + '.';
+  if (!clear) { // when it comes into view (later this night or day)
+    const nx = spotWindows(S.sel).find(([s0]) => s0 > k);
+    look += (look ? ' ' : '') + (nx ? (sun ? TX('In the sun from ', 'In der Sonne ab ') : TX('In view from ', 'Sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>.' : sun ? TX('No more sun here this day.', 'An diesem Tag hier keine Sonne mehr.') : TX('No clear view later this night.', 'Später in dieser Nacht kein freier Blick.'));
+  }
+  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') +
+    (look ? '<div class="look" id="spotLook">' + (up ? miniDial(az, clear) : '') + '<div>' + look + '</div></div>' : '');
+  if (CMP.on) renderCompass();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
@@ -1851,13 +1932,108 @@ function renderTop() {
   el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
+// the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
+const NIGHTS_SHOWN = 3;
 function renderNights() {
-  const el = $('nights'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) return;
-  el.innerHTML = S.nights.map((r) => '<div class="it' + (r.ds === S.date ? ' on' : '') + '" data-d="' + r.ds + '"><span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + ((a) => (a == null ? '' : ' <span class="sz">☁ ' + Math.round(a) + '%</span>'))(avgCloud(r.tr, matters(r.tr))) + '</span><span>' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
+  const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
+  el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '">' +
+    '<span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + '</span>' +
+    '<span class="nc">' + ((a) => (a == null ? '' : '☁ ' + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">🌧' : '>') + '</span></span>' +
+    '<span class="nv">' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
+  el.classList.toggle('all', S.nightsAll);
+  const n = S.nights.length, unit = isSun() ? TX(' days', ' Tage') : TX(' nights', ' Nächte');
+  more.classList.toggle('hide', n <= NIGHTS_SHOWN); more.setAttribute('aria-expanded', String(S.nightsAll));
+  more.textContent = S.nightsAll ? TX('Show fewer', 'Weniger zeigen') + ' ▴' : TX('Show all ', 'Alle ') + n + unit + TX('', ' zeigen') + ' ▾';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { S.tIdx = -1; setDate(d.dataset.d); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
+$('nightsMore').onclick = () => { S.nightsAll = !S.nightsAll; renderNights(); };
 const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
 
+// ---------- compass ----------
+// "Compass" on the spot card: an arrow that turns with the phone towards the moon (or sun) at the chosen time.
+// It reads the phone's compass (no permission needed on Android; the readings never leave the page). Phone compasses
+// are magnetic and easily 10–20° off near buildings, cars and tram lines, so the panel says how to calibrate.
+const CMP = { on: false, got: false, x: 0, y: 0, up: null, frame: 0, timer: 0, since: 0, perm: '' };
+const DECL = 5; // magnetic declination in Berlin, 2026: compass north is about 5° east of true north, so true = magnetic + 5°
+const CMP_EV = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+// heading (degrees from true north) of the way the phone points, and how far up it points (only when held upright)
+function phoneHeading(e) {
+  if (e.webkitCompassHeading != null) return { h: e.webkitCompassHeading + DECL, up: null }; // iOS: a heading of the top of the phone
+  if (e.alpha == null || !(e.absolute || e.type === 'deviceorientationabsolute')) return null; // relative readings say nothing about north
+  const r = Math.PI / 180, ca = Math.cos(e.alpha * r), sa = Math.sin(e.alpha * r), cb = Math.cos((e.beta || 0) * r), sb = Math.sin((e.beta || 0) * r), cg = Math.cos((e.gamma || 0) * r), sg = Math.sin((e.gamma || 0) * r);
+  // the phone's axes in east-north-up coordinates: x to the right edge, y to the top edge, and the back (where the camera looks)
+  const X = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], Y = [-sa * cb, ca * cb, sb], B = [-ca * sg - sa * sb * cg, -sa * sg + ca * sb * cg, -cb * cg];
+  const th = ((screen.orientation && screen.orientation.angle) || 0) * r, top = [0, 1, 2].map((q) => Math.sin(th) * X[q] + Math.cos(th) * Y[q]); // the top of the screen, also in landscape
+  const flat = B[2] < -0.7, v = flat ? top : B; // lying flat (the camera looks down): the top points the way; upright or tilted up at the sky: the camera does
+  // how far up the camera points, only when the phone is held up like one (not at a reading angle, where tilt advice would nag)
+  return { h: Math.atan2(v[0], v[1]) / r + DECL, up: flat || v[2] < -0.5 ? null : Math.asin(Math.min(1, v[2])) / r };
+}
+function onOrient(e) {
+  const p = phoneHeading(e); if (!p) return;
+  const r = Math.PI / 180, f = CMP.got ? 0.25 : 1; // smoothed as a direction, so 359° and 1° average to 0°
+  CMP.x += (Math.sin(p.h * r) - CMP.x) * f; CMP.y += (Math.cos(p.h * r) - CMP.y) * f; CMP.up = p.up == null ? null : CMP.up == null ? p.up : CMP.up + (p.up - CMP.up) * 0.25; CMP.got = true;
+  if (!CMP.frame) CMP.frame = requestAnimationFrame(() => { CMP.frame = 0; renderCompass(); });
+}
+async function compassStart() {
+  CMP.on = true; CMP.got = false; CMP.up = null; CMP.since = Date.now(); CMP.perm = ''; window.addEventListener(CMP_EV, onOrient); // listening first: readings may come at once
+  $('pointMe').classList.remove('hide'); const b = $('cmpBtn'); if (b) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
+  clearTimeout(CMP.timer); CMP.timer = setTimeout(renderCompass, 3000); // no reading by then: say so
+  renderCompass(); $('pointMe').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { // iOS (and some browsers) ask first, from this tap
+    try { CMP.perm = await DeviceOrientationEvent.requestPermission(); } catch (e) { CMP.perm = 'denied'; }
+    renderCompass();
+  }
+}
+function compassStop() {
+  if (!CMP.on) return; CMP.on = false; window.removeEventListener(CMP_EV, onOrient); clearTimeout(CMP.timer);
+  $('pointMe').classList.add('hide'); const b = $('cmpBtn'); if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
+}
+// the dial: a compass card that turns with the phone (ticks every 10°, N E S W upright), the moon (or sun) on its rim, an
+// arc from "ahead" (the notch at the top) to it, and the turn in the middle. Beside it, a quarter circle shows how high
+// it stands, and how far up the phone points when it is held up like a camera.
+(function () {
+  let t = ''; for (let a = 0; a < 360; a += 10) { const L = a % 90 === 0 ? 0 : a % 30 === 0 ? 6 : 3.5, r = Math.PI / 180 * a; if (!L) continue;
+    t += '<line x1="' + (57 * Math.sin(r)).toFixed(1) + '" y1="' + (-57 * Math.cos(r)).toFixed(1) + '" x2="' + ((57 - L) * Math.sin(r)).toFixed(1) + '" y2="' + (-(57 - L) * Math.cos(r)).toFixed(1) + '" stroke="' + (L > 4 ? '#5b6894' : '#3a4670') + '" stroke-width="' + (L > 4 ? 1.6 : 1) + '"/>'; }
+  $('cmpTicks').innerHTML = t;
+})();
+function renderCompass() {
+  if (!CMP.on || !S.track || S.sel < 0) return;
+  const tr = S.track, k = S.tIdx, az = tr.az[k], alt = tr.alt[k], sun = isSun(), at = Core.fmtHM(tr.t[k]), to = sun ? TX('the sun', 'zur Sonne') : TX('the moon', 'zum Mond');
+  const head = CMP.got ? (Math.atan2(CMP.x, CMP.y) * 180 / Math.PI + 360) % 360 : 0, rel = ((az - head + 540) % 360) - 180; // + : turn right
+  const ok = S.vis && S.vis.clr[S.sel * tr.n + k] > 0, upNow = alt > Bd().disc, ahead = CMP.got && upNow && Math.abs(rel) <= 10, col = ahead ? '#4ade80' : Bd().col, rad = Math.PI / 180;
+  // the dial
+  $('cmpRose').setAttribute('transform', 'rotate(' + (-head).toFixed(1) + ')'); $('cmpBodyG').setAttribute('transform', 'rotate(' + az.toFixed(1) + ')');
+  $('cmpBodyG').style.display = upNow ? '' : 'none'; $('cmpBody').style.fill = col; $('cmpGlow').style.fill = col;
+  const L = GER ? ['N', 'O', 'S', 'W'] : ['N', 'E', 'S', 'W'];
+  $('cmpLetters').querySelectorAll('text').forEach((el, q) => { const a = (+el.dataset.a - head) * rad; el.textContent = L[q]; el.setAttribute('x', (41 * Math.sin(a)).toFixed(1)); el.setAttribute('y', (-41 * Math.cos(a)).toFixed(1)); });
+  $('cmpRing').style.stroke = ahead ? '#4ade80' : '#2c375c';
+  const ex = 47 * Math.sin(rel * rad), ey = -47 * Math.cos(rel * rad); // inside the rim, from ahead to the moon
+  $('cmpTurn').setAttribute('d', CMP.got && upNow && !ahead ? 'M0 -47 A47 47 0 0 ' + (rel > 0 ? 1 : 0) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1) : ''); $('cmpTurn').style.stroke = Bd().col;
+  $('cmpMid').textContent = !CMP.got || !upNow ? '' : ahead ? '✓' : Math.round(Math.abs(rel)) + '°'; $('cmpMid').style.fill = ahead ? '#4ade80' : '#e8ebf7';
+  $('cmpMid2').textContent = !CMP.got || !upNow || ahead ? '' : rel > 0 ? TX('to the right', 'nach rechts') : TX('to the left', 'nach links');
+  $('cmpDial').style.opacity = CMP.got ? 1 : 0.45;
+  // how high
+  const pt = (deg, r) => [8 + r * Math.cos(deg * rad), 112 - r * Math.sin(deg * rad)], [mx, my] = pt(Math.max(0, alt), 62);
+  $('cmpAltDot').setAttribute('cx', mx.toFixed(1)); $('cmpAltDot').setAttribute('cy', my.toFixed(1)); $('cmpAltDot').style.fill = col;
+  $('cmpAltLine').setAttribute('x2', mx.toFixed(1)); $('cmpAltLine').setAttribute('y2', my.toFixed(1)); $('cmpAltLine').style.stroke = Bd().col;
+  $('cmpAlt').style.visibility = upNow ? '' : 'hidden'; $('cmpAltTx').textContent = Math.round(alt) + TX('° up', '° hoch');
+  const tilt = CMP.up != null && !sun; if (tilt) { const [tx, ty] = pt(Math.max(-5, Math.min(90, CMP.up)), 52); $('cmpTilt').setAttribute('x2', tx.toFixed(1)); $('cmpTilt').setAttribute('y2', ty.toFixed(1)); } $('cmpTilt').style.display = tilt ? '' : 'none';
+  // the words: what to do, then where it is
+  let go, more = '';
+  if (!upNow) go = (sun ? TX('The sun', 'Die Sonne') : TX('The moon', 'Der Mond')) + TX(' is below the horizon at ', ' ist um ') + at + TX('.', ' unter dem Horizont.');
+  else if (!CMP.got && CMP.perm && CMP.perm !== 'granted') go = TX('Compass access was refused. You can allow motion and orientation access in the browser’s settings.', 'Der Zugriff auf den Kompass wurde abgelehnt. Du kannst Bewegung und Ausrichtung in den Browser-Einstellungen erlauben.');
+  else if (!CMP.got) go = Date.now() - CMP.since < 2900 ? TX('Waiting for the compass …', 'Warte auf den Kompass …') : TX('No compass reading. This phone may not have a compass, or this browser does not share it.', 'Kein Kompasswert. Dieses Handy hat vielleicht keinen Kompass, oder der Browser gibt ihn nicht weiter.');
+  else if (ahead) {
+    go = '<span class="okc">✓ ' + TX('You are facing ', 'Du schaust ') + to + '</span>';
+    more = sun ? TX('Don’t look straight at it.', 'Schau nicht direkt hinein.') : TX('Look up ', 'Schau ') + Math.round(alt) + TX('°: ', '° nach oben: ') + fists(alt) + '.';
+    if (tilt) { const dv = alt - CMP.up; more += ' ' + (Math.abs(dv) <= 8 ? TX('The phone points right at it.', 'Das Handy zeigt genau darauf.') : dv > 0 ? TX('Tilt the phone up a little.', 'Neige das Handy etwas nach oben.') : TX('Tilt the phone down a little.', 'Neige das Handy etwas nach unten.')); }
+  } else go = (rel > 0 ? TX('Turn right ', 'Dreh dich ') : TX('Turn left ', 'Dreh dich ')) + Math.round(Math.abs(rel)) + (rel > 0 ? TX('°', '° nach rechts') : TX('°', '° nach links'));
+  const where = upNow ? (sun ? TX('Sun at ', 'Sonne um ') : TX('Moon at ', 'Mond um ')) + at + ': ' + dirWord(az) + ' (' + Math.round(az) + '°), ' + Math.round(alt) + TX('° up', '° hoch') : '';
+  const hid = upNow && !ok ? '<div class="badc">' + TX('From this spot it is hidden at ', 'Von diesem Platz aus ist ') + (GER ? (sun ? 'sie um ' : 'er um ') : '') + at + TX('.', ' verdeckt.') + '</div>' : '';
+  $('cmpTxt').innerHTML = '<div class="go">' + go + '</div>' + (more ? '<div>' + more + '</div>' : '') + (where ? '<div class="muted">' + where + '</div>' : '') + (CMP.got ? hid : '');
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') compassStop(); });
+$('cmpStop').onclick = compassStop;
 // ---------- 3D view ----------
 // Two hand-rolled 3D scenes on a 2D canvas (no library): the sky dome over the observer, and Earth with the moon's orbit.
 // The view has its own clock (V3.t) spanning 30 days from the selected night, driven by play/pause, speed, a scrubber and day steps.
@@ -2483,19 +2659,19 @@ function jumpTo(e) {
 function eventsOn(ds) { return EV.list ? EV.list.filter((e) => e.ds === ds && e.body === S.body) : []; }
 
 // ---------- clouds ----------
-// Hourly cloud cover for the next 16 days from Open-Meteo (CC BY 4.0), for a fixed 3 × 3 grid over Berlin: every copy
+// Hourly cloud cover and rain for the next 16 days from Open-Meteo (CC BY 4.0), for a fixed 3 × 3 grid over Berlin: every copy
 // of the app sends the same request, so it says nothing about where you are. The nearest grid point is picked here.
 const CLOUD = { api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('cloudapi')) || 'https://api.open-meteo.com/v1/forecast', grid: [] }; // the override is for local tests only
 for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) CLOUD.grid.push([la, lo]);
 async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
-  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun) { /* a forecast cached by an older version lacks fog and sunshine */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
-  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun && 'pr' in c.pts[0]) { /* a forecast cached by an older version lacks fog, sunshine or rain */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
+  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration,precipitation,precipitation_probability&forecast_days=16&timeformat=unixtime&timezone=GMT';
   try {
     const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
     if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
-    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null })) };
+    S.clouds = { at: Date.now(), pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null, pr: o.hourly.precipitation || null, pp: o.hourly.precipitation_probability || null })) };
     try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
     S.cloudErr = '';
   } catch (e) { S.cloudErr = e.message; }
@@ -2508,9 +2684,23 @@ function cloudAt(t) {
   const x = (t - p.t0) / HR, i = Math.floor(x); if (i < 0 || i + 1 >= p.c.length || p.c[i] == null || p.c[i + 1] == null) return null;
   const f = x - i, v = (a) => (a && a[i] != null && a[i + 1] != null ? a[i] + (a[i + 1] - a[i]) * f : null);
   // sunshine_duration at time stamp m is the seconds of sun in the hour before it, so a moment in (m-1, m] reads index m
-  const sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
-  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun };
+  // the same goes for rain: millimetres in the hour, and the chance (%) of more than 0.1 mm in it
+  const hour = (a) => (a && a[i + 1] != null ? a[i + 1] : null), sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
+  return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun, pr: hour(p.pr), pp: hour(p.pp) };
 }
+// rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line ("🌧 60% rain")
+const rainy = (c) => (c.pp != null && c.pp >= 50) || (c.pr != null && c.pr >= 0.5);
+const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ' · 🌧 ' + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
+// "rain likely 19:00–22:00" for the steps that matter; gaps of under an hour are bridged
+function rainStory(tr, use) {
+  const runs = [];
+  for (let k = 0; k < tr.n; k++) { if (!use(k)) continue; const c = cloudAt(tr.t[k]); if (!c || !rainy(c)) continue; const r = runs[runs.length - 1]; if (r && k - r.b <= 12) r.b = k; else runs.push({ a: k, b: k }); }
+  if (!runs.length) return '';
+  if (runs.length > 2) return TX('showers likely at times', 'zeitweise Schauer wahrscheinlich');
+  return TX('rain likely ', 'Regen wahrscheinlich ') + runs.map((r) => Core.fmtHM(tr.t[r.a]) + '–' + Core.fmtHM(tr.t[r.b] + tr.stepMin * 60000)).join(TX(' and ', ' und '));
+}
+const rainLikely = (tr, use) => { for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && rainy(c)) return true; } return false; };
+const maxRain = (tr, use) => { let m = null; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && c.pp != null) m = Math.max(m || 0, c.pp); } return m; };
 const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;
 const cloudCat = (c) => (foggy(c) ? 3 : c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy, fog
 const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(c) ? TX(', hazy', ', dunstig') : ''));
@@ -2542,7 +2732,8 @@ function renderCloudSum() {
   const el = $('cloudSum'), tr = S.track; if (!el) return;
   const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
   const sh = st && isSun() ? sunshine(tr, matters(tr)) : null;
-  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? (sh != null ? TX(', about ', ', etwa ') + fmtMin(Math.round(sh / 5) * 5) + TX(' of sunshine', ' Sonnenschein') : '') : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
+  const rn = st ? rainStory(tr, matters(tr)) : '';
+  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? (sh != null ? TX(', about ', ', etwa ') + fmtMin(Math.round(sh / 5) * 5) + TX(' of sunshine', ' Sonnenschein') : '') : '') + (rn ? ' · 🌧 ' + rn : '') + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
   el.classList.toggle('hide', !st);
 }
 function cloudsChanged() {

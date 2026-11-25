@@ -99,7 +99,14 @@ function drawMap() {
     c.globalAlpha = 1;
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
-      if (alt > 0) { const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0; c.strokeStyle = ok ? Bd().col : '#f0647e'; c.lineWidth = 2; c.setLineDash(ok ? [] : [5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(az) * L, y - Math.cos(az) * L); c.stroke(); c.setLineDash([]); c.fillStyle = Bd().col; c.beginPath(); c.arc(x + Math.sin(az) * L, y - Math.cos(az) * L, 6, 0, 7); c.fill(); }
+      if (alt > 0) { // the line of sight: a bright stretch with the moon (or sun), then thinner to the edge of the map, to follow along the streets
+        const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
+        c.strokeStyle = ok ? Bd().col : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+        c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
+        c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
+        c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
+        const tx = x + dx * (L + 20), ty = y + dy * (L + 20); c.font = '600 12px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(compass(tr.az[S.tIdx]), tx, ty + 4); c.fillStyle = Bd().col; c.fillText(compass(tr.az[S.tIdx]), tx, ty + 4); c.textAlign = 'left';
+      }
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
   }

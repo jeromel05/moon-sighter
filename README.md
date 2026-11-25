@@ -43,10 +43,10 @@ A spot is placed every 30 m along each street, path and park in the circle. For 
 
 ### 3. Tap a spot
 
-The map zooms in and draws a line towards the moon. The spot card shows:
+The map zooms in and draws the line of sight towards the moon, out to the edge of the map, so you can follow it along the streets. The spot card shows:
 - when the moon is in view there;
-- whether it is visible at the chosen time;
-- a link to open the spot in Google Maps, and **Share** to send the spot and its times to someone.
+- whether it is visible at the chosen time, and where to look: "Face **south-east** (128°) and look up **34°**, about 3½ fists above the horizon at arm's length. It is 9° clear of the rooftops there." When it only just clears the skyline, the card warns that a roof edge or an unlisted tree may hide it; when it is hidden, it says from when it is in view;
+- three buttons: **🧭 Compass**, **Google Maps** to open the spot there, and **Share** to send the spot and its times to someone. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and the angle in the middle ("Turn right 40°", then "✓ You are facing the moon"). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, and the card says whether to tilt up or down. Phone compasses are often 10–20° off in a city, so it suggests calibrating with a figure 8.
 
 Below that is the skyline from that spot. The yellow line is the moon's path across the night, with its hours marked. Dark shapes are buildings, and the dashed green outline shows trees (dashed while they have no leaves).
 
@@ -72,7 +72,7 @@ Below the timeline, **Planets and stars to spot** lists what is bright enough to
 
 ### 5. Best spots and coming nights
 
-The three spots with the longest view of the moon tonight, and the best spot for each of the next 14 nights, with the moon's phase. Tap a night to jump to it.
+The three spots with the longest view of the moon tonight, and the best spot for each of the next 14 nights, with the moon's phase, clouds and rain. The next three show at first; **Show all 14 nights** opens the rest. Tap a night to jump to it.
 
 <p align="center">
   <img src="docs/screenshots/5-best.png" width="300" alt="Best spots: the top three with their viewing time">
@@ -126,11 +126,12 @@ Trees in leaf count as shade from late April to early November. With the forecas
 - meteor showers, with an honest estimate of how many you might catch from a city park, given the moon;
 - in sun mode: solstices, equinoxes and solar eclipses.
 
-The cloud forecast for the next 16 days appears in several places:
-- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber;
-- as a one-line summary ("cloudy until 20:40, then partly cloudy"), which also warns of fog and haze;
-- next to each coming night;
-- on each spot card;
+The cloud and rain forecast for the next 16 days appears in several places:
+- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain in blue (the likelier, the stronger);
+- as a one-line summary ("cloudy until 20:40, then partly cloudy · 🌧 rain likely 21:00–23:00"), which also warns of fog and haze;
+- under the timeline, for the chosen time ("☁ 80% overcast · 🌧 60% rain (0.8 mm)");
+- next to each coming night (🌧 when rain is likely);
+- on each spot card, with the highest chance of rain while the moon is in view there;
 - next to each event.
 
 <p align="center">
@@ -163,8 +164,8 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 
 **Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes two kinds of request, and neither contains anything about you:
 - **District packs:** a fixed file per district on a static site. The request names the district and nothing else.
-- **Cloud forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
-- **Google Maps:** opened only when you tap *Open in Google Maps*, with that spot's coordinates.
+- **Cloud and rain forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
+- **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 
 Like any website, these services see the phone's IP address and the browser's standard information (Android and browser version, phone model).
 
