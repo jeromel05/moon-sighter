@@ -47,7 +47,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 

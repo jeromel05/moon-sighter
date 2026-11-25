@@ -30,7 +30,8 @@ const test = Object.assign({}, idx, {
 fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
 // fog every morning from 04:00 to 07:00 UTC, and sunshine in the day when it is not cloudy
-const t0 = Math.floor(Date.now() / 86400000) * 86400, hours = 16 * 24, grid = [];
+const now = process.env.NOW ? Date.parse(process.env.NOW) : Date.now(); // the tests' fixed clock (run.sh)
+const t0 = Math.floor(now / 86400000) * 86400, hours = 16 * 24, grid = [];
 for (const la of [52.40, 52.52, 52.64]) for (const lo of [13.15, 13.40, 13.65]) grid.push([la, lo]);
 const clouds = grid.map(([la, lo], g) => {
   const time = [], c = [], low = [], mid = [], high = [], vis = [], sun = [];

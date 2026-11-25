@@ -34,6 +34,13 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       }
     }
   } catch (e) { /* none */ }
+  if ($('startHere').checked) findMe(true); // Settings: start at my location
+  // back in the app after a while (Android keeps it running in the background): show the current date and time again
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
+  });
   S.ready = true; // startup done (the tests wait for this)
   if (S.baked && !S.features) return;
   try { // single data file shipped next to this page?

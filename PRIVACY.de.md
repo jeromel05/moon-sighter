@@ -6,13 +6,13 @@ Moon spots Berlin zeigt, wo in Berlin man den Mond oder die Sonne von der Straß
 
 ## Dein Standort
 
-Die App verwendet deinen Standort nur, wenn du auf die Standort-Taste tippst, um die Karte dorthin zu bewegen, wo du bist. Android fragt beim ersten Mal nach deiner Erlaubnis; du kannst ablehnen und stattdessen einen Ort auf der Karte wählen.
+Die App verwendet deinen Standort nur, wenn du auf die Standort-Taste tippst, um die Karte dorthin zu bewegen, wo du bist, oder, wenn du in den Einstellungen **Beim Start an meinem Standort** einschaltest, bei jedem Start der App. Android fragt beim ersten Mal nach deiner Erlaubnis; du kannst ablehnen und stattdessen einen Ort auf der Karte wählen.
 
 Der Standort wird nur auf deinem Handy verwendet. Er wird nie an jemanden gesendet und nie gespeichert. Alle Berechnungen, also welche Plätze den Mond oder die Sonne sehen, finden auf dem Handy statt.
 
 ## Was die App auf deinem Handy speichert
 
-- ob du den Mond- oder den Sonnenmodus gewählt hast, welche Sprache, ob der rote Nachtmodus und die Wolkenvorhersage eingeschaltet sind;
+- ob du den Mond- oder den Sonnenmodus gewählt hast, welche Sprache, ob der rote Nachtmodus, die Wolkenvorhersage und „Beim Start an meinem Standort“ eingeschaltet sind (nur dass es eingeschaltet ist, nie der Standort);
 - die letzte Wolkenvorhersage für Berlin (sie wird alle paar Stunden ersetzt);
 - die Kartendaten der Berliner Bezirke, die du geladen hast.
 

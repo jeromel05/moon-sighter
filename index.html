@@ -176,6 +176,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
     <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
     <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
     <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
@@ -199,7 +200,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
     <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
-    <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button, and is never sent or stored.</li>
+    <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
     <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Open in Google Maps</i>. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
@@ -1007,6 +1008,7 @@ const DE_TEXT = [
   ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolkenvorhersage'],
+  ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
   ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
@@ -1018,7 +1020,7 @@ const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
-<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst, und nie gesendet oder gespeichert.</li>
+<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
 <li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolkenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du auf <i>In Google Maps öffnen</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
 <li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
@@ -1049,7 +1051,7 @@ const PRESETS = [
 const S = {
   features: null, alkis: null, trees: null, horBare: null, horLeaf: null, leafMode: 'auto', scene: null, sceneH: 0, source: '', lat: 52.4990, lon: 13.4177, radius: 1000, spacing: 30, defH: 18, eye: 1.6,
   body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
-  view: { cx: 0, cy: 0, scale: 0 }, pending: true, runId: 0, nights: null, busy: false
+  view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, pending: true, runId: 0, nights: null, busy: false
 };
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
 const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
@@ -1138,12 +1140,33 @@ $('date').addEventListener('click', () => { try { $('date').showPicker(); } catc
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
-$('loc').onclick = () => {
-  const fail = (e) => setStatus(NATIVE
+// the phone's location: moves the pin and the map there. Resolves true when the location could be read.
+// atStart: at start-up, quietly (only a refused permission is reported), and not if the pin was moved meanwhile.
+function findMe(atStart) {
+  return new Promise((done) => {
+    const fail = (e) => { if (!atStart || (e && e.code === 1)) setStatus(NATIVE
     ? TX('Could not get your location', 'Standort nicht verfügbar') + (e && e.code === 1 ? TX(': allow it under Settings → Apps → Moon spots → Permissions.', ': erlaube ihn unter Einstellungen → Apps → Moon spots → Berechtigungen.') : TX('. Is location switched on?', '. Ist der Standort eingeschaltet?'))
-    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.'));
-  try { setStatus(TX('Finding your location …', 'Standort wird gesucht …')); navigator.geolocation.getCurrentPosition((p) => { $('preset').selectedIndex = -1; setStatus(''); moveTo(p.coords.latitude, p.coords.longitude); }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 }); }
-  catch (e) { fail(e); }
+    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.')); else unfind(); done(false); };
+    const pin0 = S.lat + ',' + S.lon, finding = TX('Finding your location …', 'Standort wird gesucht …');
+    const unfind = () => { if ($('status').textContent === finding) setStatus(''); }; // a search may have started meanwhile: keep its progress
+    try {
+      setStatus(finding);
+      navigator.geolocation.getCurrentPosition((p) => {
+        const la = p.coords.latitude, lo = p.coords.longitude; unfind();
+        if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
+        if (S.baked && !inBerlin(la, lo)) { setStatus(TX('You are outside Berlin, so the map stays where it was.', 'Du bist außerhalb von Berlin, daher bleibt die Karte, wo sie war.')); return done(true); }
+        $('preset').selectedIndex = -1; moveTo(la, lo); done(true);
+      }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
+    } catch (e) { fail(e); }
+  });
+}
+$('loc').onclick = () => findMe(false);
+// Settings: start at the phone's location. Only this choice is stored, never the location.
+const saveStartHere = (on) => { try { localStorage.setItem('moonspots-start-here', on ? '1' : '0'); } catch (e) { /* this session only */ } };
+try { $('startHere').checked = localStorage.getItem('moonspots-start-here') === '1'; } catch (e) { /* off */ }
+$('startHere').onchange = async () => {
+  const on = $('startHere').checked; saveStartHere(on);
+  if (on && !(await findMe(false))) { $('startHere').checked = false; saveStartHere(false); } // no access: turn it off again
 };
 
 // ---------- data ----------
@@ -1442,8 +1465,10 @@ async function runAll() {
 }
 
 function defaultTimeIdx(track, vis) {
-  const now = Date.now();
-  if (now >= track.t[0] && now <= track.t[track.n - 1]) return Math.round((now - track.t[0]) / (track.stepMin * 60000));
+  const now = Date.now(), k = Math.round((now - track.t[0]) / (track.stepMin * 60000));
+  // tonight (or today in sun mode): the current time, or the nearest end of the window when now falls outside it
+  if (S.date === curDay() || (k >= 0 && k < track.n)) return Math.max(0, Math.min(track.n - 1, k));
+  // another night or day: the moment when most spots see the moon (or are in the sun)
   if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && (isSun() || track.salt[k] < -6)) ma = k; return ma; }
   let best = -1, bestV = -1; // step where most spots see the moon (dark only) or are in the sun
   for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
@@ -1543,7 +1568,7 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (cl ? ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl) : ''))(cloudAt(tr.t[S.tIdx]));
+  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)))(cloudAt(tr.t[S.tIdx]));
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
 }
 
@@ -2567,6 +2592,13 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       }
     }
   } catch (e) { /* none */ }
+  if ($('startHere').checked) findMe(true); // Settings: start at my location
+  // back in the app after a while (Android keeps it running in the background): show the current date and time again
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
+  });
   S.ready = true; // startup done (the tests wait for this)
   if (S.baked && !S.features) return;
   try { // single data file shipped next to this page?

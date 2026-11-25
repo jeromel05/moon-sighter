@@ -24,6 +24,7 @@ const DE_TEXT = [
   ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolkenvorhersage'],
+  ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
   ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
@@ -35,7 +36,7 @@ const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
-<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst, und nie gesendet oder gespeichert.</li>
+<li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
 <li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolkenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du auf <i>In Google Maps öffnen</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
 <li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;

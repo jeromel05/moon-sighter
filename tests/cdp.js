@@ -2,7 +2,8 @@
 //   node tests/cdp.js <url> <outPrefix> <steps file, relative to tests/>
 // Env: W, H, DPR (screen; default a Galaxy S25, 360 × 780 at 3×), PORT (DevTools port, so runs can share a machine),
 // CHROME (browser path; found automatically on macOS and Linux), CI (adds --no-sandbox), LIVE (allow real services),
-// TZ_OVERRIDE (the browser's time zone, e.g. UTC or America/New_York).
+// TZ_OVERRIDE (the browser's time zone, e.g. UTC or America/New_York), FAKE_NOW (an ISO time: the page's clock starts
+// there; a ?now=<ISO time> in the page address overrides it, so one test can look at several moments).
 // Steps (all optional fields; several in one step run in this order):
 //   { cdp: method, params }              a raw DevTools call
 //   { eval: js, label, expect }          run js in the page (await allowed); print the value; expect(value) must return true
@@ -47,6 +48,7 @@ function finish(code) { try { chrome.kill(); } catch (e) { /* gone */ } setTimeo
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   if (process.env.TZ_OVERRIDE) await send('Emulation.setTimezoneOverride', { timezoneId: process.env.TZ_OVERRIDE }); // the app must not depend on the phone's time zone
   await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', acceptLanguage: 'en-US' });
+  if (process.env.FAKE_NOW) await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const q = new URLSearchParams(location.search).get('now'), T0 = Date.parse(q || ${JSON.stringify(process.env.FAKE_NOW)}), p0 = performance.now(); Date.now = () => T0 + (performance.now() - p0); })();` });
   await send('Page.navigate', { url });
   const check = (st, v) => { if (!st.expect) return; let r; try { r = st.expect(v); } catch (e) { r = e.message; } if (r !== true) fail((st.label || 'check') + ': ' + (typeof r === 'string' ? r : 'unexpected ' + JSON.stringify(v).slice(0, 300))); };
   const steps = require(path.resolve(__dirname, stepsFile));

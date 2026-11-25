@@ -6,13 +6,13 @@ Moon spots Berlin shows where in Berlin you can see the moon or the sun from str
 
 ## Your location
 
-The app uses your location only when you tap the location button, to move the map to where you are. Android asks for your permission the first time; you can say no and pick a place on the map instead.
+The app uses your location only when you tap the location button, to move the map to where you are, or, if you turn on **Start at my location** in Settings, each time the app starts. Android asks for your permission the first time; you can say no and pick a place on the map instead.
 
 The position is used on your phone and nowhere else. It is never sent to anyone and never saved. Every calculation, which spots see the moon or the sun, happens on the phone.
 
 ## What the app keeps on your phone
 
-- your choice of Moon or Sun mode, the language, and whether red night mode and the cloud forecast are on;
+- your choice of Moon or Sun mode, the language, and whether red night mode, the cloud forecast and "Start at my location" are on (only that it is on, never the location);
 - the latest cloud forecast for Berlin (replaced every few hours);
 - the map data of any Berlin district you have downloaded.
 

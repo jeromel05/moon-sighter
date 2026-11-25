@@ -41,11 +41,32 @@ $('date').addEventListener('click', () => { try { $('date').showPicker(); } catc
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
-$('loc').onclick = () => {
-  const fail = (e) => setStatus(NATIVE
+// the phone's location: moves the pin and the map there. Resolves true when the location could be read.
+// atStart: at start-up, quietly (only a refused permission is reported), and not if the pin was moved meanwhile.
+function findMe(atStart) {
+  return new Promise((done) => {
+    const fail = (e) => { if (!atStart || (e && e.code === 1)) setStatus(NATIVE
     ? TX('Could not get your location', 'Standort nicht verfügbar') + (e && e.code === 1 ? TX(': allow it under Settings → Apps → Moon spots → Permissions.', ': erlaube ihn unter Einstellungen → Apps → Moon spots → Berechtigungen.') : TX('. Is location switched on?', '. Ist der Standort eingeschaltet?'))
-    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.'));
-  try { setStatus(TX('Finding your location …', 'Standort wird gesucht …')); navigator.geolocation.getCurrentPosition((p) => { $('preset').selectedIndex = -1; setStatus(''); moveTo(p.coords.latitude, p.coords.longitude); }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 }); }
-  catch (e) { fail(e); }
+    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.')); else unfind(); done(false); };
+    const pin0 = S.lat + ',' + S.lon, finding = TX('Finding your location …', 'Standort wird gesucht …');
+    const unfind = () => { if ($('status').textContent === finding) setStatus(''); }; // a search may have started meanwhile: keep its progress
+    try {
+      setStatus(finding);
+      navigator.geolocation.getCurrentPosition((p) => {
+        const la = p.coords.latitude, lo = p.coords.longitude; unfind();
+        if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
+        if (S.baked && !inBerlin(la, lo)) { setStatus(TX('You are outside Berlin, so the map stays where it was.', 'Du bist außerhalb von Berlin, daher bleibt die Karte, wo sie war.')); return done(true); }
+        $('preset').selectedIndex = -1; moveTo(la, lo); done(true);
+      }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
+    } catch (e) { fail(e); }
+  });
+}
+$('loc').onclick = () => findMe(false);
+// Settings: start at the phone's location. Only this choice is stored, never the location.
+const saveStartHere = (on) => { try { localStorage.setItem('moonspots-start-here', on ? '1' : '0'); } catch (e) { /* this session only */ } };
+try { $('startHere').checked = localStorage.getItem('moonspots-start-here') === '1'; } catch (e) { /* off */ }
+$('startHere').onchange = async () => {
+  const on = $('startHere').checked; saveStartHere(on);
+  if (on && !(await findMe(false))) { $('startHere').checked = false; saveStartHere(false); } // no access: turn it off again
 };
 

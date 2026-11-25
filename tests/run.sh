@@ -3,15 +3,18 @@
 #   tests/run.sh             quick set (about 30 s): the main flows, German, downloads, sun mode, events, layout, privacy
 #   tests/run.sh full        everything (about a minute): adds lists, races, dates, playback, captions and speed
 #   tests/run.sh sun events  just these (names of files in tests/browser/)
-# Env: JOBS (browsers at once, default 4), OUT (keep logs and screenshots there). Exits 1 if any test fails.
+# Env: JOBS (browsers at once, default 4), OUT (keep logs and screenshots there), FAKE_NOW (the moment the tests run at,
+# default 24 Nov 2026 21:00 Berlin time: full moon, dark; the same every run, so results do not depend on the clock).
+# Exits 1 if any test fails.
 cd "$(dirname "$0")" || exit 2
-QUICK="search german packs downloads sun events layout privacy"
+QUICK="search german packs downloads sun events now location layout privacy"
 FULL="$QUICK lists race timeline stars dates playback captions perf"
 case "${1:-quick}" in quick) LIST=$QUICK;; full) LIST=$FULL;; *) LIST="$*";; esac
 JOBS=${JOBS:-4}; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"; rm -f "$OUT/failed"; start=$(date +%s)
 
+export FAKE_NOW=${FAKE_NOW:-2026-11-24T20:00:00Z}
 node ../tools/build.js > /dev/null || exit 1
-SITE=$(mktemp -d); node make-site.js "$SITE" > /dev/null || exit 1
+SITE=$(mktemp -d); NOW=$FAKE_NOW node make-site.js "$SITE" > /dev/null || exit 1
 HTTP=$((8800 + RANDOM % 900)); python3 serve.py $HTTP "$SITE" & SRV=$!; disown $SRV
 trap 'kill $SRV 2>/dev/null; rm -rf "$SITE"' EXIT
 for i in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$HTTP/tiles/index.json" && break; sleep 0.2; done

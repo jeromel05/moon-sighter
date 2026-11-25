@@ -19,7 +19,7 @@
 
 ### 1. Pick a place
 
-Tap the map to drop the pin, or use the location button. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
+Tap the map to drop the pin, or use the location button. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
 Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see all twelve districts: the first time you search in another one, the app offers to download that district's map data (6 to 12 MB). After that it works offline there too. Districts that are not on the phone yet are shaded darker.
 

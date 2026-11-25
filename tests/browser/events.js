@@ -22,7 +22,7 @@ module.exports = [
   { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, sum: document.getElementById('cloudSum').textContent, now: document.getElementById('tNow').textContent })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /^☁ Forecast: /.test(v.sum) && /☁ \d+% /.test(v.now)) || JSON.stringify(v) },
   { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },
   // the test forecast has fog every morning from 04:00 to 07:00 UTC
-  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => / · ☁ \d+% fog$/.test(v) || v),
+  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => / · 🌫 fog \(300 m visibility\)$/.test(v) || v),
   { eval: "document.getElementById('cloudSum').textContent", label: 'cloud story mentions the fog', expect: (v) => /foggy/.test(v) || v },
   { eval: "const e = document.querySelector('#events .it'); const b = e.querySelector('b').textContent; e.click(); await new Promise((r) => setTimeout(r, 900)); [b, document.getElementById('dateLabel').textContent]", label: 'jump to the first event', expect: (v) => v[0].replace(/^\w+ /, '') === v[1].replace(/^\w+ /, '') || v[1] === 'Tonight' || v },
   ...L.search,

@@ -1,0 +1,23 @@
+// "Start at my location" (Settings): asks for the location, moves the pin there, and does so again at every start.
+// Outside Berlin the map stays; without access the option turns itself off. Only "on" is stored, never the location.
+// The phone's location is played by a stand-in that reads localStorage 'test-geo' ({ lat, lon }, or nothing = refused).
+const L = require('./lib');
+const GEO = "(() => { navigator.geolocation.getCurrentPosition = (ok, fail) => setTimeout(() => { let v = null; try { v = JSON.parse(localStorage.getItem('test-geo') || 'null'); } catch (e) { /* none */ } if (v) ok({ coords: { latitude: v.lat, longitude: v.lon, accuracy: 10 } }); else fail({ code: 1, message: 'User denied Geolocation' }); }, 50); })();";
+const reload = [{ eval: 'location.reload(); 1' }, { sleep: 800 }, ...L.ready];
+const state = "[document.getElementById('startHere').checked, document.getElementById('latlon').value, localStorage.getItem('moonspots-start-here'), document.getElementById('status').textContent]";
+module.exports = [
+  { cdp: 'Page.addScriptToEvaluateOnNewDocument', params: { source: GEO } },
+  ...L.ready, { eval: "localStorage.setItem('test-geo', JSON.stringify({ lat: 52.4930, lon: 13.4250 })); 1" }, ...reload,
+  { eval: "document.getElementById('startHere').checked", label: 'off at first', expect: (v) => v === false },
+  { eval: "document.getElementById('startHere').click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'turn it on', expect: (v) => (v[0] && v[1] === '52.4930, 13.4250' && v[2] === '1') || v },
+  { eval: "JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'test-geo'))", label: 'the location is not stored', expect: (v) => !/4930|4250/.test(v) || v },
+  ...reload,
+  { wait: "document.getElementById('latlon').value === '52.4930, 13.4250'", label: 'starts at my location', ms: 10000 },
+  // outside Berlin: the map stays where it was
+  { eval: "localStorage.setItem('test-geo', JSON.stringify({ lat: 48.1372, lon: 11.5755 })); document.getElementById('loc').click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'in Munich', expect: (v) => (v[1] === '52.4930, 13.4250' && v[3] === 'You are outside Berlin, so the map stays where it was.') || v },
+  // no access: the option turns itself off again
+  { eval: "localStorage.removeItem('test-geo'); const c = document.getElementById('startHere'); c.click(); c.click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'access refused', expect: (v) => (!v[0] && v[2] === '0' && /blocked|not get your location/.test(v[3])) || v },
+  ...reload,
+  { eval: "document.getElementById('latlon').value", label: 'off: starts at the default place', expect: (v) => v === '52.4990, 13.4177' || v },
+  L.noErrors
+];

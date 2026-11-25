@@ -43,8 +43,10 @@ async function runAll() {
 }
 
 function defaultTimeIdx(track, vis) {
-  const now = Date.now();
-  if (now >= track.t[0] && now <= track.t[track.n - 1]) return Math.round((now - track.t[0]) / (track.stepMin * 60000));
+  const now = Date.now(), k = Math.round((now - track.t[0]) / (track.stepMin * 60000));
+  // tonight (or today in sun mode): the current time, or the nearest end of the window when now falls outside it
+  if (S.date === curDay() || (k >= 0 && k < track.n)) return Math.max(0, Math.min(track.n - 1, k));
+  // another night or day: the moment when most spots see the moon (or are in the sun)
   if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && (isSun() || track.salt[k] < -6)) ma = k; return ma; }
   let best = -1, bestV = -1; // step where most spots see the moon (dark only) or are in the sun
   for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }

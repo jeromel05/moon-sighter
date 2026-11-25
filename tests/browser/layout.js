@@ -25,7 +25,7 @@ module.exports = [
   { eval: audit, label: 'English, with results', expect: clean },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); 1" }, { sleep: 400 },
   { eval: audit, label: 'English, sun mode', expect: clean },
-  { eval: "localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 1000 }, ...L.ready, openAll,
+  { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 1000 }, ...L.ready, openAll,
   { eval: audit, label: 'German, first screen', expect: clean },
   ...L.search, { eval: "document.querySelector('#top .it').click(); document.getElementById('evMore').click(); 1" }, { sleep: 400 },
   { eval: audit, label: 'German, with results', expect: clean },
