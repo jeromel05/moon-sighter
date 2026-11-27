@@ -31,9 +31,14 @@ const ALIGN = { key: '', runs: null, street: null };
 function streetLine(i) {
   const key = S.sceneVer + '|' + S.cand.x[i].toFixed(1) + ',' + S.cand.y[i].toFixed(1) + '|' + todayStr(); // a new search reuses indices
   if (ALIGN.key !== key) {
-    ALIGN.key = key; ALIGN.street = Core.streetAt(S.scene, S.cand.x[i], S.cand.y[i]);
+    ALIGN.key = key; const C = S.cand, sd = C.side && C.side[i];
+    // the street and its skyline from the street's middle, as the sun shines down it (a pavement spot steps back there)
+    let hb = S.horBare, at = i * NB, mx = C.x[i], my = C.y[i];
+    if (sd >= 0 && C.off[i] > 0) { const r = sd * Math.PI / 180; mx -= Math.sin(r) * C.off[i]; my -= Math.cos(r) * C.off[i];
+      hb = new Float32Array(NB); Core.horizonAt(S.scene, mx, my, S.eye, 600, hb, 0); Core.treesAt(S.scene, mx, my, S.eye, 600, hb, new Float32Array(hb), 0); at = 0; } // bare trees: conifers only
+    ALIGN.street = Core.streetAt(S.scene, mx, my, sd >= 0 ? C.name[i] : '');
     const [y, m, d] = todayStr().split('-').map(Number);
-    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(S.horBare, i * NB, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
+    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(hb, at, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
   }
   if (!ALIGN.runs.length) return '';
   const day0 = todayStr(), when = (r) => { const a = fmtDay(addDays(day0, r.first)), b = fmtDay(addDays(day0, r.last)), mid = fmtDay(addDays(day0, r.best.j));

@@ -163,12 +163,14 @@ function flyTo(x, y, scale) {
   requestAnimationFrame(stepF);
 }
 // a spot's name; unnamed paths and parks borrow the nearest named place within 300 m ("Park near Michaelkirchplatz")
+// a spot beside a street also names its pavement ("Wiener Straße, north side")
 function spotLabel(i, types) {
-  const C = S.cand; if (C.name[i]) return C.name[i];
+  const C = S.cand, sd = C.side && C.side[i] >= 0 ? ', ' + sideWord(C.side[i]) : ''; if (C.name[i]) return C.name[i] + sd;
   let best = '', bd = 300 * 300;
   for (let j = 0; j < C.n; j++) if (C.name[j]) { const d = (C.x[j] - C.x[i]) ** 2 + (C.y[j] - C.y[i]) ** 2; if (d < bd) { bd = d; best = C.name[j]; } }
-  return types[C.type[i]] + (best ? TX(' near ', ' bei ') + best : '');
+  return types[C.type[i]] + (best ? TX(' near ', ' bei ') + best : '') + sd;
 }
+const sideWord = (az) => (GER ? ['Nordseite', 'Nordostseite', 'Ostseite', 'Südostseite', 'Südseite', 'Südwestseite', 'Westseite', 'Nordwestseite'] : ['north side', 'north-east side', 'east side', 'south-east side', 'south side', 'south-west side', 'west side', 'north-west side'])[(Math.round(az / 45) % 8 + 8) % 8];
 function select(i, center) {
   if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
   S.sel = i; if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));

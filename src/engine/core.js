@@ -62,10 +62,17 @@ const Core = (function () {
     if (!(h > 0)) h = parseNum(t.est_height);
     if (h > 0) return { h, tagged: true };
     const lv = parseNum(t['building:levels']);
-    if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: lv * 3.2 + (rh > 0 ? rh : rl > 0 ? rl * 2.8 : 1.5), tagged: true }; }
+    if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: rh > 0 || rl > 0 ? lv * 3.2 + (rh > 0 ? rh : rl * 2.8) : levelsToH(lv), tagged: true }; }
     return { h: defH, tagged: false };
   }
-  const levelsToH = (lv) => lv * 3.2 + 1.5;
+  // Height (m, roof included) from a floor count: the median height of Berlin buildings that have both a floor count and a
+  // measured height in OpenStreetMap (1,654 of them). Old five-storey blocks with tall ceilings reach 21–22 m (the city's
+  // classic eaves height), while six to ten floors are mostly post-war, at about 3.2 m a floor. Beyond 11, 3.2 m a floor.
+  const LV_H = [0, 4, 8.5, 12, 14, 21, 20.5, 22.5, 25, 29, 31, 35];
+  function levelsToH(lv) {
+    if (lv > 11) return lv * 3.2 + 1.5;
+    const a = Math.floor(lv), f = lv - a; return f ? LV_H[a] + (LV_H[Math.min(11, a + 1)] - LV_H[a]) * f : LV_H[a];
+  }
 
   // ---------------- input parsing -> features ----------------
   // feature: { c: 'building'|'part'|'road'|'green'|'water', t: tags, rings: [{ pts: [[lat,lon],...], inner: bool }] }
@@ -352,24 +359,53 @@ const Core = (function () {
   function inAny(list, x, y) { for (const o of list) if (x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) return o; return null; }
 
   // ---------------- candidate spots ----------------
+  // Distance (m) from (px, py) along the unit direction (dx, dy) to the first building wall, or null beyond maxD.
+  function wallDist(scene, px, py, dx, dy, maxD) {
+    const g = scene.egrid, c = g.cell, st = scene.stamp, sid = ++scene.stampId, qx = px + dx * maxD, qy = py + dy * maxD;
+    const { ex1, ey1, ex2, ey2 } = scene; let best = Infinity;
+    for (let ix = Math.floor(Math.min(px, qx) / c); ix <= Math.floor(Math.max(px, qx) / c); ix++) for (let iy = Math.floor(Math.min(py, qy) / c); iy <= Math.floor(Math.max(py, qy) / c); iy++) {
+      const a = g.get(ix, iy); if (!a) continue;
+      for (const id of a) {
+        if (st[id] === sid) continue; st[id] = sid;
+        const exx = ex2[id] - ex1[id], eyy = ey2[id] - ey1[id], den = dx * eyy - dy * exx; if (den > -1e-12 && den < 1e-12) continue;
+        const wx = ex1[id] - px, wy = ey1[id] - py, t = (wx * eyy - wy * exx) / den, u = (wx * dy - wy * dx) / den;
+        if (t > 0 && t < best && u >= 0 && u <= 1) best = t;
+      }
+    }
+    return best <= maxD ? best : null;
+  }
+  // Where people stand: along streets on both pavements (3 m in front of the buildings, at most 12 m from the middle of
+  // the street, or 7 m where no building is near), along paths and bridges in the middle, and in parks on a grid.
+  // side: the compass direction (deg) from the street's middle to the spot's pavement, NaN when not beside a street;
+  // off: the spot's distance (m) from the street's middle (0 when not beside a street).
+  const PATHS = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'track']);
   function candidates(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
-    const xs = [], ys = [], type = [], name = [];
+    const xs = [], ys = [], type = [], name = [], side = [], offs = [];
     const seen = new Set(), q = spacing * 0.6;
-    const add = (x, y, t, nm) => {
+    const add = (x, y, t, nm, sd, of) => {
       const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > radius * radius) return;
-      const k = Math.round(x / q) + ',' + Math.round(y / q); if (seen.has(k)) return;
+      const qq = sd >= 0 ? 4 : q, k = Math.round(x / qq) + ',' + Math.round(y / qq) + (sd >= 0 ? 's' : ''); if (seen.has(k)) return; // pavements on a finer grid, so both sides of a narrow street stay
       if (inBuilding(scene, x, y)) return;
-      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm);
+      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm); side.push(sd >= 0 ? sd : NaN); offs.push(of || 0);
     };
     for (const r of scene.roads) {
-      const p = r.pts; let carry = 0;
+      const p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
         if (L === 0) continue;
-        if (Math.min(x1, x2) > cx + radius || Math.max(x1, x2) < cx - radius || Math.min(y1, y2) > cy + radius || Math.max(y1, y2) < cy - radius) { carry = 0; continue; }
+        if (Math.min(x1, x2) > cx + radius + 15 || Math.max(x1, x2) < cx - radius - 15 || Math.min(y1, y2) > cy + radius + 15 || Math.max(y1, y2) < cy - radius - 15) { carry = 0; continue; }
+        const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
         let d = carry;
-        while (d <= L) { const t = d / L; add(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, r.bridge ? 2 : (r.hw === 'pedestrian' || r.hw === 'footway' || r.hw === 'path' || r.hw === 'cycleway' ? 3 : 0), r.name); d += spacing; }
+        while (d <= L) {
+          const x = x1 + (x2 - x1) * d / L, y = y1 + (y2 - y1) * d / L;
+          if (mid) add(x, y, tp, r.name);
+          else for (const s of [1, -1]) { // left and right of the street
+            const nx = -uy * s, ny = ux * s, w = wallDist(scene, x, y, nx, ny, 40), off = w == null ? 7 : Math.min(12, Math.max(1.5, w - 3)), sx = x + nx * off, sy = y + ny * off;
+            if (!inAny(scene.waters, sx, sy)) add(sx, sy, 0, r.name, (Math.atan2(nx, ny) * DEG + 360) % 360, off);
+          }
+          d += spacing;
+        }
         carry = d - L;
       }
     }
@@ -393,21 +429,40 @@ const Core = (function () {
     if (N > maxN) { // thin out deterministically
       const step = N / maxN, keep = [];
       for (let i = 0; i < maxN; i++) keep.push(Math.floor(i * step));
-      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), thinned: true };
+      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), side: Float32Array.from(keep.map((i) => side[i])), off: Float32Array.from(keep.map((i) => offs[i])), thinned: true };
     }
-    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, thinned: false };
+    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, side: Float32Array.from(side), off: Float32Array.from(offs), thinned: false };
   }
 
   // ---------------- horizon ----------------
+  // Grid cells within reach, nearest first (cached per reach and cell size): near walls are measured first, so the
+  // skyline they make lets far walls and trees that cannot rise above it be skipped cheaply.
+  const CELLS = new Map();
+  function cellsByDistance(Rh, c) {
+    const key = Rh + '/' + c; let o = CELLS.get(key); if (o) return o;
+    const n = Math.ceil(Rh / c) + 1, a = [];
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(i) - 1), Math.max(0, Math.abs(j) - 1)) * c); if (d <= Rh) a.push([d, i, j]); }
+    a.sort((p, q) => p[0] - q[0]); o = a; CELLS.set(key, o); return o;
+  }
+  // which eighth of the compass (0: N–NE, 1: NE–E, … 7: NW–N) the direction (x east, y north) lies in, without trigonometry
+  const octant = (x, y) => (x >= 0 ? (y > 0 ? (x < y ? 0 : 1) : (x >= -y ? 2 : 3)) : (y < 0 ? (-x < -y ? 4 : 5) : (-x >= y ? 6 : 7)));
+  const OCT_TAN = new Float64Array(8);
+  // distance from the origin to the segment (x1, y1)–(x2, y2)
+  const segDist = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy, f = L2 ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L2)) : 0, qx = x1 + f * dx, qy = y1 + f * dy; return Math.sqrt(qx * qx + qy * qy); };
   // Writes max elevation angle (deg) of any building edge for each azimuth bin into out[off .. off+NB)
   function horizonAt(scene, px, py, eyeH, Rh, out, off) {
     for (let i = 0; i < NB; i++) out[off + i] = 0;
-    const g = scene.egrid, c = g.cell, st = scene.stamp, sid = ++scene.stampId;
-    const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
+    const g = scene.egrid, c = g.cell, st = scene.stamp, sid = ++scene.stampId, cx = Math.floor(px / c), cy = Math.floor(py / c);
     const { ex1, ey1, ex2, ey2, eh } = scene;
-    const Rh2 = Rh * Rh;
-    for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
-      const a = g.get(ix, iy); if (!a) continue;
+    const Rh2 = Rh * Rh, cells = cellsByDistance(Rh, c);
+    const oct = OCT_TAN; oct.fill(0); let lastD = -1; // tan of the lowest skyline angle so far in each eighth of the compass
+    for (let ci = 0; ci < cells.length; ci++) {
+      const cd = cells[ci];
+      if (cd[0] > lastD + c / 2) { // refreshed every half cell of distance
+        for (let o = 0; o < 8; o++) { let m = 90; for (let i = o * NB / 8; i < (o + 1) * NB / 8; i++) if (out[off + i] < m) m = out[off + i]; oct[o] = Math.tan(m * RAD); }
+        lastD = cd[0];
+      }
+      const a = g.get(cx + cd[1], cy + cd[2]); if (!a) continue;
       for (let q = 0; q < a.length; q++) {
         const id = a[q]; if (st[id] === sid) continue; st[id] = sid;
         const ehh = eh[id] - eyeH; if (ehh <= 0) continue;
@@ -415,12 +470,19 @@ const Core = (function () {
         const exx = x2 - x1, eyy = y2 - y1;
         if (eyy * x1 - exx * y1 >= 0) continue;                 // faces away (observer on the solid side)
         if (x1 * x1 + y1 * y1 > Rh2 && x2 * x2 + y2 * y2 > Rh2) continue;
+        const oa = octant(x1, y1), ob = octant(x2, y2), od = (ob - oa + 8) % 8; // an edge within one or two neighbouring eighths that
+        if (od <= 1 || od === 7) { const ft = Math.min(oct[oa], oct[ob]); if (ft > 0 && ehh <= ft * Math.max(0.3, segDist(x1, y1, x2, y2))) continue; } // stays below their skyline is hidden
         let a1 = Math.atan2(x1, y1) * DEG, a2 = Math.atan2(x2, y2) * DEG;
         let diff = a2 - a1; if (diff > 180) diff -= 360; else if (diff < -180) diff += 360;
         const wdt = Math.abs(diff); if (wdt < 1e-7 || wdt > 179.9) continue;
         let lo = diff > 0 ? a1 : a2; if (lo < 0) lo += 360;   // start azimuth in [0,360)
         const hi = lo + wdt;
         const b0 = Math.floor(lo / BIN), b1 = Math.floor(hi / BIN);
+        if (b1 - b0 < 24) { // a far or short wall: skip it if the skyline is already above its highest point everywhere it spans
+          const top = Math.atan(ehh / Math.max(0.3, segDist(x1, y1, x2, y2))) * DEG; let hid = true;
+          for (let b = b0; b <= b1 && hid; b++) if (out[b % NB + off] < top) hid = false;
+          if (hid) continue;
+        }
         for (let b = b0; b <= b1; b++) {
           let u = (b + 0.5) * BIN; if (u < lo) u = lo; else if (u > hi) u = hi;
           const ur = u * RAD, dx = Math.sin(ur), dy = Math.cos(ur);
@@ -434,10 +496,11 @@ const Core = (function () {
   }
 
   // Adds trees to two horizons that already hold the buildings: conifers go into both,
-  // deciduous trees only into outLeaf (the in-leaf horizon).
+  // deciduous trees only into outLeaf (the in-leaf horizon). Trees lower than the skyline everywhere are skipped.
   function treesAt(scene, px, py, eyeH, Rh, outBare, outLeaf, off) {
     const T = scene.trees; if (!T || !T.n) return;
-    const g = T.grid, c = g.cell, Rh2 = Rh * Rh;
+    const g = T.grid, c = g.cell, Rh2 = Rh * Rh, fl = new Float64Array(8), fb = new Float64Array(8); // lowest skyline (tan) per eighth, in leaf and bare
+    for (let o = 0; o < 8; o++) { let ml = 90, mb = 90; for (let i = o * NB / 8; i < (o + 1) * NB / 8; i++) { if (outLeaf[off + i] < ml) ml = outLeaf[off + i]; if (outBare[off + i] < mb) mb = outBare[off + i]; } fl[o] = Math.tan(ml * RAD); fb[o] = Math.tan(mb * RAD); }
     const ix0 = Math.floor((px - Rh) / c), ix1 = Math.floor((px + Rh) / c), iy0 = Math.floor((py - Rh) / c), iy1 = Math.floor((py + Rh) / c);
     for (let ix = ix0; ix <= ix1; ix++) for (let iy = iy0; iy <= iy1; iy++) {
       const a = g.get(ix, iy); if (!a) continue;
@@ -445,6 +508,9 @@ const Core = (function () {
         const id = a[q], hh = T.h[id] - eyeH; if (hh <= 0) continue;
         const dx = T.x[id] - px, dy = T.y[id] - py, d2 = dx * dx + dy * dy; if (d2 > Rh2) continue;
         const d = Math.sqrt(d2), r = T.r[id], con = T.con[id];
+        if (d > 1.5 * r) { // a tree spans under 45° from here, so within its own eighth and the two beside it: skip it if it stays below their skyline
+          const o = octant(dx, dy), f = con ? fb : fl, ft = Math.min(f[o], f[(o + 1) % 8], f[(o + 7) % 8]); if (hh <= ft * (d - r)) continue;
+        }
         let b0, b1, ang;
         if (d <= r) { b0 = 0; b1 = NB - 1; ang = Math.atan(hh / Math.max(0.5, r - d)) * DEG; } // standing under the crown
         else {
@@ -512,7 +578,9 @@ const Core = (function () {
 
   // ---------------- sun along a street ----------------
   // Direction (deg from north, 0–180) of the road nearest to (x, y) within 25 m, and its name; null if none.
-  function streetAt(scene, x, y) {
+  // With a name, a road of that name is preferred (at a junction, a pavement belongs to its own street).
+  function streetAt(scene, x, y, name) {
+    if (name) { const own = streetAt({ roads: scene.roads.filter((r) => r.name === name) }, x, y); if (own) return own; }
     let best = null, bd = 25 * 25;
     for (const r of scene.roads) {
       const p = r.pts;
@@ -574,6 +642,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments };
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
 })();
 

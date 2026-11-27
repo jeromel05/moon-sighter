@@ -1,6 +1,6 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass arrow, rain and showers. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass, rain and showers, spots on both pavements of a street, building heights calibrated on measured Berlin buildings, and skylines twice as fast. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
