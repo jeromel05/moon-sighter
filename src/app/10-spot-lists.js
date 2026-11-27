@@ -121,9 +121,9 @@ function drawPano() {
     c.fillStyle = ok ? (act ? Bd().seen : 'rgba(' + Bd().rgb + ',.4)') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
-  // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
+  // skyline silhouettes: trees, only while they are in leaf (green), then buildings
   const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor(az / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
-  if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
+  if (S.horLeaf && S.leafNow) { sil(S.horLeaf); c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
   const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }

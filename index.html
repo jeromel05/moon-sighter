@@ -130,6 +130,9 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 .ico{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* the line under the timeline: always two lines (where it is; then dusk and the weather), so it never jumps */
 .tnow .t1,.tnow .t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnow .t2{min-height:1.45em;font-size:14px;margin-top:1px}
+.ev.rare{box-shadow:inset 3px 0 0 var(--moon);background:linear-gradient(90deg,color-mix(in srgb,var(--moon) 9%,transparent),transparent 70%);padding-left:10px}
+.rb{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);border:1px solid color-mix(in srgb,var(--moon) 55%,transparent);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:2px}
+.evf{color:var(--moon);opacity:.85;font-size:13px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -2141,9 +2144,9 @@ function drawPano() {
     c.fillStyle = ok ? (act ? Bd().seen : 'rgba(' + Bd().rgb + ',.4)') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
-  // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
+  // skyline silhouettes: trees, only while they are in leaf (green), then buildings
   const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor(az / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
-  if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
+  if (S.horLeaf && S.leafNow) { sil(S.horLeaf); c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
   const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
@@ -2743,9 +2746,9 @@ function lunarEclipse(tF) {
   const a0 = Astro.moonPos(span[0], BER.lat, BER.lon).alt, a1 = Astro.moonPos(span[1], BER.lat, BER.lon).alt;
   const riseSet = a0 < 0 ? TX(' The moon rises during it.', ' Der Mond geht währenddessen auf.') : a1 < 0 ? TX(' The moon sets before it ends.', ' Der Mond geht vor dem Ende unter.') : '';
   const ds = nightOf(best.t);
-  if (tot) return { t: best.t, body: 'moon', icon: '🌑', title: TX('Total lunar eclipse', 'Totale Mondfinsternis'), desc: TX('The moon turns copper-red in Earth’s shadow. Totality ', 'Der Mond färbt sich im Erdschatten kupferrot. Totalität ') + hmB(tot[0]) + '–' + hmB(tot[1]) + TX(', partial from ', ', partiell von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '; ' + where(best.alt, best.az) + TX(' at ', ' um ') + hmB(best.t) + '.' + riseSet, ds };
-  if (part) return { t: best.t, body: 'moon', icon: '🌑', title: TX('Partial lunar eclipse', 'Partielle Mondfinsternis'), desc: TX('Earth’s shadow covers ', 'Der Erdschatten bedeckt ') + Math.round(umag * 100) + TX('% of the moon’s width at ', '% des Monddurchmessers um ') + hmB(tm) + TX(' (from ', ' (von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
-  return { t: best.t, body: 'moon', icon: '🌑', title: TX('Penumbral lunar eclipse', 'Halbschatten-Mondfinsternis'), desc: TX('A faint shading on one side of the moon around ', 'Eine schwache Abschattung auf einer Seite des Mondes gegen ') + hmB(tm) + ', ' + where(best.alt, best.az) + '.' + riseSet, ds };
+  if (tot) return { t: best.t, kind: 'lunar-total', body: 'moon', icon: '🌑', title: TX('Total lunar eclipse', 'Totale Mondfinsternis'), desc: TX('The moon turns copper-red in Earth’s shadow. Totality ', 'Der Mond färbt sich im Erdschatten kupferrot. Totalität ') + hmB(tot[0]) + '–' + hmB(tot[1]) + TX(', partial from ', ', partiell von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '; ' + where(best.alt, best.az) + TX(' at ', ' um ') + hmB(best.t) + '.' + riseSet, ds };
+  if (part) return { t: best.t, kind: 'lunar-partial', body: 'moon', icon: '🌑', title: TX('Partial lunar eclipse', 'Partielle Mondfinsternis'), desc: TX('Earth’s shadow covers ', 'Der Erdschatten bedeckt ') + Math.round(umag * 100) + TX('% of the moon’s width at ', '% des Monddurchmessers um ') + hmB(tm) + TX(' (from ', ' (von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
+  return { t: best.t, kind: 'lunar-pen', body: 'moon', icon: '🌑', title: TX('Penumbral lunar eclipse', 'Halbschatten-Mondfinsternis'), desc: TX('A faint shading on one side of the moon around ', 'Eine schwache Abschattung auf einer Seite des Mondes gegen ') + hmB(tm) + ', ' + where(best.alt, best.az) + '.' + riseSet, ds };
 }
 // fraction of the sun's disc (radius r1) covered by the moon's (r2) at centre distance d
 function overlap(r1, r2, d) {
@@ -2764,7 +2767,7 @@ function solarEclipse(tN) {
   const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
   if (pct < 1) return null;
   const edge = last === best ? TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.') : first === best ? TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.') : '';
-  return { t: best.t, body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
+  return { t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
 }
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
 const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];
@@ -2790,7 +2793,7 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t) - 180), t0, t1, 6 * HR)) {
     const e = lunarEclipse(t); if (e) list.push(e);
     const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= 0 && tr.alt[k] > 0) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
-    list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
+    list.push({ t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) {
@@ -2811,7 +2814,7 @@ async function computeEvents() {
   const pl = (t, n) => Astro.planets(t).find((p) => p.n === n);
   for (const n of ['Mars', 'Jupiter', 'Saturn']) for (const t of crossings((t) => -wrap180(pl(t, n).lam - sunLam(t) - 180), t0, t1, 48 * HR)) { // retrograde at opposition: the gap shrinks through 180°
     const ds = nightOf(t), sc = nightScan(ds); let hi = null; for (const s of sc) { const o = s.objs.find((x) => x.n === n); if (!hi || o.alt > hi.alt) hi = Object.assign({ t: s.t }, o); }
-    if (hi) list.push({ t: hi.t, body: 'moon', icon: '🪐', title: n + TX(' at opposition', ' in Opposition'), desc: n + TX(' is opposite the sun: up all night and at its brightest (magnitude ', ' steht der Sonne gegenüber: die ganze Nacht sichtbar und so hell wie sonst nicht (Helligkeit ') + nf(pl(t, n).m, 1) + TX('), highest around ', '), am höchsten gegen ') + hmB(hi.t) + ', ' + where(hi.alt, hi.az) + '.', ds });
+    if (hi) list.push({ t: hi.t, kind: 'opp-' + n, body: 'moon', icon: '🪐', title: n + TX(' at opposition', ' in Opposition'), desc: n + TX(' is opposite the sun: up all night and at its brightest (magnitude ', ' steht der Sonne gegenüber: die ganze Nacht sichtbar und so hell wie sonst nicht (Helligkeit ') + nf(pl(t, n).m, 1) + TX('), highest around ', '), am höchsten gegen ') + hmB(hi.t) + ', ' + where(hi.alt, hi.az) + '.', ds });
   }
   for (const n of ['Mercury', 'Venus']) {
     const el = (t) => { const p = pl(t, n), s = Astro.sunGeo(t); return Math.acos(Math.max(-1, Math.min(1, Math.sin(p.dec) * Math.sin(s.dec) + Math.cos(p.dec) * Math.cos(s.dec) * Math.cos(p.ra - s.ra)))) / RADc; };
@@ -2846,7 +2849,7 @@ async function computeEvents() {
     const prev = j > 0 && nights[j - 1].best.get(k), next = j + 1 < nights.length && nights[j + 1].best.get(k);
     if ((prev && prev.d < o.d) || (next && next.d <= o.d)) continue; // keep the closest night only
     const moon = o.A.n === 'moon', near = o.d < 0.6;
-    list.push({ t: o.t, body: 'moon', icon: '✦', title: moon ? TX('Moon near ', 'Mond bei ') + plName(o.B.n) : plName(o.A.n) + TX(' meets ', ' trifft ') + plName(o.B.n),
+    list.push({ t: o.t, kind: !moon && near ? 'pair-close' : '', body: 'moon', icon: '✦', title: moon ? TX('Moon near ', 'Mond bei ') + plName(o.B.n) : plName(o.A.n) + TX(' meets ', ' trifft ') + plName(o.B.n),
       desc: (GER ? 'Um ' + hmB(o.t) + (moon ? (near ? ' zieht der Mond dicht an ' + plName(o.B.n) + ' vorbei' : ' steht der Mond ' + nf(o.d, 1) + '° neben ' + plName(o.B.n)) : ' stehen ' + plName(o.A.n) + ' und ' + plName(o.B.n) + ' nur ' + nf(o.d, 1) + '° auseinander')
         : (moon ? (near ? 'The moon passes right by ' + o.B.n : 'The moon ' + o.d.toFixed(1) + '° from ' + o.B.n) : o.A.n + ' and ' + o.B.n + ' ' + o.d.toFixed(1) + '° apart') + ' at ' + hmB(o.t)) + ', ' + where((o.A.alt + o.B.alt) / 2, (o.A.az + (wrap180(o.B.az - o.A.az)) / 2 + 360) % 360) + '.', ds: nights[j].ds });
   }
@@ -2864,7 +2867,50 @@ async function computeEvents() {
     list.push({ t: best.t, body: 'moon', icon: '☄', title: GER ? name.replace(/ids$/, 'iden') + ' (Sternschnuppen)' : name + ' meteor shower', desc: TX('Peak night. From a dark corner of a park, perhaps ', 'Nacht des Maximums. Aus einer dunklen Ecke eines Parks vielleicht ') + Math.max(1, Math.round(best.rate)) + TX(' an hour around ', ' pro Stunde gegen ') + hmB(best.t) + TX(', the bright ones only; look ', ', nur die hellen; schau ') + (best.rad.alt > 60 ? TX('up, anywhere', 'nach oben, egal wohin') : TX('towards the ', 'Richtung ') + compass(best.rad.az) + TX(', about halfway up', ', etwa auf halbe Höhe')) + '.' + (best.mf > 0.5 ? TX(' The bright moon washes out many.', ' Der helle Mond überstrahlt viele.') : best.mf > 0 ? '' : TX(' No moon in the way.', ' Kein Mond stört.')), ds });
   }
   list.sort((a, b) => a.t - b.t);
+  const hist = await eventHistory(t0, gen); if (gen !== EV.gen) return;
+  for (const e of list) if (RARE.has(e.kind)) { // how often, and when it last happened (in the past 20 years, or earlier in this list)
+    const h = hist[e.kind] || [], before = list.filter((x) => x.kind === e.kind && x.t < e.t).pop(), n = h.length;
+    e.rare = { n, prev: h.length ? Math.max(...h) : null, prevDs: before ? before.ds : null, local: /^(lunar|solar)/.test(e.kind), hist: e.kind in hist,
+      badge: !(e.kind in hist) || !n || HIST_Y / n >= 1.5 }; // highlighted only when it really is rare: about every 1½ years or less often
+  }
   EV.list = list.filter((e) => e.t >= t0 && e.t <= t1); renderEvents(); renderNights();
+}
+// Rarer events: eclipses seen from Berlin, supermoons, Mars at opposition (every 26 months or so) and two planets
+// passing very close. Each gets how often it happens and when the last one was, from the same kind of event over the
+// past 20 years (eclipses as seen from Berlin); those that come about every 1½ years or less often are highlighted as
+// rare (supermoons, about twice a year, are not). Close planet pairs have no history and always count as rare.
+const RARE = new Set(['lunar-total', 'lunar-partial', 'lunar-pen', 'solar', 'supermoon', 'opp-Mars', 'pair-close']), HIST_Y = 20;
+async function eventHistory(t0, gen) {
+  const h = {}, add = (k, t) => h[k].push(t), from = t0 - HIST_Y * 365.25 * 24 * HR;
+  for (const k of RARE) if (k !== 'pair-close') h[k] = [];
+  const sunLam = (t) => Astro.sunGeo(t).lam, mLam = (t) => Astro.moonGeo(t).lam, mars = (t) => Astro.planets(t).find((p) => p.n === 'Mars');
+  // in 730-day pieces (a whole number of both scan steps, so no crossing falls between two), letting the page breathe
+  for (let a = from; a < t0; a += 730 * 24 * HR) {
+    const b = Math.min(t0, a + 730 * 24 * HR);
+    for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t) - 180), a, b, 6 * HR)) { // full moons
+      const e = lunarEclipse(t); if (e) add(e.kind, e.t); if (Astro.moonGeo(t).dist < 360000) add('supermoon', t); }
+    for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), a, b, 6 * HR)) { // new moons: only those close enough to the sun for an eclipse anywhere
+      const m = Astro.moonGeo(t), s = Astro.sunGeo(t), d = Math.acos(Math.max(-1, Math.min(1, Math.sin(m.dec) * Math.sin(s.dec) + Math.cos(m.dec) * Math.cos(s.dec) * Math.cos(m.ra - s.ra)))) / RADc;
+      if (d < 1.7) { const e = solarEclipse(t); if (e) add('solar', e.t); } }
+    for (const t of crossings((t) => -wrap180(mars(t).lam - sunLam(t) - 180), a, b, 48 * HR)) add('opp-Mars', t);
+    await tick(); if (gen !== EV.gen) return h;
+  }
+  return h;
+}
+// "About every 3 years from Berlin · last one 5 years ago"
+function rareLine(e) {
+  const r = e.rare; if (!r || !r.hist) return '';
+  const per = r.n ? HIST_Y / r.n : Infinity, yrs = Math.round(per);
+  const often = !r.n ? (r.local ? TX('None seen from Berlin in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren von Berlin aus keine') : TX('None in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren keine'))
+    : (per < 0.75 ? TX('About ' + Math.round(1 / per) + ' a year', 'Etwa ' + Math.round(1 / per) + '-mal im Jahr') : per < 1.5 ? TX('About once a year', 'Etwa einmal im Jahr') : TX('About every ' + yrs + ' years', 'Etwa alle ' + yrs + ' Jahre')) + (r.local ? TX(' from Berlin', ' von Berlin aus') : '');
+  let last = '';
+  if (r.prevDs) last = TX('the one before on ', 'das vorige am ') + fmtDay(r.prevDs);
+  else if (r.prev != null) {
+    const days = (Date.now() - r.prev) / 864e5, mo = Math.round(days / 30.44), n = days < 60 ? Math.max(1, Math.round(days / 7)) : mo < 18 ? mo : Math.round(days / 365.25);
+    const unit = days < 60 ? TX(n === 1 ? ' week' : ' weeks', n === 1 ? ' Woche' : ' Wochen') : mo < 18 ? TX(n === 1 ? ' month' : ' months', n === 1 ? ' Monat' : ' Monaten') : TX(' years', ' Jahren');
+    last = GER ? 'zuletzt vor ' + n + unit : 'last one ' + n + unit + ' ago';
+  }
+  return often + (last ? ' · ' + last : '');
 }
 // the night's moon track for central Berlin (used before any search)
 function trackFor0(ds) { const [st, en] = nightWindow(ds); return Core.makeTrack(Astro, st, en, 5, BER.lat, BER.lon, 'moon'); }
@@ -2876,7 +2922,7 @@ function renderEvents() {
   $('evDot').classList.toggle('hide', !soon); if (soon) $('tb-events').setAttribute('aria-label', TX('Events: one coming up soon', 'Ereignisse: bald eines')); else $('tb-events').removeAttribute('aria-label');
   const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }); let last = '';
   el.innerHTML = all.length ? all.map((e) => { const c = cloudAt(e.t), m = month(e), head = m !== last ? '<div class="evm">' + m + '</div>' : ''; last = m; // the whole year, by month
-    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">' + ico('cloud') + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+    return head + '<div class="it ev' + (e.rare && e.rare.badge ? ' rare' : '') + '" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + (e.rare && e.rare.badge ? ' <span class="rb">' + TX('Rare', 'Selten') + '</span>' : '') + '<div class="muted">' + esc(e.desc) + '</div>' + ((f) => (f ? '<div class="evf">' + f + '</div>' : ''))(rareLine(e)) + '</span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">' + ico('cloud') + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
     : '<span class="muted">' + TX('Nothing special in the next year.', 'Im nächsten Jahr nichts Besonderes.') + '</span>';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
 }

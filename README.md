@@ -48,7 +48,7 @@ The map zooms in and draws the line of sight towards the moon, out to the edge o
 - whether it is visible at the chosen time, and where to look, in a few words: "Look **south-east**, about 3½ fists up." When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
 - three buttons: **Compass**, **Google Maps** to open the spot there, and **Share** to send the spot and its times to someone. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
 
-Below that is the skyline from that spot. The mint line is the moon's path across the night, with its hours marked. Dark shapes are buildings, and the dashed green outline shows trees (dashed while they have no leaves).
+Below that is the skyline from that spot. The mint line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
@@ -127,6 +127,8 @@ The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab m
 - oppositions of Mars, Jupiter and Saturn, and the best evenings or mornings for Mercury and Venus;
 - meteor showers, with an honest estimate of how many you might catch from a city park, given the moon;
 - in sun mode: solstices, equinoxes and solar eclipses.
+
+The rarer ones carry a line on how often they happen and when the last one was, worked out from the past 20 years (eclipses as seen from Berlin): "About every 3 years from Berlin · last one 3 years ago". Those that come about every 1½ years or less often (eclipses, Mars at opposition, two planets passing very close) are highlighted and marked **Rare**; supermoons come about twice a year, so they only get the line.
 
 The cloud and rain forecast for the next 16 days appears in several places:
 - as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain as short blue streaks below it (the likelier, the stronger);
