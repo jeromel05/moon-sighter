@@ -21,10 +21,11 @@ const DE_TEXT = [
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
   ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
-  ['#settings > summary', 'Einstellungen'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
+  ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um es auf der Karte zu sehen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
   ['#cmpHint', 'Halte das Handy flach oder hoch wie eine Kamera. In der Stadt liegen Kompasse oft 10–20° daneben: Schwenke das Handy in einer Acht, um ihn zu kalibrieren.'],
+  ['#tb-map span', 'Karte'], ['#tb-sky span', 'Himmel'], ['#tb-events span', 'Ereignisse'], ['#tb-settings span', 'Einstellungen'],
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
@@ -32,7 +33,7 @@ const DE_TEXT = [
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
-  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen']];
+  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>

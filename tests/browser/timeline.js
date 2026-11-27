@@ -9,6 +9,6 @@ module.exports = [
   L.tapTimeline(1 / 16, '17:00 again', hourIs('17:00')),
   { eval: "document.getElementById('stars').innerText", label: 'list at 17:00 (twilight)', expect: (v) => /Nothing bright enough high up at 17:00/.test(v) || v }, // twilight plus the full moon hide everything,
   { eval: "document.getElementById('v3stars').click(); document.getElementById('v3t').textContent", label: '3D clock follows', expect: (v) => /17:00/.test(v) },
-  { eval: "document.getElementById('card3d').scrollIntoView(); 1" }, { sleep: 300 }, { shot: 'sky1700', clipFrom: 'card3d' },
+  { eval: "document.getElementById('tb-sky').click(); document.getElementById('card3d').scrollIntoView(); 1" }, { sleep: 300 }, { shot: 'sky1700', clipFrom: 'card3d' },
   L.noErrors
 ];

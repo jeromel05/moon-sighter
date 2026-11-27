@@ -286,7 +286,7 @@ $('v3use').onclick = () => { // make the rest of the page show the night the 3D 
   S.date = ds; $('date').value = ds; dateLabel();
   if (S.hor) refreshNight(); else refreshMoon();
   S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round((t - S.track.t[0]) / (S.track.stepMin * 60000)))); renderTime();
-  $('moonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showTab('map'); $('moonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   setT3(t); draw3D();
 };
 document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => { V3.view = b.dataset.v; V3.capKey = ''; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x === b)); legend3(); draw3D(); });

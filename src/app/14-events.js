@@ -3,7 +3,7 @@
 // eclipses as seen from Berlin, the moon or planets close together, oppositions and elongations, meteor showers,
 // solstices and equinoxes. Each event has a moment to jump to, and is shown in moon or sun mode.
 const BER = { lat: 52.52, lon: 13.405 }, HR = 3600000;
-const EV = { list: null, gen: 0, more: false };
+const EV = { list: null, gen: 0 };
 const wrap180 = (a) => ((a % 360) + 540) % 360 - 180;
 const sepDeg = (a1, z1, a2, z2) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a1 * RADc) * Math.sin(a2 * RADc) + Math.cos(a1 * RADc) * Math.cos(a2 * RADc) * Math.cos((z1 - z2) * RADc)))) / RADc;
 function altAz(ra, dec, gast) { // true altitude and azimuth (deg) in Berlin
@@ -172,21 +172,22 @@ function trackFor0(ds) { const [st, en] = nightWindow(ds); return Core.makeTrack
 function renderEvents() {
   const el = $('events'); if (!el) return;
   if (!EV.list) { el.innerHTML = '<span class="muted">' + TX('Working out the coming year …', 'Berechne das kommende Jahr …') + '</span>'; return; }
-  const all = EV.list.filter((e) => e.body === S.body), shown = EV.more ? all : all.slice(0, 5);
-  $('evMore').classList.toggle('hide', all.length <= 5); $('evMore').textContent = EV.more ? TX('Show fewer', 'Weniger zeigen') : TX('Show all ', 'Alle ') + all.length + TX(' in the next year', ' im nächsten Jahr zeigen');
-  el.innerHTML = shown.length ? shown.map((e) => { const c = cloudAt(e.t);
-    return '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+  const all = EV.list.filter((e) => e.body === S.body);
+  const now = Date.now(), soon = all.some((e) => e.t > now - 6 * HR && e.t < now + 48 * HR); // a dot on the Events tab: something tonight or in the next two days
+  $('evDot').classList.toggle('hide', !soon); if (soon) $('tb-events').setAttribute('aria-label', TX('Events: one coming up soon', 'Ereignisse: bald eines')); else $('tb-events').removeAttribute('aria-label');
+  const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }); let last = '';
+  el.innerHTML = all.length ? all.map((e) => { const c = cloudAt(e.t), m = month(e), head = m !== last ? '<div class="evm">' + m + '</div>' : ''; last = m; // the whole year, by month
+    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
     : '<span class="muted">' + TX('Nothing special in the next year.', 'Im nächsten Jahr nichts Besonderes.') + '</span>';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
 }
-$('evMore').onclick = () => { EV.more = !EV.more; renderEvents(); };
 // show the event's moment everywhere: mode, date, time on the timeline
 function jumpTo(e) {
   if (S.body !== e.body) setBody(e.body);
   S.date = e.ds; $('date').value = e.ds; dateLabel();
   S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon();
   S.tIdx = Math.max(0, Math.min(S.track.n - 1, Math.round((e.t - S.track.t[0]) / (S.track.stepMin * 60000)))); renderTime(); renderTop();
-  $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showTab('map'); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function eventsOn(ds) { return EV.list ? EV.list.filter((e) => e.ds === ds && e.body === S.body) : []; }
 

@@ -2,6 +2,8 @@
 // English left on the page (case-sensitive, so German words like "finden" do not count); names and credits are fine
 const eng = "(()=>{const t=document.querySelector('main').innerText.replace(/Moon spots|OpenStreetMap|Open-Meteo|Google Maps|Geoportal Berlin|Datenlizenz Deutschland|CC BY|ODbL|ALKIS|Friedrichshain-Kreuzberg|Kottbusser Tor|Tempelhofer Feld|Treptower Park|Prenzlauer Berg|Test north|Test south/g,'');const hits=new Set();for(const w of [' the ',' and ',' of ',' with ',' at ',' in the ',' from ','night','moon',' sun ','spot','Show','Search','Find','Settings','Download','none','Tonight','Today','Planets','stars','cloud','Rises','Sunrise','highest','Press','Remove','Language','Big Dipper']) if(t.includes(w)) hits.add(w.trim());return [...hits].join(', ')||'none'})()";
 const L = require('./lib');
+// the same, on every tab in turn
+const engAll = `await (async () => { const res = []; for (const t of ['map', 'sky', 'events', 'settings']) { document.getElementById('tb-' + t).click(); await new Promise((r) => setTimeout(r, 80)); const v = ${eng}; if (v !== 'none') res.push(t + ': ' + v); } document.getElementById('tb-map').click(); return res.length ? res.join(' | ') : 'none'; })()`;
 module.exports = [
   ...L.ready,
   { eval: "localStorage.setItem('moonspots-lang','de'); location.reload(); 1" }, { sleep: 1000 },
@@ -13,21 +15,24 @@ module.exports = [
   { eval: "const C = __S.cand, i = [...Array(C.n).keys()].find((j) => C.name[j] && C.side[j] >= 0); __ev.select(i); await new Promise((r) => setTimeout(r, 300)); const t = document.querySelector('.spotname').textContent; document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 300)); t", label: 'pavement side', expect: (v) => /, (Nord|Nordost|Ost|Südost|Süd|Südwest|West|Nordwest)seite$/.test(v) || v },
   { eval: "document.getElementById('spotLine').textContent", label: 'where to look', expect: (v) => /^Um \d\d:\d\d: (sichtbarSchau nach \S+ \(\d+°\) und \d+° nach oben, (etwa [\d½]+ (Faust|Fäuste) über dem Horizont, mit ausgestrecktem Arm|knapp über dem Horizont)\. (Er steht dort \d+° über den (Dächern|Baumkronen)\.|In diese Richtung ist der Blick frei\.|Nur knapp über)|hinter (Gebäuden|Bäumen) verborgenEr steht im |Mond unter dem Horizont)/.test(v) || v },
   { eval: "document.getElementById('cmpBtn').click(); const az = __S.track.az[__S.tIdx], ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; for (let n = 0; n < 40; n++) window.dispatchEvent(new DeviceOrientationEvent(ev, { alpha: ((5 - az + 30) % 360 + 720) % 360, beta: 0, gamma: 0, absolute: true })); await new Promise((r) => setTimeout(r, 300)); document.getElementById('cmpTxt').innerText.replace(/\\n/g, ' | ') + ' || ' + document.getElementById('cmpHint').textContent.slice(0, 20)", label: 'compass', expect: (v) => /^(Dreh dich 30° nach rechts \| Mond um \d\d:\d\d: \S+ \(\d+°\), \d+° hoch|Der Mond ist um)/.test(v) && /\|\| Halte das Handy fl/.test(v) || v },
+  { eval: "[...document.querySelectorAll('#tabs span')].map((s) => s.textContent).join(' ')", label: 'tab names', expect: (v) => v === 'Karte Himmel Ereignisse Einstellungen' || v },
+  L.tab('events'),
   { eval: "[...document.querySelectorAll('#events .it')].slice(0,5).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'events', expect: (v) => /\S+, \d+\. \S+ /.test(v) && !/ the | at /.test(v) || v },
+  L.tab('sky'),
   { eval: "document.getElementById('v3cap').textContent + ' || ' + document.getElementById('v3t').textContent + ' || ' + document.getElementById('v3leg').innerText.replace(/\\n/g,' ')", label: '3D', expect: (v) => /^Aufgang \d\d:\d\d im \w+, am höchsten \d+° um/.test(v) && /Weg kommt noch verdeckt 4 Wochen Sternbilder/.test(v) || v },
-  { eval: "document.getElementById('settings').open=true; document.querySelector('#about').open=true; 1" }, { sleep: 300 },
-  { eval: eng, label: 'English words left (moon mode)', expect: (v) => v === 'none' || v },
+  L.tab('map'), { eval: "document.querySelector('#about').open=true; 1" }, { sleep: 300 },
+  { eval: engAll, label: 'English words left (moon mode)', expect: (v) => v === 'none' || v },
   { eval: "window.scrollTo(0,0);1" }, { shot: 'a-de', viewport: true },
   { eval: "document.getElementById('spotCard').scrollIntoView();1" }, { sleep: 200 }, { shot: 'b-de-spot', viewport: true },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click();1" }, { sleep: 1200 },
   { eval: "document.getElementById('moonSum').textContent + ' | ' + document.getElementById('cloudSum').textContent + ' | ' + [...document.querySelectorAll('#events .it')].slice(0,2).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'sun mode', expect: (v) => /^☀ Sonnenaufgang \d\d:\d\d · Untergang \d\d:\d\d/.test(v) || v },
-  { eval: eng, label: 'English words left (sun mode)', expect: (v) => v === 'none' || v },
+  { eval: engAll, label: 'English words left (sun mode)', expect: (v) => v === 'none' || v },
   { eval: "__ev.list().map(e=>e.title).filter((v,i,a)=>a.indexOf(v)===i).join(' / ')", label: 'event titles', expect: (v) => (/Vollmond/.test(v) && /(Sternschnuppen)/.test(v) && /Kürzester Tag|Längster Tag/.test(v) && !/Full moon|meteor shower/.test(v)) || v },
   { eval: "__ev.list().filter(e=>/Plejaden|trifft|Opposition|Sternschnuppen|Finsternis/.test(e.title)).slice(0,6).map(e=>e.title+': '+e.desc).join('\\n')", label: 'event samples', expect: (v) => !/ the | at | from /.test(v) || v },
   { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); document.getElementById('redBtn').click(); window.scrollTo(0,0); 1" }, { sleep: 600 },
   { eval: "document.body.classList.contains('red') + ' ' + getComputedStyle(document.getElementById('redveil')).display + ' saved=' + localStorage.getItem('moonspots-red')", label: 'red mode on', expect: (v) => v === 'true block saved=1' || v },
   { shot: 'c-red', viewport: true },
-  { eval: "document.getElementById('card3d').scrollIntoView();1" }, { sleep: 300 }, { shot: 'd-red-3d', viewport: true },
+  { eval: "document.getElementById('tb-sky').click(); document.getElementById('card3d').scrollIntoView();1" }, { sleep: 300 }, { shot: 'd-red-3d', viewport: true },
   { eval: "document.getElementById('redBtn').click(); localStorage.setItem('moonspots-lang','auto'); document.body.classList.contains('red')", label: 'red off again', expect: (v) => v === false },
   L.noErrors
 ];

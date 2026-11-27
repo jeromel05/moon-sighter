@@ -16,8 +16,9 @@ module.exports = [
   ecl('solarEclipse', '2026-08-12T17:37:00Z', 'solar eclipse 2026', desc(/covers 8[3-6]% of the sun at 20:\d\d/)),
   { eval: "const l = __ev.list(), k = (re) => l.filter((e) => re.test(e.title)).length; ({ all: l.length, full: k(/Full moon|Supermoon/), meteors: k(/meteor/), seasons: k(/equinox|Longest|Shortest/), pairs: k(/near|meets/), dark: k(/New moon: dark nights/), sorted: l.every((e, i) => !i || l[i - 1].t <= e.t) })", label: 'the coming year', expect: (v) => (v.all >= 25 && v.full >= 12 && v.meteors >= 3 && v.seasons === 4 && v.pairs >= 5 && v.dark >= 12 && v.sorted) || JSON.stringify(v) },
   { eval: "__ev.list().filter((e) => /Pleiades/.test(e.title)).length", label: 'the moon by the Pleiades', expect: (v) => v >= 1 || 'none' },
-  { eval: "[...document.querySelectorAll('#events .it')].length + ' rows; ' + document.getElementById('evMore').textContent", label: 'events card', expect: (v) => /^5 rows; Show all \d+ in the next year$/.test(v) || v },
-  { eval: "document.getElementById('evMore').click(); document.querySelectorAll('#events .it').length", label: 'show all', expect: (v) => v > 5 },
+  L.tab('events'),
+  { eval: "[...document.querySelectorAll('#events .it')].length + ' rows in ' + document.querySelectorAll('#events .evm').length + ' months; first: ' + document.querySelector('#events .evm').textContent", label: 'events tab', expect: (v) => /^\d\d+ rows in 1[23] months; first: November 2026$/.test(v) || v },
+  L.tab('map'),
   // the forecast from the test site
   { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, sum: document.getElementById('cloudSum').textContent, now: document.getElementById('tNow').textContent })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /^☁ Forecast: /.test(v.sum) && /☁ \d+% /.test(v.now)) || JSON.stringify(v) },
   { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },

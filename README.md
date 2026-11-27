@@ -17,6 +17,8 @@
 
 ## How it works
 
+Four tabs at the bottom keep each part on its own screen: **Map** (the map, the timeline, the chosen spot and the best spots and nights), **Sky** (the 3D view, and planets and stars to look for), **Events** (the coming year in the sky, by month) and **Settings**. The moon or sun switch and the date stay at the top on every tab. Android's back button returns to the map, and tapping the open tab scrolls it back to the top.
+
 ### 1. Pick a place
 
 Tap the map to drop the pin, or use the location button. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
@@ -118,7 +120,7 @@ Trees in leaf count as shade from late April to early November. With the forecas
 
 ### 8. Sky events and clouds
 
-**Coming up in the sky** lists the year ahead for Berlin. Tap an event to jump to that night and time.
+The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab marks one in the next two days. Tap an event to jump to that night and time on the map.
 - full moons and supermoons, and the dark nights around each new moon;
 - lunar eclipses, and solar eclipses as seen from Berlin, with how much of the sun is covered;
 - the moon passing close to a planet or a bright star, and planets meeting each other;
@@ -242,7 +244,7 @@ tests/run.sh                 # check it
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 30 s: search, German, downloads, sun mode, events and clouds, layout, privacy
+tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -254,6 +256,8 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `packs`, `downloads` | asking before a download, the download, Settings, reloads, removal; the pin moving during the question, a missing district, a download that fails its fingerprint |
 | `sun` | sun mode: midsummer and midwinter shares of sunny spots, Tempelhofer Feld in sun all day, the 3D sun path |
 | `events` | eclipses against published times, the coming year's list, jumping to an event, clouds everywhere they appear |
+| `direction` | where to look on the spot card, pavement names, the compass, the coming nights list, rain |
+| `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab, the events dot |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
 | `lists`, `race`, `timeline`, `stars`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, the star list, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |

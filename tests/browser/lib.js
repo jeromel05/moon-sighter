@@ -24,4 +24,7 @@ const atTime = (hm, expect) => ({ label: 'time ' + hm, expect, eval: `const tr=_
 // tap the timeline at a fraction of its width, like a finger would
 const tapTimeline = (f, label, expect) => ({ label, expect, eval: "const cv=document.getElementById('tl'),r=cv.getBoundingClientRect();const fire=(type,x)=>cv.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:r.top+50,pointerType:'mouse',bubbles:true,pointerId:1}));const x=r.left+30+(r.width-38)*(" + f + ");fire('pointerdown',x);fire('pointerup',x);document.getElementById('tNow').textContent" });
 
-module.exports = { ready, noErrors, pin, tileCentre, NORTH, SOUTH, search, setDate, atTime, tapTimeline };
+// open a tab at the bottom: 'map', 'sky', 'events' or 'settings'
+const tab = (t) => ({ eval: `document.getElementById('tb-${t}').click(); await new Promise((r) => setTimeout(r, 150)); document.querySelector('#tabs .on').dataset.tab`, label: 'tab ' + t, expect: (v) => v === t || v });
+
+module.exports = { tab, ready, noErrors, pin, tileCentre, NORTH, SOUTH, search, setDate, atTime, tapTimeline };
