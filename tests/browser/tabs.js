@@ -4,6 +4,8 @@
 const L = require('./lib');
 const state = "[document.querySelector('#tabs .on').dataset.tab, [...document.querySelectorAll('.tab')].filter((t) => t.classList.contains('on')).map((t) => t.id).join(), location.hash]";
 const wait = (ms) => `await new Promise((r) => setTimeout(r, ${ms}));`;
+// wait until a smooth scroll has come to rest (slow machines take a while): the same position for 300 ms, at most 5 s
+const settled = "await (async () => { let y = -1, same = 0; for (let n = 0; n < 50 && same < 3; n++) { await new Promise((r) => setTimeout(r, 100)); same = scrollY === y ? same + 1 : 0; y = scrollY; } })(); ";
 module.exports = [
   ...L.ready, ...L.search,
   { eval: "document.getElementById('tb-sky').click(); " + wait(100) + state, label: 'Sky', expect: (v) => JSON.stringify(v) === '["sky","tab-sky","#sky"]' || JSON.stringify(v) },
@@ -17,7 +19,7 @@ module.exports = [
   { eval: "document.getElementById('tb-map').click(); " + wait(150) + "document.querySelector('#top .it').click(); " + wait(300) + "document.getElementById('cmpBtn').click(); " + wait(100) + "const a = document.getElementById('pointMe').classList.contains('hide'); document.getElementById('tb-sky').click(); " + wait(150) + "[a, document.getElementById('pointMe').classList.contains('hide')]", label: 'the compass stops when leaving the map', expect: (v) => JSON.stringify(v) === '[false,true]' || JSON.stringify(v) },
   // an event jumps to its moment on the map, with the map in view even when the map tab was scrolled down
   { eval: "document.getElementById('tb-map').click(); " + wait(150) + "window.scrollTo(0, 99999); " + wait(100) + "document.getElementById('tb-events').click(); " + wait(150) + "1" },
-  { eval: "document.querySelector('#events .it').click(); " + wait(600) + state + ".concat(document.getElementById('dateLabel').textContent, Math.round(document.getElementById('mapCard').getBoundingClientRect().top))", label: 'an event opens the map', expect: (v) => (v[0] === 'map' && v[1] === 'tab-map' && v[2] === '' && v[4] >= 50 && v[4] < 80) || JSON.stringify(v) },
+  { eval: "document.querySelector('#events .it').click(); " + wait(300) + settled + state + ".concat(document.getElementById('dateLabel').textContent, Math.round(document.getElementById('mapCard').getBoundingClientRect().top))", label: 'an event opens the map', expect: (v) => (v[0] === 'map' && v[1] === 'tab-map' && v[2] === '' && v[4] >= 50 && v[4] < 80) || JSON.stringify(v) },
   { eval: "!document.getElementById('evDot').classList.contains('hide')", label: 'the full moon tonight puts a dot on Events', expect: (v) => v === true },
   L.noErrors
 ];
