@@ -14,6 +14,8 @@ on:
         type: choice
         options: [full, quick]
         default: full
+permissions:
+  contents: read   # the tests only read the repo
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true

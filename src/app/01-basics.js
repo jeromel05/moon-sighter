@@ -38,7 +38,7 @@ const DE_TEXT = [
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],

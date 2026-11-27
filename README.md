@@ -109,13 +109,16 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - **Whole day** colours each spot by its hours of sun;
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
+- **Sunset** shows the spots that keep the low evening sun (under 6°) longest, where you can watch it go down. The timeline jumps to the low-sun moment most spots share, and picking a spot moves it to that spot's last sun.
 
-Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, one line says when the sun next lines up with it, low enough to shine down the street ("Down the street at sunrise around 13 Mar (07:57)").
+The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the spot's skyline chart, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
+
+Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, one line says when the sun next lines up with it, low over the skyline, so it shines straight down the street ("Sun straight down the street around 13 Mar (07:57)").
 
 <p align="center">
   <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: the sunny streets and parks glow amber">
   &nbsp;
-  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Dieffenbachstraße in sun mode: in the sun 05:30 to 20:35, the sun down the street around 13 March, and the sun's arc over the skyline">
+  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Dieffenbachstraße in sun mode: in the sun 05:30 to 20:35, the sun straight down the street around 13 March, and the sun's arc over the skyline">
 </p>
 
 ### 8. Sky events and clouds
@@ -278,5 +281,9 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
 - Building heights and trees: Geoportal Berlin, ALKIS and Baumbestand, [Datenlizenz Deutschland – Zero – 2.0](https://www.govdata.de/dl-de/zero-2-0).
 - Weather data by [Open-Meteo.com](https://open-meteo.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The district packs are a derived database of OpenStreetMap and are available under the ODbL at the data site above.
+- The built-in map tiles (`android-app/www/tiles/`) and the district packs are a derived database of OpenStreetMap and are available under the ODbL: the built-in ones in this repository, the packs at the data site above.
 - Astronomy: Jean Meeus, *Astronomical Algorithms*; JPL *Approximate Positions of the Planets*; star positions from [PyEphem](https://rhodesmill.org/pyephem/).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The map data keeps its own licences (see above).

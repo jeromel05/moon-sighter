@@ -1,10 +1,12 @@
 // ---------- controls ----------
 function bodyTexts() {
   const sun = isSun();
-  document.body.classList.toggle('sun', sun);
+  document.body.classList.toggle('sun', sun); tintSun();
   document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
   $('chipTotal').textContent = sun ? TX('Whole day', 'Ganzer Tag') : TX('Whole night', 'Ganze Nacht');
-  $('topH').textContent = sun ? TX('Sunniest spots', 'Sonnigste Plätze') : TX('Best spots', 'Beste Plätze');
+  if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
+  $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
+  $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
   $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
@@ -41,7 +43,11 @@ $('date').onchange = () => { if ($('date').value) setDate($('date').value); };
 $('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
-document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
+document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
+  S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+  $('topH').textContent = !isSun() ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
+  if (S.mode === 'sunset' && S.track && S.vis) { const k = sunsetMins().busy; if (k >= 0) { S.tIdx = k; renderTime(); } } // the timeline to the low-sun moment most spots share
+  drawMap(); renderTop(); });
 // the phone's location: moves the pin and the map there. Resolves true when the location could be read.
 // atStart: at start-up, quietly (only a refused permission is reported), and not if the pin was moved meanwhile.
 function findMe(atStart) {

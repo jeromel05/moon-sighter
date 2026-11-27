@@ -15,12 +15,14 @@ function drawTimeline() {
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
+  // the curve in its "seen" colour; the sun's runs from amber up high to red at the horizon (a gradient by height)
+  const byAlt = (op) => { if (!isSun()) return 'rgba(' + Bd().rgb + ',' + op + ')'; const g = c.createLinearGradient(0, Y(SUN_STOPS[3][0]), 0, Y(SUN_STOPS[0][0])); SUN_STOPS.slice().reverse().forEach(([a, col]) => g.addColorStop((Y(a) - Y(SUN_STOPS[3][0])) / (Y(SUN_STOPS[0][0]) - Y(SUN_STOPS[3][0])), 'rgba(' + col + ',' + op + ')')); return g; };
   for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
-  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(' + Bd().rgb + ',.10)'; c.fill(); // in its "seen" colour, like its light on the map
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().seen; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
   for (let k = 0; k < tr.n - 1; k++) { // cloud band: thin high cloud on top, thick low and mid cloud below, fog in amber
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
@@ -36,7 +38,7 @@ function drawTimeline() {
   }
   c.lineCap = 'butt';
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
-  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = Bd().seen; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
+  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) { c.fillStyle = isSun() ? 'rgb(' + sunRGB(tr.alt[k]) + ')' : Bd().seen; c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); } }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
 }
@@ -59,5 +61,6 @@ function renderTime() {
   $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
   if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
+  tintSun();
 }
 

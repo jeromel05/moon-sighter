@@ -80,7 +80,7 @@ $('rawPts').onchange = () => { DEV.points = $('rawPts').checked; try { localStor
 function drawPoints(c, W, H, V) {
   const C = S.cand, rad = Math.max(2, Math.min(6, V.scale * S.spacing * 0.3)), sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) return;
-  c.fillStyle = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon) + ')';
+  c.fillStyle = 'rgb(' + lightRGB() + ')';
   for (let i = 0; i < C.n; i++) { const f = lightOf(i); if (f <= 0) continue; const x = sx(C.x[i]), y = sy(C.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = 0.3 + 0.7 * f; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
   c.globalAlpha = 1;
 }
@@ -90,11 +90,27 @@ function drawPoints(c, W, H, V) {
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
 const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
-const LIGHT = { sun: BODY.sun.rgb, moon: BODY.moon.rgb };
+// the light's colour: the moon's mint; the sun's as it is at the chosen time (redder when low), its sunset red in the
+// sunset view, its amber in the whole-day view (which is about no one moment)
+const lightRGB = () => (!isSun() ? BODY.moon.rgb : S.mode === 'now' ? BODY.sun.rgb : S.mode === 'sunset' ? sunRGB(1) : SUN_HI);
+// Sunset view: per spot, the minutes it has the sun in the evening while the sun is low (under 6°, after its highest
+// point): where to watch it go down. Worked out once per result.
+const SUNSET_ALT = 6;
+function sunsetMins() {
+  const v = S.vis, tr = S.track; if (v._sunset) return v._sunset;
+  let top = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[top]) top = k;
+  const ks = []; for (let k = top; k < tr.n; k++) if (tr.alt[k] > 0 && tr.alt[k] <= SUNSET_ALT && v.active[k]) ks.push(k);
+  const out = new Float32Array(S.cand.n), lastK = new Int32Array(S.cand.n).fill(-1), lit = new Int32Array(tr.n);
+  for (let i = 0; i < S.cand.n; i++) { let m = 0; for (const k of ks) if (v.clr[i * tr.n + k] > 0) { m += tr.stepMin; lastK[i] = k; lit[k]++; } out[i] = m; }
+  let busy = ks.length ? ks[0] : -1; for (const k of ks) if (lit[k] > lit[busy]) busy = k; // the low-sun moment when the most spots have it
+  out.lastK = lastK; out.busy = busy;
+  return (v._sunset = out);
+}
+const modeVal = () => (S.mode === 'sunset' ? sunsetMins() : S.mode === 'total' ? S.vis.mins : S.vis.longest); // the whole-day (or sunset) value per spot
 function lightOf(i) { // 0 (dark) … 1 (brightest)
   const v = S.vis; let f;
   if (S.mode === 'now') f = v.clr[i * S.track.n + S.tIdx] > 0 ? 1 : 0; // seen or not: one even light, no patchwork of clearances
-  else { const val = S.mode === 'total' ? v.mins[i] : v.longest[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = 0.15 + 0.85 * r * r; } // squared: most spots see it for a good while, so stretch the top
+  else { const val = modeVal()[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = S.mode === 'sunset' ? 0.5 + 0.5 * r : 0.15 + 0.85 * r * r; } // few spots see the sun set: let them stand out // squared: most spots see it for a good while, so stretch the top
   return S.edge[i] ? f * 0.5 : f;
 }
 function drawLight(c, W, H, V) {
@@ -133,7 +149,7 @@ function drawLight(c, W, H, V) {
   }
   // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
   if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
-  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = isSun() ? LIGHT.sun : LIGHT.moon;
+  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = lightRGB();
   for (let q = 0; q < N; q++) {
     const o = q * 4; pix[o + 3] = 255; let a;
     if (wd[q] < 1) a = wv[q];
@@ -164,7 +180,7 @@ function drawMap() {
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   drawBase(c, W, H, sc, V);
   if (S.cand && S.vis && S.track) {
-    if (S.mode !== 'now') { let m = 0; const a = S.mode === 'total' ? S.vis.mins : S.vis.longest; for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
+    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
@@ -198,10 +214,10 @@ function drawMap() {
   c.restore();
   // legend
   const lg = $('legend');
-  const lc = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon).join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
+  const lc = 'rgb(' + lightRGB().join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
-  else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
+  else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
@@ -250,6 +266,7 @@ const sideWord = (az) => (GER ? ['Nordseite', 'Nordostseite', 'Ostseite', 'Südo
 function select(i, center) {
   if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
   S.sel = i; if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));
+  if (i >= 0 && S.mode === 'sunset') { const k = sunsetMins().lastK[i]; if (k >= 0 && k !== S.tIdx) { S.tIdx = k; renderTime(); } } // a sunset spot: its last moment of sun
   renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
 }
 

@@ -1,6 +1,6 @@
 # Datenschutzerklärung: Moon spots Berlin
 
-*Gültig ab 24. November 2026* · [English version](PRIVACY.md)
+*Gültig ab 27. November 2026* · [English version](PRIVACY.md)
 
 Moon spots Berlin zeigt, wo in Berlin man den Mond oder die Sonne von der Straße aus sehen kann. Die App ist so gebaut, dass sie nichts über dich wissen muss. Es gibt kein Konto, keine Werbung, keine Analyse und kein Tracking, und der Entwickler betreibt keinen Server, der Daten von der App empfängt.
 
@@ -14,9 +14,9 @@ Die Taste **Kompass** auf der Karte eines Platzes liest die Lagesensoren des Han
 
 ## Was die App auf deinem Handy speichert
 
-- ob du den Mond- oder den Sonnenmodus gewählt hast, welche Sprache, ob der rote Nachtmodus, die Wolken- und Regenvorhersage und „Beim Start an meinem Standort“ eingeschaltet sind (nur dass es eingeschaltet ist, nie der Standort);
+- ob du den Mond- oder den Sonnenmodus gewählt hast, welche Sprache, ob der rote Nachtmodus, die Wolken- und Regenvorhersage, „Beim Start an meinem Standort“ (nur dass es eingeschaltet ist, nie der Standort) und „Rohe Messpunkte zeigen“ eingeschaltet sind;
 - die letzte Wolken- und Regenvorhersage für Berlin (sie wird alle paar Stunden ersetzt);
-- die Kartendaten der Berliner Bezirke, die du geladen hast.
+- die Kartendaten der Berliner Bezirke, die du geladen hast, oder einer Kartendatei, die du unter **Einstellungen → Erweitert** geöffnet hast.
 
 Nichts davon beschreibt dich oder wo du warst. Es bleibt auf dem Handy: Es ist weder in Handy-Backups noch in Übertragungen auf ein neues Handy enthalten. Wenn du die App deinstallierst oder ihren Speicher in den Android-Einstellungen löschst, ist alles weg. Geladene Bezirke kannst du außerdem einzeln unter **Einstellungen** entfernen.
 
@@ -48,4 +48,4 @@ Wenn sich diese Erklärung ändert, wird die neue Fassung unter derselben Adress
 
 ## Kontakt
 
-**[dein Name]** · **[Kontakt-E-Mail]**
+**Jérôme Lüscher**

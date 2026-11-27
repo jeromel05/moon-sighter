@@ -158,7 +158,7 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
   <div class="ask hide" id="updAsk"><div id="updMsg"></div><div class="row" style="margin-top:8px"><button id="updYes" class="primary">Update</button><button id="updNo">Later</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
   <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
 </section>
@@ -1192,7 +1192,7 @@ const DE_TEXT = [
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
@@ -1247,7 +1247,20 @@ function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): mint for the moon
-const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + MINT + ')', rgb: MINT }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0, seen: '#ffb547', rgb: [255, 181, 71] } };
+// The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon (sunset,
+// and sunrise too). Paths are coloured point by point; everything that means "now" takes the sun's height at the
+// chosen time (BODY.sun.rgb and the CSS colours, see tintSun).
+const SUN_STOPS = [[-1, [232, 66, 58]], [1.5, [244, 92, 52]], [5, [255, 138, 56]], [10, [255, 181, 71]]], SUN_HI = SUN_STOPS[3][1];
+function sunRGB(alt) {
+  if (!(alt > SUN_STOPS[0][0])) return SUN_STOPS[0][1].slice(); if (alt >= SUN_STOPS[3][0]) return SUN_HI.slice();
+  let k = 0; while (alt > SUN_STOPS[k + 1][0]) k++; const [a0, c0] = SUN_STOPS[k], [a1, c1] = SUN_STOPS[k + 1], f = (alt - a0) / (a1 - a0);
+  return c0.map((v, q) => Math.round(v + (c1[q] - v) * f));
+}
+const sunAltNow = () => (S.track && S.tIdx >= 0 && S.tIdx < S.track.n ? S.track.alt[S.tIdx] : 90);
+const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + MINT + ')', rgb: MINT },
+  sun: { name: 'sun', disc: 0, get rgb() { return sunRGB(sunAltNow()); }, get col() { return 'rgb(' + this.rgb + ')'; }, get seen() { return this.col; }, get fill() { return 'rgba(' + this.rgb + ',.2)'; } } };
+// sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
+function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
 function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }
@@ -1283,10 +1296,12 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 // ---------- controls ----------
 function bodyTexts() {
   const sun = isSun();
-  document.body.classList.toggle('sun', sun);
+  document.body.classList.toggle('sun', sun); tintSun();
   document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
   $('chipTotal').textContent = sun ? TX('Whole day', 'Ganzer Tag') : TX('Whole night', 'Ganze Nacht');
-  $('topH').textContent = sun ? TX('Sunniest spots', 'Sonnigste Plätze') : TX('Best spots', 'Beste Plätze');
+  if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
+  $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
+  $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
   $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
@@ -1323,7 +1338,11 @@ $('date').onchange = () => { if ($('date').value) setDate($('date').value); };
 $('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
-document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => { S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b)); drawMap(); renderTop(); });
+document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
+  S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+  $('topH').textContent = !isSun() ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
+  if (S.mode === 'sunset' && S.track && S.vis) { const k = sunsetMins().busy; if (k >= 0) { S.tIdx = k; renderTime(); } } // the timeline to the low-sun moment most spots share
+  drawMap(); renderTop(); });
 // the phone's location: moves the pin and the map there. Resolves true when the location could be read.
 // atStart: at start-up, quietly (only a refused permission is reported), and not if the pin was moved meanwhile.
 function findMe(atStart) {
@@ -1595,7 +1614,7 @@ function renderPacks() {
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
   el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
     return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
-      '<button data-p="' + p.id + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
+      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
     '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
   el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
     const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
@@ -1720,12 +1739,14 @@ function drawTimeline() {
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
+  // the curve in its "seen" colour; the sun's runs from amber up high to red at the horizon (a gradient by height)
+  const byAlt = (op) => { if (!isSun()) return 'rgba(' + Bd().rgb + ',' + op + ')'; const g = c.createLinearGradient(0, Y(SUN_STOPS[3][0]), 0, Y(SUN_STOPS[0][0])); SUN_STOPS.slice().reverse().forEach(([a, col]) => g.addColorStop((Y(a) - Y(SUN_STOPS[3][0])) / (Y(SUN_STOPS[0][0]) - Y(SUN_STOPS[3][0])), 'rgba(' + col + ',' + op + ')')); return g; };
   for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
-  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(' + Bd().rgb + ',.10)'; c.fill(); // in its "seen" colour, like its light on the map
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().seen; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
   for (let k = 0; k < tr.n - 1; k++) { // cloud band: thin high cloud on top, thick low and mid cloud below, fog in amber
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
@@ -1741,7 +1762,7 @@ function drawTimeline() {
   }
   c.lineCap = 'butt';
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
-  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = Bd().seen; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
+  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) { c.fillStyle = isSun() ? 'rgb(' + sunRGB(tr.alt[k]) + ')' : Bd().seen; c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); } }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
 }
@@ -1764,6 +1785,7 @@ function renderTime() {
   $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
   if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
+  tintSun();
 }
 
 // ---------- map ----------
@@ -1848,7 +1870,7 @@ $('rawPts').onchange = () => { DEV.points = $('rawPts').checked; try { localStor
 function drawPoints(c, W, H, V) {
   const C = S.cand, rad = Math.max(2, Math.min(6, V.scale * S.spacing * 0.3)), sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) return;
-  c.fillStyle = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon) + ')';
+  c.fillStyle = 'rgb(' + lightRGB() + ')';
   for (let i = 0; i < C.n; i++) { const f = lightOf(i); if (f <= 0) continue; const x = sx(C.x[i]), y = sy(C.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = 0.3 + 0.7 * f; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
   c.globalAlpha = 1;
 }
@@ -1858,11 +1880,27 @@ function drawPoints(c, W, H, V) {
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
 const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
-const LIGHT = { sun: BODY.sun.rgb, moon: BODY.moon.rgb };
+// the light's colour: the moon's mint; the sun's as it is at the chosen time (redder when low), its sunset red in the
+// sunset view, its amber in the whole-day view (which is about no one moment)
+const lightRGB = () => (!isSun() ? BODY.moon.rgb : S.mode === 'now' ? BODY.sun.rgb : S.mode === 'sunset' ? sunRGB(1) : SUN_HI);
+// Sunset view: per spot, the minutes it has the sun in the evening while the sun is low (under 6°, after its highest
+// point): where to watch it go down. Worked out once per result.
+const SUNSET_ALT = 6;
+function sunsetMins() {
+  const v = S.vis, tr = S.track; if (v._sunset) return v._sunset;
+  let top = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[top]) top = k;
+  const ks = []; for (let k = top; k < tr.n; k++) if (tr.alt[k] > 0 && tr.alt[k] <= SUNSET_ALT && v.active[k]) ks.push(k);
+  const out = new Float32Array(S.cand.n), lastK = new Int32Array(S.cand.n).fill(-1), lit = new Int32Array(tr.n);
+  for (let i = 0; i < S.cand.n; i++) { let m = 0; for (const k of ks) if (v.clr[i * tr.n + k] > 0) { m += tr.stepMin; lastK[i] = k; lit[k]++; } out[i] = m; }
+  let busy = ks.length ? ks[0] : -1; for (const k of ks) if (lit[k] > lit[busy]) busy = k; // the low-sun moment when the most spots have it
+  out.lastK = lastK; out.busy = busy;
+  return (v._sunset = out);
+}
+const modeVal = () => (S.mode === 'sunset' ? sunsetMins() : S.mode === 'total' ? S.vis.mins : S.vis.longest); // the whole-day (or sunset) value per spot
 function lightOf(i) { // 0 (dark) … 1 (brightest)
   const v = S.vis; let f;
   if (S.mode === 'now') f = v.clr[i * S.track.n + S.tIdx] > 0 ? 1 : 0; // seen or not: one even light, no patchwork of clearances
-  else { const val = S.mode === 'total' ? v.mins[i] : v.longest[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = 0.15 + 0.85 * r * r; } // squared: most spots see it for a good while, so stretch the top
+  else { const val = modeVal()[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = S.mode === 'sunset' ? 0.5 + 0.5 * r : 0.15 + 0.85 * r * r; } // few spots see the sun set: let them stand out // squared: most spots see it for a good while, so stretch the top
   return S.edge[i] ? f * 0.5 : f;
 }
 function drawLight(c, W, H, V) {
@@ -1901,7 +1939,7 @@ function drawLight(c, W, H, V) {
   }
   // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
   if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
-  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = isSun() ? LIGHT.sun : LIGHT.moon;
+  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = lightRGB();
   for (let q = 0; q < N; q++) {
     const o = q * 4; pix[o + 3] = 255; let a;
     if (wd[q] < 1) a = wv[q];
@@ -1932,7 +1970,7 @@ function drawMap() {
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   drawBase(c, W, H, sc, V);
   if (S.cand && S.vis && S.track) {
-    if (S.mode !== 'now') { let m = 0; const a = S.mode === 'total' ? S.vis.mins : S.vis.longest; for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
+    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
@@ -1966,10 +2004,10 @@ function drawMap() {
   c.restore();
   // legend
   const lg = $('legend');
-  const lc = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon).join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
+  const lc = 'rgb(' + lightRGB().join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
-  else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
+  else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
@@ -2018,6 +2056,7 @@ const sideWord = (az) => (GER ? ['Nordseite', 'Nordostseite', 'Ostseite', 'Südo
 function select(i, center) {
   if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
   S.sel = i; if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));
+  if (i >= 0 && S.mode === 'sunset') { const k = sunsetMins().lastK[i]; if (k >= 0 && k !== S.tIdx) { S.tIdx = k; renderTime(); } } // a sunset spot: its last moment of sun
   renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
 }
 
@@ -2069,7 +2108,7 @@ function streetLine(i) {
   // only the next time (the run that starts first; it may be going on now), in one short line
   const r = ALIGN.runs.reduce((a, x) => (!a || x.first < a.first ? x : a), null); if (!r) return '';
   const day = r.first <= 0 && r.last >= 0 ? TX('these days', 'in diesen Tagen') : TX('around ', 'um den ') + fmtDay(addDays(todayStr(), r.best.j));
-  return '<div class="muted" style="margin-top:2px">' + ico('sun') + TX('Down the street at ', 'Sonne in Straßenachse: ') + (r.set ? TX('sunset', 'Untergang') : TX('sunrise', 'Aufgang')) + ' ' + day + ' (' + Core.fmtHM(r.best.t) + ')</div>';
+  return '<div class="muted" style="margin-top:2px">' + ico('sun') + TX('Sun straight down the street ', 'Sonne in Straßenachse ') + day + ' (' + Core.fmtHM(r.best.t) + ')</div>'; // the moment it lines up, low over the skyline (not always sunrise or sunset: a tall street sees it higher)
 }
 // share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
 async function shareSpot() {
@@ -2141,7 +2180,7 @@ function drawPano() {
   for (let k = 0; k < n; k++) {
     if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
-    c.fillStyle = ok ? (act ? Bd().seen : 'rgba(' + Bd().rgb + ',.4)') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
+    const rgb = isSun() ? sunRGB(tr.alt[k]) : Bd().rgb; c.fillStyle = ok ? 'rgba(' + rgb + ',' + (act ? 1 : 0.4) + ')' : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees, only while they are in leaf (green), then buildings
@@ -2157,14 +2196,14 @@ function renderTop() {
   const el = $('top'); $('topCard').classList.toggle('hide', !S.cand); if (!S.cand || !S.vis) return;
   const n = S.track.n, N = S.cand.n, v = S.vis; let score;
   if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
+  else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
   else score = (i) => v.mins[i];
   const idx = Array.from({ length: N }, (_, i) => i).filter((i) => score(i) > 0 && !S.edge[i]).sort((a, b) => score(b) - score(a));
   const out = [];
-  const names = new Set(); // one entry per named street or park, and unnamed ones at least 120 m apart
-  for (const i of idx) { const nm = S.cand.name[i]; if (nm ? !names.has(nm) : out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120)) { out.push(i); if (nm) names.add(nm); } if (out.length >= 3) break; }
-  if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
-  const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'];
-  el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(v.mins[i]) + '</span></div>').join('');
+  const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'], names = new Set(); // one entry per street, park or label shown ("Path near …" twice reads as a duplicate)
+  for (const i of idx) { const nm = S.cand.name[i] || spotLabel(i, types); if (!names.has(nm) && (S.cand.name[i] || out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120))) { out.push(i); names.add(nm); } if (out.length >= 3) break; }
+  if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : S.mode === 'sunset' ? TX('No spot here sees the sun go down this day.', 'Von keinem Platz hier sieht man an diesem Tag die Sonne untergehen.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
+  el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 // the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
@@ -2516,16 +2555,17 @@ function drawSky(c, W, H, sun) {
     if ((k === kHi || k === kLo) && !(cur && Math.abs(ps.top.t - cur.top.t) < 1.5 * DAY)) { const tq = P(...dome(ps.top.alt, ps.top.az)); lab(fmtDay(calDay(ps.top.t)) + (k === kHi ? TX(' · highest', ' · am höchsten') : TX(' · lowest', ' · am tiefsten')), tq[0], k === kHi ? tq[1] - 16 : tq[1] - 6, hues(k), 11, 4, k === kHi ? [0, 32, -12] : [0, 18]); }
   });
   if (cur) {
+    const seenAt = (p) => (isSun() ? 'rgb(' + sunRGB(p.alt) + ')' : Bd().seen); // the sun's path runs amber to red near the horizon
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
     const seen = new Set([cur.top.t]);
-    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().seen], 1.6, al); } });
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, (p) => [seenAt(p)], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
-    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().seen, ahead]; }, 3, 1);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
-    if (isSun()) { c.strokeStyle = 'rgba(255,181,71,.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(255,196,90,.75)'); g.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = '#ffcd66'; c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
+    const sc = sunRGB(sun.alt); if (isSun()) { c.strokeStyle = 'rgba(' + sc + ',.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(' + sc + ',.75)'); g.addColorStop(1, 'rgba(' + sc + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = 'rgb(' + sc.map((v) => Math.min(255, v + 25)) + ')'; /* the sun itself, reddening as it sets */ c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon);
   if (mp.alt > -0.5) {
     const m = dome(Math.max(0, mp.alt), mp.az), q = P(...m), o = P(0, 0, 0);

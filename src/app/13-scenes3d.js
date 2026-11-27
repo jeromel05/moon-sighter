@@ -133,16 +133,17 @@ function drawSky(c, W, H, sun) {
     if ((k === kHi || k === kLo) && !(cur && Math.abs(ps.top.t - cur.top.t) < 1.5 * DAY)) { const tq = P(...dome(ps.top.alt, ps.top.az)); lab(fmtDay(calDay(ps.top.t)) + (k === kHi ? TX(' · highest', ' · am höchsten') : TX(' · lowest', ' · am tiefsten')), tq[0], k === kHi ? tq[1] - 16 : tq[1] - 6, hues(k), 11, 4, k === kHi ? [0, 32, -12] : [0, 18]); }
   });
   if (cur) {
+    const seenAt = (p) => (isSun() ? 'rgb(' + sunRGB(p.alt) + ')' : Bd().seen); // the sun's path runs amber to red near the horizon
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
     const seen = new Set([cur.top.t]);
-    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().seen], 1.6, al); } });
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, (p) => [seenAt(p)], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
-    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().seen, ahead]; }, 3, 1);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
-    if (isSun()) { c.strokeStyle = 'rgba(255,181,71,.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(255,196,90,.75)'); g.addColorStop(1, 'rgba(255,196,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = '#ffcd66'; c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
+    const sc = sunRGB(sun.alt); if (isSun()) { c.strokeStyle = 'rgba(' + sc + ',.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(' + sc + ',.75)'); g.addColorStop(1, 'rgba(' + sc + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = 'rgb(' + sc.map((v) => Math.min(255, v + 25)) + ')'; /* the sun itself, reddening as it sets */ c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon);
   if (mp.alt > -0.5) {
     const m = dome(Math.max(0, mp.alt), mp.az), q = P(...m), o = P(0, 0, 0);

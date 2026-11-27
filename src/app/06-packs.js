@@ -177,7 +177,7 @@ function renderPacks() {
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
   el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
     return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
-      '<button data-p="' + p.id + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
+      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
     '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
   el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
     const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;

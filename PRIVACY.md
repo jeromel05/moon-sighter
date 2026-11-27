@@ -1,6 +1,6 @@
 # Privacy policy: Moon spots Berlin
 
-*Effective 24 November 2026* · [Deutsche Fassung](PRIVACY.de.md)
+*Effective 27 November 2026* · [Deutsche Fassung](PRIVACY.de.md)
 
 Moon spots Berlin shows where in Berlin you can see the moon or the sun from street level. It is built so that it does not need to know anything about you. There is no account, no advertising, no analytics and no tracking, and the developer runs no server that receives data from the app.
 
@@ -14,9 +14,9 @@ The **Compass** button on a spot card reads the phone's orientation sensors to t
 
 ## What the app keeps on your phone
 
-- your choice of Moon or Sun mode, the language, and whether red night mode, the cloud and rain forecast and "Start at my location" are on (only that it is on, never the location);
+- your choice of Moon or Sun mode, the language, and whether red night mode, the cloud and rain forecast, "Start at my location" (only that it is on, never the location) and "Show the raw spots" are on;
 - the latest cloud and rain forecast for Berlin (replaced every few hours);
-- the map data of any Berlin district you have downloaded.
+- the map data of any Berlin district you have downloaded, or of a map data file you loaded under **Settings → Advanced**.
 
 None of this describes you or where you have been. It stays on the phone: it is not included in phone backups or transfers to a new phone. Uninstalling the app, or clearing its storage in Android's settings, deletes it all. Downloaded districts can also be removed one by one under **Settings**.
 
@@ -48,4 +48,4 @@ If this policy changes, the new version is published at the same address with a 
 
 ## Contact
 
-**[your name]** · **[contact email]**
+**Jérôme Lüscher**
