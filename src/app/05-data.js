@@ -42,7 +42,7 @@ function coversArea() {
 }
 function centreOnData() { // move the centre into the loaded data if it is outside
   const c = S.scene.cover, [x, y] = S.scene.proj.toXY(S.lat, S.lon);
-  if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) { const ll = S.scene.proj.toLL((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); setCenter(ll[0], ll[1]); $('preset').selectedIndex = -1; }
+  if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) { const ll = S.scene.proj.toLL((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); setCenter(ll[0], ll[1]); $('preset').value = ''; }
 }
 $('btnFile').onclick = () => $('file').click();
 $('file').onchange = async () => {
@@ -55,7 +55,7 @@ $('file').onchange = async () => {
   } catch (e) { setStatus(TX('Could not use that file: ', 'Datei nicht nutzbar: ') + e.message); }
   $('file').value = '';
 };
-$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }

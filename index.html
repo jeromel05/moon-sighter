@@ -6,7 +6,7 @@
 <title>Moon spots Berlin</title>
 <!-- Built from src/ by tools/build.js. Edit the files in src/, not this one. -->
 <style>
-:root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#4ade80;--bad:#f0647e}
+:root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#5cf0a6;--bad:#f0647e}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
@@ -46,7 +46,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -74,13 +74,14 @@ ul.notes li{margin:3px 0}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 details.card>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--tx);list-style:none;margin:0;display:flex;justify-content:space-between}
 details.card>summary::-webkit-details-marker{display:none}
+#advanced{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}#advanced>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}#advanced>summary::-webkit-details-marker{display:none}#advanced>summary::after{content:'';width:7px;height:7px;margin:3px 6px 0 0;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);transition:transform .2s}#advanced[open]>summary::after{transform:rotate(-135deg)}
 details.card>summary::after{content:'';width:8px;height:8px;margin:5px 6px 0 0;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:transform .2s}
 details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
-body.sun{--moon:#ffb547}
+body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
 @media (max-width:400px){#topbar{gap:4px;padding:8px 0}.seg button{padding:0 7px}.datebar{gap:3px}.datebar .ic{min-width:34px;width:34px}.datepick{min-width:0;padding:0 8px}}
@@ -123,6 +124,9 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 @media (min-width:800px){#tabs{left:50%;right:auto;width:760px;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
 .evm{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);opacity:.85;margin:14px 0 2px}.evm:first-child{margin-top:4px}.evm+.it{border-top:0}
 .card{scroll-margin-top:calc(66px + env(safe-area-inset-top))} /* a jump to a card stops below the sticky date bar */
+/* polish */
+#top .it>span:last-child{white-space:nowrap;padding-left:10px}
+.acts>*{flex:1 1 auto}.acts svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;flex:none}
 </style>
 </head>
 <body>
@@ -155,7 +159,6 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
-  <div id="cloudSum" class="hide"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
   <div id="tNow" class="tnow"></div>
 </section>
@@ -188,7 +191,7 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
       </svg>
     </div>
     <div id="cmpTxt" class="cmptxt"></div>
-    <div class="muted cmphint" id="cmpHint">Hold the phone flat, or up like a camera. City compasses are often 10–20° off: wave the phone in a figure 8 to calibrate.</div>
+    <div class="muted cmphint" id="cmpHint">Compass off? Wave the phone in a figure 8.</div>
   </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
@@ -238,26 +241,32 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
   <h2 id="settingsH">Settings</h2>
   <div class="grid" style="margin-top:10px">
     <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
-    <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
-    <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
+    <div><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
     <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
     <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
-    <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
-    <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
   </div>
-  <h2 style="margin-top:16px">Map data</h2>
+  <h2 id="dataH" style="margin-top:18px">Map data</h2>
   <div id="dataInfo" class="muted">No data loaded yet.</div>
   <div id="packList" class="list" style="margin-top:6px"></div>
-  <div class="row" style="margin-top:8px">
-    <button id="btnFile">Load file…</button>
-    <button id="btnDemo">Demo city</button>
-    <button id="btnSave" class="hide">Save data file</button>
-    <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
-  </div>
+  <details id="advanced">
+    <summary>Advanced</summary>
+    <div class="grid" style="margin-top:10px">
+      <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
+      <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
+      <div class="span2"><label class="check"><input type="checkbox" id="rawPts"> Show the raw spots (no smoothing)</label></div>
+      <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnFile">Load file…</button>
+      <button id="btnDemo">Demo city</button>
+      <button id="btnSave" class="hide">Save data file</button>
+      <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
+    </div>
+  </details>
 </section>
 
 <details class="card" id="about">
@@ -856,28 +865,41 @@ const Core = (function () {
   const PATHS = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'track']);
   function candidates(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
-    const xs = [], ys = [], type = [], name = [], side = [], offs = [];
+    const xs = [], ys = [], type = [], name = [], side = [], offs = [], dirs = [];
     const seen = new Set(), q = spacing * 0.6;
-    const add = (x, y, t, nm, sd, of) => {
+    const add = (x, y, t, nm, sd, of, dr) => {
       const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > radius * radius) return;
       const qq = sd >= 0 ? 4 : q, k = Math.round(x / qq) + ',' + Math.round(y / qq) + (sd >= 0 ? 's' : ''); if (seen.has(k)) return; // pavements on a finer grid, so both sides of a narrow street stay
       if (inBuilding(scene, x, y)) return;
-      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm); side.push(sd >= 0 ? sd : NaN); offs.push(of || 0);
+      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm); side.push(sd >= 0 ? sd : NaN); offs.push(of || 0); dirs.push(dr >= 0 ? dr : NaN);
     };
-    for (const r of scene.roads) {
-      const p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
+    // the carriageways nearby, on a 20 m grid: a pavement spot that would stand in the middle of another road (a side
+    // street's spot inside the junction) is left out. A road with the same name is no other road: one street is often
+    // several ways end to end, and a narrow street's pavement spot by the join would otherwise count as on the next one
+    const RG = 20, rgrid = new Map(), roads = scene.roads;
+    roads.forEach((r, ri) => { if (r.bridge || PATHS.has(r.hw)) return; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
+      const x0 = Math.min(p[i], p[i + 2]) - 5, x1 = Math.max(p[i], p[i + 2]) + 5, y0 = Math.min(p[i + 1], p[i + 3]) - 5, y1 = Math.max(p[i + 1], p[i + 3]) + 5;
+      if (x0 > cx + radius + 30 || x1 < cx - radius - 30 || y0 > cy + radius + 30 || y1 < cy - radius - 30) continue;
+      for (let gx = Math.floor(x0 / RG); gx <= Math.floor(x1 / RG); gx++) for (let gy = Math.floor(y0 / RG); gy <= Math.floor(y1 / RG); gy++) { const k = gx + ',' + gy; let l = rgrid.get(k); if (!l) rgrid.set(k, l = []); l.push(ri, i); }
+    } });
+    const onOtherRoad = (x, y, own) => { const l = rgrid.get(Math.floor(x / RG) + ',' + Math.floor(y / RG)); if (!l) return false;
+      for (let q = 0; q < l.length; q += 2) { const o = roads[l[q]]; if (l[q] === own || (o.name && o.name === roads[own].name)) continue; const p = o.pts, i = l[q + 1], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, L2 = dx * dx + dy * dy || 1;
+        const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), ex = ax + f * dx - x, ey = ay + f * dy - y; if (ex * ex + ey * ey < 25) return true; }
+      return false; };
+    for (let ri = 0; ri < roads.length; ri++) {
+      const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
         if (L === 0) continue;
         if (Math.min(x1, x2) > cx + radius + 15 || Math.max(x1, x2) < cx - radius - 15 || Math.min(y1, y2) > cy + radius + 15 || Math.max(y1, y2) < cy - radius - 15) { carry = 0; continue; }
-        const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+        const ux = (x2 - x1) / L, uy = (y2 - y1) / L, dr = (Math.atan2(ux, uy) * DEG + 360) % 180; // the way's direction, 0–180°
         let d = carry;
         while (d <= L) {
           const x = x1 + (x2 - x1) * d / L, y = y1 + (y2 - y1) * d / L;
-          if (mid) add(x, y, tp, r.name);
+          if (mid) add(x, y, tp, r.name, -1, 0, dr);
           else for (const s of [1, -1]) { // left and right of the street
             const nx = -uy * s, ny = ux * s, w = wallDist(scene, x, y, nx, ny, 40), off = w == null ? 7 : Math.min(12, Math.max(1.5, w - 3)), sx = x + nx * off, sy = y + ny * off;
-            if (!inAny(scene.waters, sx, sy)) add(sx, sy, 0, r.name, (Math.atan2(nx, ny) * DEG + 360) % 360, off);
+            if (!inAny(scene.waters, sx, sy) && !onOtherRoad(sx, sy, ri)) add(sx, sy, 0, r.name, (Math.atan2(nx, ny) * DEG + 360) % 360, off, dr);
           }
           d += spacing;
         }
@@ -898,15 +920,15 @@ const Core = (function () {
     for (const g of scene.greens) {
       if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
       const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name);
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); // off: the grid's spacing, for the map
     }
     let N = xs.length;
     if (N > maxN) { // thin out deterministically
       const step = N / maxN, keep = [];
       for (let i = 0; i < maxN; i++) keep.push(Math.floor(i * step));
-      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), side: Float32Array.from(keep.map((i) => side[i])), off: Float32Array.from(keep.map((i) => offs[i])), thinned: true };
+      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), side: Float32Array.from(keep.map((i) => side[i])), off: Float32Array.from(keep.map((i) => offs[i])), dir: Float32Array.from(keep.map((i) => dirs[i])), thinned: true };
     }
-    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, side: Float32Array.from(side), off: Float32Array.from(offs), thinned: false };
+    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, side: Float32Array.from(side), off: Float32Array.from(offs), dir: Float32Array.from(dirs), thinned: false };
   }
 
   // ---------------- horizon ----------------
@@ -1141,6 +1163,7 @@ const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel'
 const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
@@ -1148,14 +1171,14 @@ const DE_TEXT = [
   ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um es auf der Karte zu sehen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
-  ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
+  ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
-  ['#cmpHint', 'Halte das Handy flach oder hoch wie eine Kamera. In der Stadt liegen Kompasse oft 10–20° daneben: Schwenke das Handy in einer Acht, um ihn zu kalibrieren.'],
+  ['#cmpHint', 'Kompass ungenau? Schwenk das Handy in einer Acht.'],
   ['#tb-map span', 'Karte'], ['#tb-sky span', 'Himmel'], ['#tb-events span', 'Ereignisse'], ['#tb-settings span', 'Einstellungen'],
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
@@ -1208,7 +1231,9 @@ function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return 
 function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
 function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
-const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27 }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0 } };
+// col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
+// map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): mint for the moon
+const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + MINT + ')', rgb: MINT }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0, seen: '#ffb547', rgb: [255, 181, 71] } };
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
 function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }
@@ -1266,12 +1291,13 @@ function setBody(b) {
   updateGo(); legend3(); sync3D(); drawMap();
 }
 document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => setBody(b.dataset.b));
+{ const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a place …'; o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
-$('preset').onchange = () => { const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
+$('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
 function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
 // set the search point and glide the map there
 function moveTo(lat, lon) { setCenter(lat, lon); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
-$('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').selectedIndex = -1; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
+$('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').value = ''; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
@@ -1299,7 +1325,7 @@ function findMe(atStart) {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
         if (S.baked && !inBerlin(la, lo)) { setStatus(TX('You are outside Berlin, so the map stays where it was.', 'Du bist außerhalb von Berlin, daher bleibt die Karte, wo sie war.')); return done(true); }
-        $('preset').selectedIndex = -1; moveTo(la, lo); done(true);
+        $('preset').value = ''; moveTo(la, lo); done(true);
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }
   });
@@ -1357,7 +1383,7 @@ function coversArea() {
 }
 function centreOnData() { // move the centre into the loaded data if it is outside
   const c = S.scene.cover, [x, y] = S.scene.proj.toXY(S.lat, S.lon);
-  if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) { const ll = S.scene.proj.toLL((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); setCenter(ll[0], ll[1]); $('preset').selectedIndex = -1; }
+  if (x < c[0] || x > c[2] || y < c[1] || y > c[3]) { const ll = S.scene.proj.toLL((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); setCenter(ll[0], ll[1]); $('preset').value = ''; }
 }
 $('btnFile').onclick = () => $('file').click();
 $('file').onchange = async () => {
@@ -1370,7 +1396,7 @@ $('file').onchange = async () => {
   } catch (e) { setStatus(TX('Could not use that file: ', 'Datei nicht nutzbar: ') + e.message); }
   $('file').value = '';
 };
-$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').selectedIndex = 0; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }
@@ -1669,11 +1695,9 @@ function renderMoonSummary() {
   if (isSun()) {
     const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
     const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
-    renderCloudSum();
     $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Sonnenaufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
     return;
   }
-  renderCloudSum();
   const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = phaseNm(ph);
   let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
   $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
@@ -1686,16 +1710,24 @@ function drawTimeline() {
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
-  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = Bd().fill; c.fill();
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().col; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(' + Bd().rgb + ',.10)'; c.fill(); // in its "seen" colour, like its light on the map
+  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = Bd().seen; c.lineWidth = 2; c.stroke();
   for (let k = 0; k < tr.n - 1; k++) { // cloud band: thin high cloud on top, thick low and mid cloud below, fog in amber
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
     c.fillStyle = foggy(cl) ? 'rgba(226,182,112,.9)' : 'rgba(214,220,240,' + (0.08 + 0.82 * Math.max(cl.lo, cl.mi) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
-    if (cl.pp != null && cl.pp >= 30) { c.fillStyle = 'rgba(96,165,250,' + (cl.pp / 100).toFixed(2) + ')'; c.fillRect(x, T + 8, w, 4); } // rain: the likelier, the stronger the blue
   }
+  // rain: short slanted streaks falling from the cloud band, the likelier the stronger
+  c.lineWidth = 1.3; c.lineCap = 'round';
+  for (let k = 0; k < tr.n - 1; k++) {
+    const p = Core.berlinParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
+    const cl = cloudAt(tr.t[k]); if (!cl || !((cl.pp != null && cl.pp >= 30) || (cl.pr != null && cl.pr >= 0.1))) continue;
+    const x = X(k), y = T + 11 + (p.mi / 20 % 2) * 4; c.strokeStyle = 'rgba(110,175,255,' + Math.min(1, 0.35 + (cl.pp != null ? cl.pp : 60) / 120).toFixed(2) + ')';
+    c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
+  }
+  c.lineCap = 'butt';
   if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
-  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = '#4ade80'; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
+  if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = Bd().seen; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
 }
@@ -1790,19 +1822,90 @@ function drawStatic(c, W, H, sc, V) {
     c.textAlign = 'left';
   }
 }
-function colorFor(i) {
-  const tr = S.track, v = S.vis, n = tr.n;
-  if (S.mode === 'now') {
-    if (tr.alt[S.tIdx] <= Bd().disc) return '#4a4f66';
-    const cl = v.clr[i * n + S.tIdx];
-    if (isSun()) { if (cl <= 0) return '#3e4c86'; const f = Math.min(cl, 15) / 15; return 'rgb(' + Math.round(228 + 27 * f) + ',' + Math.round(160 + 62 * f) + ',' + Math.round(52 + 50 * f) + ')'; }
-    if (cl > 0) { const f = Math.min(cl, 20) / 20; return 'rgb(' + Math.round(40 + 140 * f) + ',' + Math.round(170 + 80 * f) + ',' + Math.round(100 + 90 * f) + ')'; }
-    return '#9a3a52';
+// The raw spots instead of the light, to see the measurements without smoothing: Settings → Advanced → "Show the
+// raw spots", or open the page with ?points (both remembered). Only the spots that see the moon (or sun) are drawn,
+// in its light's colour, fainter the shorter they see it in the whole-night view; the rest is left out to keep it calm.
+const DEV = { points: /[?&]points\b/.test(location.search) || (() => { try { return localStorage.getItem('moonspots-points') === '1'; } catch (e) { return false; } })() };
+$('rawPts').checked = DEV.points;
+$('rawPts').onchange = () => { DEV.points = $('rawPts').checked; try { localStorage.setItem('moonspots-points', DEV.points ? '1' : '0'); } catch (e) { /* session only */ } drawMap(); };
+function drawPoints(c, W, H, V) {
+  const C = S.cand, rad = Math.max(2, Math.min(6, V.scale * S.spacing * 0.3)), sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
+  if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) return;
+  c.fillStyle = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon) + ')';
+  for (let i = 0; i < C.n; i++) { const f = lightOf(i); if (f <= 0) continue; const x = sx(C.x[i]), y = sy(C.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = 0.3 + 0.7 * f; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+}
+// The results as light on the city, as one field rather than a shape per spot (worked out in drawLight: streets and
+// paths in even bands of their nearest spot's value, parks blended). Being one field, overlapping reaches get one
+// colour, and parallel ways next to each other melt into one band. It is worked out on a coarse grid (2 px), drawn up
+// smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
+// map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
+const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
+const LIGHT = { sun: BODY.sun.rgb, moon: BODY.moon.rgb };
+function lightOf(i) { // 0 (dark) … 1 (brightest)
+  const v = S.vis; let f;
+  if (S.mode === 'now') f = v.clr[i * S.track.n + S.tIdx] > 0 ? 1 : 0; // seen or not: one even light, no patchwork of clearances
+  else { const val = S.mode === 'total' ? v.mins[i] : v.longest[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = 0.15 + 0.85 * r * r; } // squared: most spots see it for a good while, so stretch the top
+  return S.edge[i] ? f * 0.5 : f;
+}
+function drawLight(c, W, H, V) {
+  const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
+  if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
+  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
+  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.drawImage(L, x, y, w, h); c.restore(); };
+  if (light && light.key === key) {
+    if (light.cx === V.cx && light.cy === V.cy && light.scale === V.scale) return put(0, 0, W, H);
+    if (gestureOn) { const k = V.scale / light.scale; return put(W / 2 - W / 2 * k + (light.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (light.cy - V.cy) * V.scale, W * k, H * k); }
   }
-  const val = S.mode === 'total' ? v.mins[i] : v.longest[i];
-  if (val <= 0) return '#4a4f66';
-  const f = Math.min(1, val / (S.maxVal || 1));
-  return 'rgb(' + Math.round(80 + 165 * f) + ',' + Math.round(50 + 160 * f) + ',' + Math.round(150 - 40 * f) + ')';
+  // the field on a grid of CS px cells. Streets and paths: each cell takes the value of its nearest spot (constant
+  // until halfway to the next one), within a band about a pavement wide that runs evenly along the way, so a stretch
+  // of spots with the same result is one uniform band. Parks: a weighted blend of the grid points around, the nearest
+  // counting most, so a lit part of a park stays lit until a dark point says otherwise. Where both reach, the street
+  // or path decides.
+  const CS = 2, GW = Math.ceil(W / CS) + 1, GH = Math.ceil(H / CS) + 1, N = GW * GH;
+  const wd = new Float32Array(N).fill(1), wv = new Float32Array(N), sw = new Float32Array(N), swv = new Float32Array(N), reach = new Float32Array(N);
+  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180;
+  for (let i = 0; i < C.n; i++) {
+    const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
+    const px = (C.x[i] - V.cx) * sc + W / 2, py = H / 2 - (C.y[i] - V.cy) * sc, R = Math.max(aL, aC) * sc + CS;
+    if (px < -R || py < -R || px > W + R || py > H + R) continue;
+    const val = lightOf(i), ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
+    const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
+    const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
+    for (let gy = h0; gy <= h1; gy++) {
+      const dy = -(gy * CS - py) / sc; // metres north of the spot
+      for (let gx = g0; gx <= g1; gx++) {
+        const dx = (gx * CS - px) / sc, u = (dx * ux + dy * uy) * iL, v = (dx * uy - dy * ux) * iC, q = gy * GW + gx;
+        if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; wv[q] = val; } continue; } // u^8: square ends, an even band
+        const d2 = u * u + v * v; if (d2 >= 1) continue;
+        const k = 1 - d2, w = k * k * k / (d2 + 0.03); sw[q] += w; swv[q] += w * val; if (k > reach[q]) reach[q] = k;
+      }
+    }
+  }
+  // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
+  if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
+  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = isSun() ? LIGHT.sun : LIGHT.moon;
+  for (let q = 0; q < N; q++) {
+    const o = q * 4; pix[o + 3] = 255; let a;
+    if (wd[q] < 1) a = wv[q];
+    else if (sw[q]) { const r = Math.min(1, reach[q] / 0.45); a = (swv[q] / sw[q]) * r * r * (3 - 2 * r); }
+    else continue;
+    a *= 0.72; // a glow, not paint: the map shows through
+    pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a;
+  }
+  f.putImageData(img, 0, 0);
+  if (L.width !== mapCv.width || L.height !== mapCv.height) { L.width = mapCv.width; L.height = mapCv.height; }
+  const h = L.getContext('2d'); h.setTransform(1, 0, 0, 1, 0, 0); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = 'high';
+  h.fillStyle = '#000'; h.fillRect(0, 0, L.width, L.height); h.filter = 'blur(' + (CS * dpr * 0.9).toFixed(1) + 'px)'; h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr); h.filter = 'none'; // the blur rounds off the grid
+  // buildings stay dark
+  h.setTransform(dpr, 0, 0, dpr, 0, 0); h.fillStyle = '#000';
+  const sx = (x) => (x - V.cx) * sc + W / 2, sy = (y) => H / 2 - (y - V.cy) * sc;
+  if (S.scene) for (const o of S.scene.occ) {
+    if (sx(o.bb[2]) < 0 || sx(o.bb[0]) > W || sy(o.bb[1]) < 0 || sy(o.bb[3]) > H) continue;
+    h.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) h.lineTo(sx(r[i]), sy(r[i + 1])); else h.moveTo(sx(r[i]), sy(r[i + 1])); } h.closePath(); } h.fill('evenodd');
+  }
+  light = { key, cx: V.cx, cy: V.cy, scale: V.scale };
+  put(0, 0, W, H);
 }
 function drawMap() {
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
@@ -1813,14 +1916,18 @@ function drawMap() {
   drawBase(c, W, H, sc, V);
   if (S.cand && S.vis && S.track) {
     if (S.mode !== 'now') { let m = 0; const a = S.mode === 'total' ? S.vis.mins : S.vis.longest; for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
-    const rad = Math.max(2, Math.min(7, V.scale * S.spacing * 0.42));
-    for (let i = 0; i < S.cand.n; i++) { const x = sx(S.cand.x[i]), y = sy(S.cand.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = S.edge[i] ? 0.4 : 1; c.fillStyle = colorFor(i); c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
-    c.globalAlpha = 1;
+    const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
+    if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
+      const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
+      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 46;
+      c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
+    }
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
       if (alt > 0) { // the line of sight: a bright stretch with the moon (or sun), then thinner to the edge of the map, to follow along the streets
         const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
-        c.strokeStyle = ok ? Bd().col : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+        c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
         c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
         c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
         c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
@@ -1842,9 +1949,10 @@ function drawMap() {
   c.restore();
   // legend
   const lg = $('legend');
-  if (S.mode === 'now') lg.innerHTML = isSun() ? '<span><i class="sw" style="background:#ffd466"></i>' + TX('in the sun', 'in der Sonne') + '</span><span><i class="sw" style="background:#3e4c86"></i>' + TX('in shade', 'im Schatten') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('sun down', 'Sonne unter') + '</span>'
-    : '<span><i class="sw" style="background:#4ade80"></i>' + TX('moon visible', 'Mond sichtbar') + '</span><span><i class="sw" style="background:#9a3a52"></i>' + TX('blocked', 'verdeckt') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('moon down', 'Mond unter') + '</span>';
-  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>' + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span><i class="sw" style="background:#6a4a96"></i>' + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('none', 'keine') + '</span>';
+  const lc = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon).join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
+  if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
+  else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
+  else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
@@ -1869,7 +1977,7 @@ function drawMap() {
       if (best >= 0) { select(best); return; }
     }
     const ll = MP.toLL(V.cx + (p.x - W / 2) / V.scale, V.cy - (p.y - H / 2) / V.scale);
-    $('preset').selectedIndex = -1; $('mapHint').classList.add('gone'); setCenter(ll[0], ll[1]); setStatus(''); drawMap();
+    $('preset').value = ''; $('mapHint').classList.add('gone'); setCenter(ll[0], ll[1]); setStatus(''); drawMap();
   }
 })();
 function fitScale() { const W = mapCv.clientWidth || 320, H = parseFloat(mapCv.style.height) || 320; return Math.min(W, H) / 2 / (S.radius * 1.12); }
@@ -1913,9 +2021,9 @@ function renderSpot() {
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
     (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
-    '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '">🧭 ' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Google Maps</a>' +
-    '<button id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button></div>';
+    '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a>' +
+    '<button id="shareSpot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>' + TX('Share', 'Teilen') + '</button></div>';
   $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
@@ -1969,11 +2077,11 @@ const dirWord = (az) => (GER ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'S�
 function fists(a) {
   if (a < 4) return TX('just above the horizon', 'knapp über dem Horizont');
   const f = Math.round(a / 5) / 2, s = f % 1 ? (Math.floor(f) || '') + '½' : String(f);
-  return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' above the horizon at arm’s length', ' über dem Horizont, mit ausgestrecktem Arm');
+  return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' up', ' hoch');
 }
 // a small north-up dial with the direction of the moon (or sun), like the map
 function miniDial(az, clear) {
-  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().col : '#f0647e';
+  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().seen : '#f0647e';
   return '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="20" fill="#131a30" stroke="#2c375c" stroke-width="1.5"/>' +
     '<path d="M0 -20 L-3 -14 L3 -14 Z" fill="#f0647e"/><line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"' + (clear ? '' : ' stroke-dasharray="3 2"') + '/>' +
     '<circle r="2" fill="#97a0c0"/><circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + c + '"/></svg>';
@@ -1985,12 +2093,13 @@ function renderSpotLine() {
   const tr = S.track, k = S.tIdx, az = tr.az[k], h = Core.maxHorizon(S.hor, S.sel * NB, az), hb = Core.maxHorizon(S.horBare, S.sel * NB, az), a = tr.alt[k], d = Bd().disc, sun = isSun();
   const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
   const up = a > d, clear = up && a - d > h, edge = S.leafNow && h > hb + 0.2 ? TX('the treetops', 'den Baumkronen') : TX('the rooftops', 'den Dächern');
-  const dir = '<b>' + dirWord(az) + '</b> (' + Math.round(az) + '°)', m = Math.round(Math.abs(a - d - h));
+  // short: a direction word and a height in fists (no degrees: nobody reads them in the street)
+  const dir = '<b>' + dirWord(az) + '</b>';
   let look = '';
-  if (up && !sun) look = clear ? TX('Face ', 'Schau nach ') + dir + TX(' and look up ', ' und ') + '<b>' + Math.round(a) + '°</b>' + TX('', ' nach oben') + ', ' + fists(a) + '. ' +
-      (h < 2 ? TX('Nothing blocks the view that way.', 'In diese Richtung ist der Blick frei.') : a - d - h < 3 ? '<span class="warn">' + TX('Only just clear of ', 'Nur knapp über ') + edge + TX(': a roof edge or a tree not in the tree register may hide it.', ': eine Dachkante oder ein Baum, der nicht im Baumkataster steht, kann ihn verdecken.') + '</span>' : TX('It is ', 'Er steht dort ') + m + TX('° clear of ', '° über ') + edge + TX(' there.', '.'))
-    : TX('It is to the ', 'Er steht im ') + dir + ', ' + Math.round(a) + TX('° up, but ', '° hoch, aber ') + m + TX('° below ', '° unter ') + edge + TX(' from here.', ', von hier aus gesehen.');
-  else if (up) look = TX('The sun is in the ', 'Die Sonne steht im ') + dir + ', ' + Math.round(a) + TX('° up, ', '° hoch, ') + m + (clear ? TX('° clear of ', '° über ') : TX('° behind ', '° hinter ')) + edge + '.';
+  if (up && !sun) look = clear ? TX('Look ', 'Schau nach ') + dir + ', ' + fists(a) + '.' +
+      (h >= 2 && a - d - h < 3 ? ' <span class="warn">' + TX('Only just above ', 'Nur knapp über ') + edge + '.</span>' : '')
+    : TX('Behind ', 'Hinter ') + edge + TX(', to the ', ', im ') + dir + '.';
+  else if (up) look = (sun ? TX('Sun to the ', 'Sonne im ') : '') + dir + ', ' + (clear ? TX('above ', 'über ') : TX('behind ', 'hinter ')) + edge + '.';
   if (!clear) { // when it comes into view (later this night or day)
     const nx = spotWindows(S.sel).find(([s0]) => s0 > k);
     look += (look ? ' ' : '') + (nx ? (sun ? TX('In the sun from ', 'In der Sonne ab ') : TX('In view from ', 'Sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>.' : sun ? TX('No more sun here this day.', 'An diesem Tag hier keine Sonne mehr.') : TX('No clear view later this night.', 'Später in dieser Nacht kein freier Blick.'));
@@ -2001,9 +2110,9 @@ function renderSpotLine() {
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
-  const cv = $('pano'), { c, W, H } = fitCanvas(cv, 190); c.clearRect(0, 0, W, H);
+  const cv = $('pano'), { c, W, H } = fitCanvas(cv, 200); c.clearRect(0, 0, W, H);
   if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
-  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 6, R = 6, pw = W - L - R, ph = H - T - B;
+  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
   const X = (az) => L + pw * (az - A0) / (A1 - A0), Y = (a) => T + ph * (1 - a / maxA);
   const g = c.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, '#0b1126'); g.addColorStop(1, '#1f2a52'); c.fillStyle = g; c.fillRect(L, T, pw, ph);
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1; c.textAlign = 'center';
@@ -2014,7 +2123,7 @@ function drawPano() {
   for (let k = 0; k < n; k++) {
     if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
-    c.fillStyle = ok ? (act ? Bd().col : '#a58c45') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = ok ? (act ? Bd().seen : 'rgba(' + Bd().rgb + ',.4)') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
@@ -2022,7 +2131,7 @@ function drawPano() {
   if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
-  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().col : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
+  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
 }
 
 // ---------- lists ----------
@@ -2106,25 +2215,25 @@ function compassStop() {
 })();
 function renderCompass() {
   if (!CMP.on || !S.track || S.sel < 0) return;
-  const tr = S.track, k = S.tIdx, az = tr.az[k], alt = tr.alt[k], sun = isSun(), at = Core.fmtHM(tr.t[k]), to = sun ? TX('the sun', 'zur Sonne') : TX('the moon', 'zum Mond');
+  const tr = S.track, k = S.tIdx, az = tr.az[k], alt = tr.alt[k], sun = isSun(), at = Core.fmtHM(tr.t[k]), to = sun ? TX('the sun', 'Sonne') : TX('the moon', 'Mond');
   const head = CMP.got ? (Math.atan2(CMP.x, CMP.y) * 180 / Math.PI + 360) % 360 : 0, rel = ((az - head + 540) % 360) - 180; // + : turn right
-  const ok = S.vis && S.vis.clr[S.sel * tr.n + k] > 0, upNow = alt > Bd().disc, ahead = CMP.got && upNow && Math.abs(rel) <= 10, col = ahead ? '#4ade80' : Bd().col, rad = Math.PI / 180;
+  const ok = S.vis && S.vis.clr[S.sel * tr.n + k] > 0, upNow = alt > Bd().disc, ahead = CMP.got && upNow && Math.abs(rel) <= 10, col = ahead ? Bd().seen : Bd().col, rad = Math.PI / 180;
   // the dial
   $('cmpRose').setAttribute('transform', 'rotate(' + (-head).toFixed(1) + ')'); $('cmpBodyG').setAttribute('transform', 'rotate(' + az.toFixed(1) + ')');
   $('cmpBodyG').style.display = upNow ? '' : 'none'; $('cmpBody').style.fill = col; $('cmpGlow').style.fill = col;
   const L = GER ? ['N', 'O', 'S', 'W'] : ['N', 'E', 'S', 'W'];
   $('cmpLetters').querySelectorAll('text').forEach((el, q) => { const a = (+el.dataset.a - head) * rad; el.textContent = L[q]; el.setAttribute('x', (41 * Math.sin(a)).toFixed(1)); el.setAttribute('y', (-41 * Math.cos(a)).toFixed(1)); });
-  $('cmpRing').style.stroke = ahead ? '#4ade80' : '#2c375c';
+  $('cmpRing').style.stroke = ahead ? Bd().seen : '#2c375c';
   const ex = 47 * Math.sin(rel * rad), ey = -47 * Math.cos(rel * rad); // inside the rim, from ahead to the moon
   $('cmpTurn').setAttribute('d', CMP.got && upNow && !ahead ? 'M0 -47 A47 47 0 0 ' + (rel > 0 ? 1 : 0) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1) : ''); $('cmpTurn').style.stroke = Bd().col;
-  $('cmpMid').textContent = !CMP.got || !upNow ? '' : ahead ? '✓' : Math.round(Math.abs(rel)) + '°'; $('cmpMid').style.fill = ahead ? '#4ade80' : '#e8ebf7';
-  $('cmpMid2').textContent = !CMP.got || !upNow || ahead ? '' : rel > 0 ? TX('to the right', 'nach rechts') : TX('to the left', 'nach links');
+  $('cmpMid').textContent = !CMP.got || !upNow ? '' : ahead ? '✓' : rel > 0 ? '→' : '←'; /* the arc shows how far */ $('cmpMid').style.fill = ahead ? Bd().seen : '#e8ebf7';
+  $('cmpMid2').textContent = '';
   $('cmpDial').style.opacity = CMP.got ? 1 : 0.45;
   // how high
   const pt = (deg, r) => [8 + r * Math.cos(deg * rad), 112 - r * Math.sin(deg * rad)], [mx, my] = pt(Math.max(0, alt), 62);
   $('cmpAltDot').setAttribute('cx', mx.toFixed(1)); $('cmpAltDot').setAttribute('cy', my.toFixed(1)); $('cmpAltDot').style.fill = col;
   $('cmpAltLine').setAttribute('x2', mx.toFixed(1)); $('cmpAltLine').setAttribute('y2', my.toFixed(1)); $('cmpAltLine').style.stroke = Bd().col;
-  $('cmpAlt').style.visibility = upNow ? '' : 'hidden'; $('cmpAltTx').textContent = Math.round(alt) + TX('° up', '° hoch');
+  $('cmpAlt').style.visibility = upNow ? '' : 'hidden'; $('cmpAltTx').textContent = TX('how high', 'wie hoch');
   const tilt = CMP.up != null && !sun; if (tilt) { const [tx, ty] = pt(Math.max(-5, Math.min(90, CMP.up)), 52); $('cmpTilt').setAttribute('x2', tx.toFixed(1)); $('cmpTilt').setAttribute('y2', ty.toFixed(1)); } $('cmpTilt').style.display = tilt ? '' : 'none';
   // the words: what to do, then where it is
   let go, more = '';
@@ -2132,13 +2241,12 @@ function renderCompass() {
   else if (!CMP.got && CMP.perm && CMP.perm !== 'granted') go = TX('Compass access was refused. You can allow motion and orientation access in the browser’s settings.', 'Der Zugriff auf den Kompass wurde abgelehnt. Du kannst Bewegung und Ausrichtung in den Browser-Einstellungen erlauben.');
   else if (!CMP.got) go = Date.now() - CMP.since < 2900 ? TX('Waiting for the compass …', 'Warte auf den Kompass …') : TX('No compass reading. This phone may not have a compass, or this browser does not share it.', 'Kein Kompasswert. Dieses Handy hat vielleicht keinen Kompass, oder der Browser gibt ihn nicht weiter.');
   else if (ahead) {
-    go = '<span class="okc">✓ ' + TX('You are facing ', 'Du schaust ') + to + '</span>';
-    more = sun ? TX('Don’t look straight at it.', 'Schau nicht direkt hinein.') : TX('Look up ', 'Schau ') + Math.round(alt) + TX('°: ', '° nach oben: ') + fists(alt) + '.';
-    if (tilt) { const dv = alt - CMP.up; more += ' ' + (Math.abs(dv) <= 8 ? TX('The phone points right at it.', 'Das Handy zeigt genau darauf.') : dv > 0 ? TX('Tilt the phone up a little.', 'Neige das Handy etwas nach oben.') : TX('Tilt the phone down a little.', 'Neige das Handy etwas nach unten.')); }
-  } else go = (rel > 0 ? TX('Turn right ', 'Dreh dich ') : TX('Turn left ', 'Dreh dich ')) + Math.round(Math.abs(rel)) + (rel > 0 ? TX('°', '° nach rechts') : TX('°', '° nach links'));
-  const where = upNow ? (sun ? TX('Sun at ', 'Sonne um ') : TX('Moon at ', 'Mond um ')) + at + ': ' + dirWord(az) + ' (' + Math.round(az) + '°), ' + Math.round(alt) + TX('° up', '° hoch') : '';
-  const hid = upNow && !ok ? '<div class="badc">' + TX('From this spot it is hidden at ', 'Von diesem Platz aus ist ') + (GER ? (sun ? 'sie um ' : 'er um ') : '') + at + TX('.', ' verdeckt.') + '</div>' : '';
-  $('cmpTxt').innerHTML = '<div class="go">' + go + '</div>' + (more ? '<div>' + more + '</div>' : '') + (where ? '<div class="muted">' + where + '</div>' : '') + (CMP.got ? hid : '');
+    go = '<span class="okc">✓ ' + TX('Facing ', 'Richtung ') + to + '</span>';
+    more = sun ? TX('Don’t look straight at it.', 'Nicht direkt hineinschauen.') : fists(alt).replace(/^./, (x) => x.toUpperCase()) + '.';
+    if (tilt) { const dv = alt - CMP.up; more += ' ' + (Math.abs(dv) <= 8 ? TX('Right on it.', 'Genau drauf.') : dv > 0 ? TX('Tilt up a little.', 'Etwas höher.') : TX('Tilt down a little.', 'Etwas tiefer.')); }
+  } else go = rel > 0 ? TX('Turn right', 'Dreh dich nach rechts') : TX('Turn left', 'Dreh dich nach links');
+  const hid = upNow && !ok ? '<div class="badc">' + TX('Hidden from this spot at ', 'Von hier aus um ') + at + TX('.', ' verdeckt.') + '</div>' : '';
+  $('cmpTxt').innerHTML = '<div class="go">' + go + '</div>' + (more ? '<div>' + more + '</div>' : '') + (CMP.got ? hid : '');
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') compassStop(); });
 $('cmpStop').onclick = compassStop;
@@ -2392,10 +2500,10 @@ function drawSky(c, W, H, sun) {
   if (cur) {
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
     const seen = new Set([cur.top.t]);
-    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().col], 1.6, al); } });
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().seen], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
-    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().col, ahead]; }, 3, 1);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().seen, ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
@@ -2478,7 +2586,7 @@ function drawOrbit(c, W, H) {
     const a = P(0, 0, -Re * 1.6), b = P(0, 0, Re * 1.8); c.strokeStyle = 'rgba(200,205,227,.7)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); label(c, 'N', b[0], b[1] - 4, '#c8cde3', 10);
     const bn = [Math.cos(ph) * Math.cos(rot), Math.cos(ph) * Math.sin(rot), Math.sin(ph)], bq = P(bn[0] * Re, bn[1] * Re, bn[2] * Re), front = dot3(bn, cam.toCam) > 0;
     const up = Astro.moonPos(V3.t, S.lat, S.lon).alt > 0, mq = P(...mv);
-    c.strokeStyle = up ? '#4ade80' : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.strokeStyle = up ? BODY.moon.seen : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     c.fillStyle = front ? '#ff6b8a' : 'rgba(255,107,138,.4)'; c.beginPath(); c.arc(bq[0], bq[1], 3.5, 0, 7); c.fill(); label(c, 'Berlin', bq[0] + (bq[0] > o[0] ? 24 : -24), bq[1] + 4, '#eef0fa', 11);
   } });
   // the moon, shaded by the sun (its phase as seen from Earth follows)
@@ -2501,8 +2609,8 @@ function fit3() {
 }
 function legend3() {
   $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
-    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:#4ade80"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
+    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
+    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
@@ -2800,55 +2908,19 @@ function cloudAt(t) {
 // rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line ("🌧 60% rain")
 const rainy = (c) => (c.pp != null && c.pp >= 50) || (c.pr != null && c.pr >= 0.5);
 const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ' · 🌧 ' + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
-// "rain likely 19:00–22:00" for the steps that matter; gaps of under an hour are bridged
-function rainStory(tr, use) {
-  const runs = [];
-  for (let k = 0; k < tr.n; k++) { if (!use(k)) continue; const c = cloudAt(tr.t[k]); if (!c || !rainy(c)) continue; const r = runs[runs.length - 1]; if (r && k - r.b <= 12) r.b = k; else runs.push({ a: k, b: k }); }
-  if (!runs.length) return '';
-  if (runs.length > 2) return TX('showers likely at times', 'zeitweise Schauer wahrscheinlich');
-  return TX('rain likely ', 'Regen wahrscheinlich ') + runs.map((r) => Core.fmtHM(tr.t[r.a]) + '–' + Core.fmtHM(tr.t[r.b] + tr.stepMin * 60000)).join(TX(' and ', ' und '));
-}
 const rainLikely = (tr, use) => { for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && rainy(c)) return true; } return false; };
 const maxRain = (tr, use) => { let m = null; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && c.pp != null) m = Math.max(m || 0, c.pp); } return m; };
 const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;
-const cloudCat = (c) => (foggy(c) ? 3 : c.c < 25 ? 0 : c.c < 70 || Math.max(c.lo, c.mi) < 25 ? 1 : 2); // clear, partly or thin high cloud, cloudy, fog
 const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(c) ? TX(', hazy', ', dunstig') : ''));
 const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
-// "cloudy until 01:00, then clear" for the steps of a track that matter (dark hours for the moon, daylight for the sun)
-function cloudStory(tr, use) {
-  let runs = [];
-  for (let k = 0; k < tr.n; k++) { if (!use(k)) continue; const c = cloudAt(tr.t[k]); if (!c) continue; const cat = cloudCat(c), r = runs[runs.length - 1];
-    if (r && r.cat === cat && r.b === k - 1) r.b = k; else runs.push({ cat, a: k, b: k }); }
-  if (!runs.length) return '';
-  for (let guard = 0; runs.length > 1 && guard < 50; guard++) { // fold runs shorter than 1.5 h into a neighbour
-    let i = -1; runs.forEach((r, j) => { if (r.b - r.a < 17 && (i < 0 || r.b - r.a < runs[i].b - runs[i].a)) i = j; }); if (i < 0) break;
-    const nb = i === 0 ? 1 : i === runs.length - 1 ? i - 1 : (runs[i - 1].b - runs[i - 1].a >= runs[i + 1].b - runs[i + 1].a ? i - 1 : i + 1);
-    runs[nb].a = Math.min(runs[nb].a, runs[i].a); runs[nb].b = Math.max(runs[nb].b, runs[i].b); runs.splice(i, 1);
-    runs = runs.reduce((o, r) => { const l = o[o.length - 1]; if (l && l.cat === r.cat) l.b = Math.max(l.b, r.b); else o.push(r); return o; }, []);
-  }
-  const W = GER ? ['klar', 'teils bewölkt', 'bewölkt', 'neblig'] : ['clear', 'partly cloudy', 'cloudy', 'foggy'], hm = (k) => Core.fmtHM(tr.t[k]), whole = isSun() ? TX('all day', 'den ganzen Tag') : TX('all night', 'die ganze Nacht');
-  if (runs.length === 1) return GER ? whole + ' ' + W[runs[0].cat] : W[runs[0].cat] + ' ' + whole;
-  if (runs.length === 2) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + TX(', then ', ', danach ') + W[runs[1].cat];
-  if (runs.length === 3) return W[runs[0].cat] + TX(' until ', ' bis ') + hm(runs[1].a) + ', ' + W[runs[1].cat] + TX(' until ', ' bis ') + hm(runs[2].a) + TX(', then ', ', danach ') + W[runs[2].cat];
-  const clear = runs.filter((r) => r.cat === 0).sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
-  return TX('changeable', 'wechselhaft') + (clear ? TX(', clearest ', ', am klarsten ') + hm(clear.a) + '–' + hm(clear.b) : '');
-}
 // forecast minutes of real sunshine over the steps that count
 function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
-function renderCloudSum() {
-  const el = $('cloudSum'), tr = S.track; if (!el) return;
-  const st = tr && S.cloudOn ? cloudStory(tr, matters(tr)) : '';
-  const sh = st && isSun() ? sunshine(tr, matters(tr)) : null;
-  const rn = st ? rainStory(tr, matters(tr)) : '';
-  el.textContent = st ? TX('☁ Forecast: ', '☁ Vorhersage: ') + st + (isSun() ? (sh != null ? TX(', about ', ', etwa ') + fmtMin(Math.round(sh / 5) * 5) + TX(' of sunshine', ' Sonnenschein') : '') : '') + (rn ? ' · 🌧 ' + rn : '') + (isSun() ? '' : TX(' (while the moon is up)', ' (solange der Mond am Himmel steht)')) : '';
-  el.classList.toggle('hide', !st);
-}
 function cloudsChanged() {
   const i = $('cloudInfo');
   if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
-  renderCloudSum(); if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
+  if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
 }
 try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
 $('cloudOn').checked = S.cloudOn;
@@ -2887,7 +2959,7 @@ if (location.hash) history.replaceState(null, '', location.pathname + location.s
 // ---------- init ----------
 window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
-bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').value = '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
@@ -2912,7 +2984,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       if (ix && ix.format === 'moonspots-tiles/2') {
         S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
         try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
-        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
+        [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
         idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
@@ -2936,7 +3008,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV }; // for the test scripts
 })();
 </script>
 </body>

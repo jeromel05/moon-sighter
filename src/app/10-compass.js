@@ -47,25 +47,25 @@ function compassStop() {
 })();
 function renderCompass() {
   if (!CMP.on || !S.track || S.sel < 0) return;
-  const tr = S.track, k = S.tIdx, az = tr.az[k], alt = tr.alt[k], sun = isSun(), at = Core.fmtHM(tr.t[k]), to = sun ? TX('the sun', 'zur Sonne') : TX('the moon', 'zum Mond');
+  const tr = S.track, k = S.tIdx, az = tr.az[k], alt = tr.alt[k], sun = isSun(), at = Core.fmtHM(tr.t[k]), to = sun ? TX('the sun', 'Sonne') : TX('the moon', 'Mond');
   const head = CMP.got ? (Math.atan2(CMP.x, CMP.y) * 180 / Math.PI + 360) % 360 : 0, rel = ((az - head + 540) % 360) - 180; // + : turn right
-  const ok = S.vis && S.vis.clr[S.sel * tr.n + k] > 0, upNow = alt > Bd().disc, ahead = CMP.got && upNow && Math.abs(rel) <= 10, col = ahead ? '#4ade80' : Bd().col, rad = Math.PI / 180;
+  const ok = S.vis && S.vis.clr[S.sel * tr.n + k] > 0, upNow = alt > Bd().disc, ahead = CMP.got && upNow && Math.abs(rel) <= 10, col = ahead ? Bd().seen : Bd().col, rad = Math.PI / 180;
   // the dial
   $('cmpRose').setAttribute('transform', 'rotate(' + (-head).toFixed(1) + ')'); $('cmpBodyG').setAttribute('transform', 'rotate(' + az.toFixed(1) + ')');
   $('cmpBodyG').style.display = upNow ? '' : 'none'; $('cmpBody').style.fill = col; $('cmpGlow').style.fill = col;
   const L = GER ? ['N', 'O', 'S', 'W'] : ['N', 'E', 'S', 'W'];
   $('cmpLetters').querySelectorAll('text').forEach((el, q) => { const a = (+el.dataset.a - head) * rad; el.textContent = L[q]; el.setAttribute('x', (41 * Math.sin(a)).toFixed(1)); el.setAttribute('y', (-41 * Math.cos(a)).toFixed(1)); });
-  $('cmpRing').style.stroke = ahead ? '#4ade80' : '#2c375c';
+  $('cmpRing').style.stroke = ahead ? Bd().seen : '#2c375c';
   const ex = 47 * Math.sin(rel * rad), ey = -47 * Math.cos(rel * rad); // inside the rim, from ahead to the moon
   $('cmpTurn').setAttribute('d', CMP.got && upNow && !ahead ? 'M0 -47 A47 47 0 0 ' + (rel > 0 ? 1 : 0) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1) : ''); $('cmpTurn').style.stroke = Bd().col;
-  $('cmpMid').textContent = !CMP.got || !upNow ? '' : ahead ? '✓' : Math.round(Math.abs(rel)) + '°'; $('cmpMid').style.fill = ahead ? '#4ade80' : '#e8ebf7';
-  $('cmpMid2').textContent = !CMP.got || !upNow || ahead ? '' : rel > 0 ? TX('to the right', 'nach rechts') : TX('to the left', 'nach links');
+  $('cmpMid').textContent = !CMP.got || !upNow ? '' : ahead ? '✓' : rel > 0 ? '→' : '←'; /* the arc shows how far */ $('cmpMid').style.fill = ahead ? Bd().seen : '#e8ebf7';
+  $('cmpMid2').textContent = '';
   $('cmpDial').style.opacity = CMP.got ? 1 : 0.45;
   // how high
   const pt = (deg, r) => [8 + r * Math.cos(deg * rad), 112 - r * Math.sin(deg * rad)], [mx, my] = pt(Math.max(0, alt), 62);
   $('cmpAltDot').setAttribute('cx', mx.toFixed(1)); $('cmpAltDot').setAttribute('cy', my.toFixed(1)); $('cmpAltDot').style.fill = col;
   $('cmpAltLine').setAttribute('x2', mx.toFixed(1)); $('cmpAltLine').setAttribute('y2', my.toFixed(1)); $('cmpAltLine').style.stroke = Bd().col;
-  $('cmpAlt').style.visibility = upNow ? '' : 'hidden'; $('cmpAltTx').textContent = Math.round(alt) + TX('° up', '° hoch');
+  $('cmpAlt').style.visibility = upNow ? '' : 'hidden'; $('cmpAltTx').textContent = TX('how high', 'wie hoch');
   const tilt = CMP.up != null && !sun; if (tilt) { const [tx, ty] = pt(Math.max(-5, Math.min(90, CMP.up)), 52); $('cmpTilt').setAttribute('x2', tx.toFixed(1)); $('cmpTilt').setAttribute('y2', ty.toFixed(1)); } $('cmpTilt').style.display = tilt ? '' : 'none';
   // the words: what to do, then where it is
   let go, more = '';
@@ -73,13 +73,12 @@ function renderCompass() {
   else if (!CMP.got && CMP.perm && CMP.perm !== 'granted') go = TX('Compass access was refused. You can allow motion and orientation access in the browser’s settings.', 'Der Zugriff auf den Kompass wurde abgelehnt. Du kannst Bewegung und Ausrichtung in den Browser-Einstellungen erlauben.');
   else if (!CMP.got) go = Date.now() - CMP.since < 2900 ? TX('Waiting for the compass …', 'Warte auf den Kompass …') : TX('No compass reading. This phone may not have a compass, or this browser does not share it.', 'Kein Kompasswert. Dieses Handy hat vielleicht keinen Kompass, oder der Browser gibt ihn nicht weiter.');
   else if (ahead) {
-    go = '<span class="okc">✓ ' + TX('You are facing ', 'Du schaust ') + to + '</span>';
-    more = sun ? TX('Don’t look straight at it.', 'Schau nicht direkt hinein.') : TX('Look up ', 'Schau ') + Math.round(alt) + TX('°: ', '° nach oben: ') + fists(alt) + '.';
-    if (tilt) { const dv = alt - CMP.up; more += ' ' + (Math.abs(dv) <= 8 ? TX('The phone points right at it.', 'Das Handy zeigt genau darauf.') : dv > 0 ? TX('Tilt the phone up a little.', 'Neige das Handy etwas nach oben.') : TX('Tilt the phone down a little.', 'Neige das Handy etwas nach unten.')); }
-  } else go = (rel > 0 ? TX('Turn right ', 'Dreh dich ') : TX('Turn left ', 'Dreh dich ')) + Math.round(Math.abs(rel)) + (rel > 0 ? TX('°', '° nach rechts') : TX('°', '° nach links'));
-  const where = upNow ? (sun ? TX('Sun at ', 'Sonne um ') : TX('Moon at ', 'Mond um ')) + at + ': ' + dirWord(az) + ' (' + Math.round(az) + '°), ' + Math.round(alt) + TX('° up', '° hoch') : '';
-  const hid = upNow && !ok ? '<div class="badc">' + TX('From this spot it is hidden at ', 'Von diesem Platz aus ist ') + (GER ? (sun ? 'sie um ' : 'er um ') : '') + at + TX('.', ' verdeckt.') + '</div>' : '';
-  $('cmpTxt').innerHTML = '<div class="go">' + go + '</div>' + (more ? '<div>' + more + '</div>' : '') + (where ? '<div class="muted">' + where + '</div>' : '') + (CMP.got ? hid : '');
+    go = '<span class="okc">✓ ' + TX('Facing ', 'Richtung ') + to + '</span>';
+    more = sun ? TX('Don’t look straight at it.', 'Nicht direkt hineinschauen.') : fists(alt).replace(/^./, (x) => x.toUpperCase()) + '.';
+    if (tilt) { const dv = alt - CMP.up; more += ' ' + (Math.abs(dv) <= 8 ? TX('Right on it.', 'Genau drauf.') : dv > 0 ? TX('Tilt up a little.', 'Etwas höher.') : TX('Tilt down a little.', 'Etwas tiefer.')); }
+  } else go = rel > 0 ? TX('Turn right', 'Dreh dich nach rechts') : TX('Turn left', 'Dreh dich nach links');
+  const hid = upNow && !ok ? '<div class="badc">' + TX('Hidden from this spot at ', 'Von hier aus um ') + at + TX('.', ' verdeckt.') + '</div>' : '';
+  $('cmpTxt').innerHTML = '<div class="go">' + go + '</div>' + (more ? '<div>' + more + '</div>' : '') + (CMP.got ? hid : '');
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') compassStop(); });
 $('cmpStop').onclick = compassStop;

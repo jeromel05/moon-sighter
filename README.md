@@ -35,22 +35,20 @@ Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out t
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
-- **Green**: the moon is in view at the chosen time.
-- **Red**: a building or tree is in the way.
-- **Whole night** colours each spot by how long it sees the moon over the night instead.
+The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow mint, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead.
 
 <p align="center">
-  <img src="docs/screenshots/2-results.png" width="300" alt="Map covered with green and red dots for visible and blocked spots">
+  <img src="docs/screenshots/2-results.png" width="300" alt="Map with the streets where the moon is visible glowing mint">
 </p>
 
 ### 3. Tap a spot
 
 The map zooms in and draws the line of sight towards the moon, out to the edge of the map, so you can follow it along the streets. The spot card shows:
 - when the moon is in view there;
-- whether it is visible at the chosen time, and where to look: "Face **south-east** (128°) and look up **34°**, about 3½ fists above the horizon at arm's length. It is 9° clear of the rooftops there." When it only just clears the skyline, the card warns that a roof edge or an unlisted tree may hide it; when it is hidden, it says from when it is in view;
-- three buttons: **🧭 Compass**, **Google Maps** to open the spot there, and **Share** to send the spot and its times to someone. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and the angle in the middle ("Turn right 40°", then "✓ You are facing the moon"). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, and the card says whether to tilt up or down. Phone compasses are often 10–20° off in a city, so it suggests calibrating with a figure 8.
+- whether it is visible at the chosen time, and where to look, in a few words: "Look **south-east**, about 3½ fists up." When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
+- three buttons: **Compass**, **Google Maps** to open the spot there, and **Share** to send the spot and its times to someone. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
 
-Below that is the skyline from that spot. The yellow line is the moon's path across the night, with its hours marked. Dark shapes are buildings, and the dashed green outline shows trees (dashed while they have no leaves).
+Below that is the skyline from that spot. The mint line is the moon's path across the night, with its hours marked. Dark shapes are buildings, and the dashed green outline shows trees (dashed while they have no leaves).
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
@@ -60,9 +58,9 @@ Below that is the skyline from that spot. The yellow line is the moon's path acr
 
 ### 4. Scrub through the night
 
-The timeline shows the moon's height from 16:00 to 08:00. The green bar marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow.
+The timeline shows the moon's height from 16:00 to 08:00, in the same mint as its light on the map. The mint bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow.
 
-Below the timeline, **Planets and stars to spot** lists what is bright enough to see through Berlin's light pollution at that time. That means the naked-eye planets and the three most visible constellations, each with a direction and height. The list accounts for:
+On the **Sky** tab, **Planets and stars to spot** lists what is bright enough to see through Berlin's light pollution at that time. That means the naked-eye planets and the three most visible constellations, each with a direction and height. The list accounts for:
 - twilight;
 - the moon's glare;
 - haze low down;
@@ -110,7 +108,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
 
-Trees in leaf count as shade from late April to early November. With the forecast on, the summary and the spot card also give the hours of real sunshine expected. For a spot on a street, the card lists the days of the coming year when the sun rises or sets in line with it, low enough to shine down the street.
+Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, the card lists the days of the coming year when the sun rises or sets in line with it, low enough to shine down the street.
 
 <p align="center">
   <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: yellow spots in the sun, blue spots in shade">
@@ -129,15 +127,14 @@ The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab m
 - in sun mode: solstices, equinoxes and solar eclipses.
 
 The cloud and rain forecast for the next 16 days appears in several places:
-- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain in blue (the likelier, the stronger);
-- as a one-line summary ("cloudy until 20:40, then partly cloudy · 🌧 rain likely 21:00–23:00"), which also warns of fog and haze;
+- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain as short blue streaks below it (the likelier, the stronger);
 - under the timeline, for the chosen time ("☁ 80% overcast · 🌧 60% rain (0.8 mm)");
 - next to each coming night (🌧 when rain is likely);
 - on each spot card, with the highest chance of rain while the moon is in view there;
 - next to each event.
 
 <p align="center">
-  <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band and the forecast line: cloudy until 20:40, partly cloudy until 22:55">
+  <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band">
   &nbsp;
   <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky: full moon, the moon near Jupiter, the Geminids, a supermoon">
 </p>
@@ -159,7 +156,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Stars** | 79 bright stars and 20 well-known figures, positions from PyEphem for this epoch. |
 | **Buildings** | Shapes from OpenStreetMap (Geofabrik's Berlin extract). Heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Roof shapes are not modelled. |
 | **Trees** | Height and crown width of every street and park tree from Berlin's tree register. Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
-| **Spots** | Along streets, on both pavements: 3 m in front of the buildings (at most 12 m from the middle of the street; 7 m where there are no buildings), so the sunny and the shaded side of a street show separately. Along paths and bridges, in the middle; in parks and squares, on a grid. |
+| **Spots** | Along streets, on both pavements: 3 m in front of the buildings (at most 12 m from the middle of the street; 7 m where there are no buildings), so the sunny and the shaded side of a street show separately. Along paths and bridges, in the middle; in parks and squares, on a grid. On the map the results are drawn as one field of light. Along a street or path, each point takes the value of its nearest spot, in an even band about a pavement wide, so a stretch with the same result is one uniform band and the two sides of a street stay apart. In a park, the grid points are blended, the nearest counting most, so a lit area stays lit until a dark point says otherwise. Buildings stay dark and shade is the plain map. |
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
 | **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
 | **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
@@ -236,6 +233,10 @@ The app's code lives in `src/`; `index.html` is generated from it. The parts in 
 node tools/build.js          # index.html from src/ (android-app/build.sh does this too)
 tests/run.sh                 # check it
 ```
+
+To see the raw spots without smoothing, turn on **Settings → Advanced → Show the raw spots**, or open the page with `?points` (`index.html?points`); either is remembered. Only the spots that see the moon (or sun) are drawn, in its colour; the others are left out. The switch is `DEV.points` in `src/app/09-map.js`.
+
+Settings has the everyday options at the top; spot spacing, the height used for buildings without one, coordinates, loading a data file and the demo city sit under **Advanced**.
 
 ### Tests
 

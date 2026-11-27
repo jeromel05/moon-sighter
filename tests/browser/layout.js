@@ -19,7 +19,7 @@ const audit1 = `(() => {
 // every tab in turn, then back to the map
 const audit = `await (async () => { const out = []; for (const t of ['map', 'sky', 'events', 'settings']) { document.getElementById('tb-' + t).click(); await new Promise((r) => setTimeout(r, 300)); out.push(...${audit1}.map((x) => t + ': ' + x)); } document.getElementById('tb-map').click(); return out; })()`;
 const clean = (v) => v.length === 0 || v.join(' | ');
-const openAll = { eval: "document.getElementById('about').open = true; 1" };
+const openAll = { eval: "document.getElementById('about').open = true; document.getElementById('advanced').open = true; 1" };
 module.exports = [
   ...L.ready, openAll,
   { eval: audit, label: 'English, first screen', expect: clean },

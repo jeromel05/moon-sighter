@@ -1,7 +1,7 @@
 // ---------- init ----------
 window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
-bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').selectedIndex = 0; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').value = '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
@@ -26,7 +26,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
       if (ix && ix.format === 'moonspots-tiles/2') {
         S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
         try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
-        [...$('preset').options].forEach((o) => { const p = PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
+        [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
         idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
@@ -50,4 +50,4 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV }; // for the test scripts

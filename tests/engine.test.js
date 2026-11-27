@@ -111,6 +111,19 @@ test('street spots stand on both pavements, 3 m in front of the walls; paths kee
   assert.ok(Math.abs(Core.wallDist(sc, 0, 0, 0, 1, 40) - 10) < 1e-6); assert.equal(Core.wallDist(sc, 0, 0, 1, 0, 40), null);
 });
 
+test('a narrow street split into two ways keeps its pavement spots at the join', () => {
+  const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  const rect = (x0, y0, x1, y1) => [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1), ll(x0, y0)];
+  const scene = (split) => Core.buildScene([
+    { c: 'building', t: { building: 'yes', height: '20' }, rings: [{ pts: rect(-150, 5, 150, 35), inner: false }] },
+    { c: 'building', t: { building: 'yes', height: '20' }, rings: [{ pts: rect(-150, -35, 150, -5), inner: false }] },
+    ...(split ? [[-140, 1], [1, 140]] : [[-140, 140]]).map(([a, b]) => ({ c: 'road', t: { highway: 'residential', name: 'Engstraße' }, rings: [{ pts: [ll(a, 0), ll(b, 0)], inner: false }] }))
+  ], { defaultHeight: 18, lat0: 52.5, lon0: 13.4 });
+  const count = (sc) => { const c = Core.candidates(sc, 0, 0, 100, 10, 6000); let n = 0; for (let i = 0; i < c.n; i++) if (c.side[i] >= 0 && Math.abs(c.x[i]) < 8) n++; return n; };
+  const whole = count(scene(false)), split = count(scene(true));
+  assert.ok(whole >= 2 && split >= whole, `spots by the join: ${split} with two ways, ${whole} with one`);
+});
+
 test('the two pavements see different skies: the south wall shades its own pavement', () => {
   const sc = streetScene(), hn = new Float32Array(Core.NB), hs = new Float32Array(Core.NB);
   Core.horizonAt(sc, 0, 7, 1.6, 600, hn, 0); Core.horizonAt(sc, 0, -7, 1.6, 600, hs, 0);

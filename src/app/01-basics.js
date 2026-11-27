@@ -15,6 +15,7 @@ const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel'
 const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
@@ -22,14 +23,14 @@ const DE_TEXT = [
   ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um es auf der Karte zu sehen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
-  ['#leaf option[value=auto]', 'Nach Jahreszeit (Laub Apr. – Nov.)'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
+  ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
-  ['#cmpHint', 'Halte das Handy flach oder hoch wie eine Kamera. In der Stadt liegen Kompasse oft 10–20° daneben: Schwenke das Handy in einer Acht, um ihn zu kalibrieren.'],
+  ['#cmpHint', 'Kompass ungenau? Schwenk das Handy in einer Acht.'],
   ['#tb-map span', 'Karte'], ['#tb-sky span', 'Himmel'], ['#tb-events span', 'Ereignisse'], ['#tb-settings span', 'Einstellungen'],
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#settings h2', 'Kartendaten'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],

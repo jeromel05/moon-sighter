@@ -39,7 +39,6 @@
 
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
-  <div id="cloudSum" class="hide"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
   <div id="tNow" class="tnow"></div>
 </section>
@@ -72,7 +71,7 @@
       </svg>
     </div>
     <div id="cmpTxt" class="cmptxt"></div>
-    <div class="muted cmphint" id="cmpHint">Hold the phone flat, or up like a camera. City compasses are often 10–20° off: wave the phone in a figure 8 to calibrate.</div>
+    <div class="muted cmphint" id="cmpHint">Compass off? Wave the phone in a figure 8.</div>
   </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
@@ -122,26 +121,32 @@
   <h2 id="settingsH">Settings</h2>
   <div class="grid" style="margin-top:10px">
     <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
-    <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
-    <div class="span2"><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season (leaves Apr – Nov)</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
+    <div><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
     <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
     <div class="span2"><label for="preset">Jump to</label><select id="preset"></select></div>
-    <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
-    <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
   </div>
-  <h2 style="margin-top:16px">Map data</h2>
+  <h2 id="dataH" style="margin-top:18px">Map data</h2>
   <div id="dataInfo" class="muted">No data loaded yet.</div>
   <div id="packList" class="list" style="margin-top:6px"></div>
-  <div class="row" style="margin-top:8px">
-    <button id="btnFile">Load file…</button>
-    <button id="btnDemo">Demo city</button>
-    <button id="btnSave" class="hide">Save data file</button>
-    <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
-  </div>
+  <details id="advanced">
+    <summary>Advanced</summary>
+    <div class="grid" style="margin-top:10px">
+      <div><label for="spacing">Spot spacing</label><select id="spacing"><option value="20">20 m</option><option value="30" selected>30 m</option><option value="45">45 m</option></select></div>
+      <div><label for="defh">Height if unknown</label><select id="defh"><option value="12">12 m</option><option value="15">15 m</option><option value="18" selected>18 m</option><option value="22">22 m</option><option value="26">26 m</option></select></div>
+      <div class="span2"><label class="check"><input type="checkbox" id="rawPts"> Show the raw spots (no smoothing)</label></div>
+      <div class="span2"><label for="latlon">Coordinates</label><input id="latlon" inputmode="decimal" autocomplete="off" placeholder="52.4990, 13.4177"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnFile">Load file…</button>
+      <button id="btnDemo">Demo city</button>
+      <button id="btnSave" class="hide">Save data file</button>
+      <input type="file" id="file" accept=".json,.geojson,application/json" class="hide">
+    </div>
+  </details>
 </section>
 
 <details class="card" id="about">

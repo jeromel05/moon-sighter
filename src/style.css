@@ -1,4 +1,4 @@
-:root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#4ade80;--bad:#f0647e}
+:root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#5cf0a6;--bad:#f0647e}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
@@ -38,7 +38,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -66,13 +66,14 @@ ul.notes li{margin:3px 0}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 details.card>summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--tx);list-style:none;margin:0;display:flex;justify-content:space-between}
 details.card>summary::-webkit-details-marker{display:none}
+#advanced{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}#advanced>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}#advanced>summary::-webkit-details-marker{display:none}#advanced>summary::after{content:'';width:7px;height:7px;margin:3px 6px 0 0;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);transition:transform .2s}#advanced[open]>summary::after{transform:rotate(-135deg)}
 details.card>summary::after{content:'';width:8px;height:8px;margin:5px 6px 0 0;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:transform .2s}
 details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
-body.sun{--moon:#ffb547}
+body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
 @media (max-width:400px){#topbar{gap:4px;padding:8px 0}.seg button{padding:0 7px}.datebar{gap:3px}.datebar .ic{min-width:34px;width:34px}.datepick{min-width:0;padding:0 8px}}
@@ -115,3 +116,6 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 @media (min-width:800px){#tabs{left:50%;right:auto;width:760px;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
 .evm{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);opacity:.85;margin:14px 0 2px}.evm:first-child{margin-top:4px}.evm+.it{border-top:0}
 .card{scroll-margin-top:calc(66px + env(safe-area-inset-top))} /* a jump to a card stops below the sticky date bar */
+/* polish */
+#top .it>span:last-child{white-space:nowrap;padding-left:10px}
+.acts>*{flex:1 1 auto}.acts svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;flex:none}

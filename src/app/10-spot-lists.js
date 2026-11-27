@@ -15,9 +15,9 @@ function renderSpot() {
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
     (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
-    '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '">🧭 ' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '">Google Maps</a>' +
-    '<button id="shareSpot" type="button">' + TX('Share', 'Teilen') + '</button></div>';
+    '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a>' +
+    '<button id="shareSpot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>' + TX('Share', 'Teilen') + '</button></div>';
   $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
@@ -71,11 +71,11 @@ const dirWord = (az) => (GER ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'S�
 function fists(a) {
   if (a < 4) return TX('just above the horizon', 'knapp über dem Horizont');
   const f = Math.round(a / 5) / 2, s = f % 1 ? (Math.floor(f) || '') + '½' : String(f);
-  return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' above the horizon at arm’s length', ' über dem Horizont, mit ausgestrecktem Arm');
+  return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' up', ' hoch');
 }
 // a small north-up dial with the direction of the moon (or sun), like the map
 function miniDial(az, clear) {
-  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().col : '#f0647e';
+  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().seen : '#f0647e';
   return '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="20" fill="#131a30" stroke="#2c375c" stroke-width="1.5"/>' +
     '<path d="M0 -20 L-3 -14 L3 -14 Z" fill="#f0647e"/><line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"' + (clear ? '' : ' stroke-dasharray="3 2"') + '/>' +
     '<circle r="2" fill="#97a0c0"/><circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + c + '"/></svg>';
@@ -87,12 +87,13 @@ function renderSpotLine() {
   const tr = S.track, k = S.tIdx, az = tr.az[k], h = Core.maxHorizon(S.hor, S.sel * NB, az), hb = Core.maxHorizon(S.horBare, S.sel * NB, az), a = tr.alt[k], d = Bd().disc, sun = isSun();
   const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
   const up = a > d, clear = up && a - d > h, edge = S.leafNow && h > hb + 0.2 ? TX('the treetops', 'den Baumkronen') : TX('the rooftops', 'den Dächern');
-  const dir = '<b>' + dirWord(az) + '</b> (' + Math.round(az) + '°)', m = Math.round(Math.abs(a - d - h));
+  // short: a direction word and a height in fists (no degrees: nobody reads them in the street)
+  const dir = '<b>' + dirWord(az) + '</b>';
   let look = '';
-  if (up && !sun) look = clear ? TX('Face ', 'Schau nach ') + dir + TX(' and look up ', ' und ') + '<b>' + Math.round(a) + '°</b>' + TX('', ' nach oben') + ', ' + fists(a) + '. ' +
-      (h < 2 ? TX('Nothing blocks the view that way.', 'In diese Richtung ist der Blick frei.') : a - d - h < 3 ? '<span class="warn">' + TX('Only just clear of ', 'Nur knapp über ') + edge + TX(': a roof edge or a tree not in the tree register may hide it.', ': eine Dachkante oder ein Baum, der nicht im Baumkataster steht, kann ihn verdecken.') + '</span>' : TX('It is ', 'Er steht dort ') + m + TX('° clear of ', '° über ') + edge + TX(' there.', '.'))
-    : TX('It is to the ', 'Er steht im ') + dir + ', ' + Math.round(a) + TX('° up, but ', '° hoch, aber ') + m + TX('° below ', '° unter ') + edge + TX(' from here.', ', von hier aus gesehen.');
-  else if (up) look = TX('The sun is in the ', 'Die Sonne steht im ') + dir + ', ' + Math.round(a) + TX('° up, ', '° hoch, ') + m + (clear ? TX('° clear of ', '° über ') : TX('° behind ', '° hinter ')) + edge + '.';
+  if (up && !sun) look = clear ? TX('Look ', 'Schau nach ') + dir + ', ' + fists(a) + '.' +
+      (h >= 2 && a - d - h < 3 ? ' <span class="warn">' + TX('Only just above ', 'Nur knapp über ') + edge + '.</span>' : '')
+    : TX('Behind ', 'Hinter ') + edge + TX(', to the ', ', im ') + dir + '.';
+  else if (up) look = (sun ? TX('Sun to the ', 'Sonne im ') : '') + dir + ', ' + (clear ? TX('above ', 'über ') : TX('behind ', 'hinter ')) + edge + '.';
   if (!clear) { // when it comes into view (later this night or day)
     const nx = spotWindows(S.sel).find(([s0]) => s0 > k);
     look += (look ? ' ' : '') + (nx ? (sun ? TX('In the sun from ', 'In der Sonne ab ') : TX('In view from ', 'Sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>.' : sun ? TX('No more sun here this day.', 'An diesem Tag hier keine Sonne mehr.') : TX('No clear view later this night.', 'Später in dieser Nacht kein freier Blick.'));
@@ -103,9 +104,9 @@ function renderSpotLine() {
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
-  const cv = $('pano'), { c, W, H } = fitCanvas(cv, 190); c.clearRect(0, 0, W, H);
+  const cv = $('pano'), { c, W, H } = fitCanvas(cv, 200); c.clearRect(0, 0, W, H);
   if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
-  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 6, R = 6, pw = W - L - R, ph = H - T - B;
+  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
   const X = (az) => L + pw * (az - A0) / (A1 - A0), Y = (a) => T + ph * (1 - a / maxA);
   const g = c.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, '#0b1126'); g.addColorStop(1, '#1f2a52'); c.fillStyle = g; c.fillRect(L, T, pw, ph);
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1; c.textAlign = 'center';
@@ -116,7 +117,7 @@ function drawPano() {
   for (let k = 0; k < n; k++) {
     if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
-    c.fillStyle = ok ? (act ? Bd().col : '#a58c45') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = ok ? (act ? Bd().seen : 'rgba(' + Bd().rgb + ',.4)') : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees in leaf (green; outline only when bare tonight), then buildings
@@ -124,7 +125,7 @@ function drawPano() {
   if (S.horLeaf) { sil(S.horLeaf); if (S.leafNow) { c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); } else { c.strokeStyle = 'rgba(63,143,90,.6)'; c.setLineDash([3, 3]); c.lineWidth = 1; c.stroke(); c.setLineDash([]); } }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
-  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().col : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
+  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
 }
 
 // ---------- lists ----------

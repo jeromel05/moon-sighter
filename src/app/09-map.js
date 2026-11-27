@@ -71,19 +71,90 @@ function drawStatic(c, W, H, sc, V) {
     c.textAlign = 'left';
   }
 }
-function colorFor(i) {
-  const tr = S.track, v = S.vis, n = tr.n;
-  if (S.mode === 'now') {
-    if (tr.alt[S.tIdx] <= Bd().disc) return '#4a4f66';
-    const cl = v.clr[i * n + S.tIdx];
-    if (isSun()) { if (cl <= 0) return '#3e4c86'; const f = Math.min(cl, 15) / 15; return 'rgb(' + Math.round(228 + 27 * f) + ',' + Math.round(160 + 62 * f) + ',' + Math.round(52 + 50 * f) + ')'; }
-    if (cl > 0) { const f = Math.min(cl, 20) / 20; return 'rgb(' + Math.round(40 + 140 * f) + ',' + Math.round(170 + 80 * f) + ',' + Math.round(100 + 90 * f) + ')'; }
-    return '#9a3a52';
+// The raw spots instead of the light, to see the measurements without smoothing: Settings → Advanced → "Show the
+// raw spots", or open the page with ?points (both remembered). Only the spots that see the moon (or sun) are drawn,
+// in its light's colour, fainter the shorter they see it in the whole-night view; the rest is left out to keep it calm.
+const DEV = { points: /[?&]points\b/.test(location.search) || (() => { try { return localStorage.getItem('moonspots-points') === '1'; } catch (e) { return false; } })() };
+$('rawPts').checked = DEV.points;
+$('rawPts').onchange = () => { DEV.points = $('rawPts').checked; try { localStorage.setItem('moonspots-points', DEV.points ? '1' : '0'); } catch (e) { /* session only */ } drawMap(); };
+function drawPoints(c, W, H, V) {
+  const C = S.cand, rad = Math.max(2, Math.min(6, V.scale * S.spacing * 0.3)), sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
+  if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) return;
+  c.fillStyle = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon) + ')';
+  for (let i = 0; i < C.n; i++) { const f = lightOf(i); if (f <= 0) continue; const x = sx(C.x[i]), y = sy(C.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = 0.3 + 0.7 * f; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+}
+// The results as light on the city, as one field rather than a shape per spot (worked out in drawLight: streets and
+// paths in even bands of their nearest spot's value, parks blended). Being one field, overlapping reaches get one
+// colour, and parallel ways next to each other melt into one band. It is worked out on a coarse grid (2 px), drawn up
+// smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
+// map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
+const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
+const LIGHT = { sun: BODY.sun.rgb, moon: BODY.moon.rgb };
+function lightOf(i) { // 0 (dark) … 1 (brightest)
+  const v = S.vis; let f;
+  if (S.mode === 'now') f = v.clr[i * S.track.n + S.tIdx] > 0 ? 1 : 0; // seen or not: one even light, no patchwork of clearances
+  else { const val = S.mode === 'total' ? v.mins[i] : v.longest[i]; if (val <= 0) return 0; const r = Math.min(1, val / (S.maxVal || 1)); f = 0.15 + 0.85 * r * r; } // squared: most spots see it for a good while, so stretch the top
+  return S.edge[i] ? f * 0.5 : f;
+}
+function drawLight(c, W, H, V) {
+  const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
+  if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
+  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
+  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.drawImage(L, x, y, w, h); c.restore(); };
+  if (light && light.key === key) {
+    if (light.cx === V.cx && light.cy === V.cy && light.scale === V.scale) return put(0, 0, W, H);
+    if (gestureOn) { const k = V.scale / light.scale; return put(W / 2 - W / 2 * k + (light.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (light.cy - V.cy) * V.scale, W * k, H * k); }
   }
-  const val = S.mode === 'total' ? v.mins[i] : v.longest[i];
-  if (val <= 0) return '#4a4f66';
-  const f = Math.min(1, val / (S.maxVal || 1));
-  return 'rgb(' + Math.round(80 + 165 * f) + ',' + Math.round(50 + 160 * f) + ',' + Math.round(150 - 40 * f) + ')';
+  // the field on a grid of CS px cells. Streets and paths: each cell takes the value of its nearest spot (constant
+  // until halfway to the next one), within a band about a pavement wide that runs evenly along the way, so a stretch
+  // of spots with the same result is one uniform band. Parks: a weighted blend of the grid points around, the nearest
+  // counting most, so a lit part of a park stays lit until a dark point says otherwise. Where both reach, the street
+  // or path decides.
+  const CS = 2, GW = Math.ceil(W / CS) + 1, GH = Math.ceil(H / CS) + 1, N = GW * GH;
+  const wd = new Float32Array(N).fill(1), wv = new Float32Array(N), sw = new Float32Array(N), swv = new Float32Array(N), reach = new Float32Array(N);
+  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180;
+  for (let i = 0; i < C.n; i++) {
+    const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
+    const px = (C.x[i] - V.cx) * sc + W / 2, py = H / 2 - (C.y[i] - V.cy) * sc, R = Math.max(aL, aC) * sc + CS;
+    if (px < -R || py < -R || px > W + R || py > H + R) continue;
+    const val = lightOf(i), ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
+    const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
+    const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
+    for (let gy = h0; gy <= h1; gy++) {
+      const dy = -(gy * CS - py) / sc; // metres north of the spot
+      for (let gx = g0; gx <= g1; gx++) {
+        const dx = (gx * CS - px) / sc, u = (dx * ux + dy * uy) * iL, v = (dx * uy - dy * ux) * iC, q = gy * GW + gx;
+        if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; wv[q] = val; } continue; } // u^8: square ends, an even band
+        const d2 = u * u + v * v; if (d2 >= 1) continue;
+        const k = 1 - d2, w = k * k * k / (d2 + 0.03); sw[q] += w; swv[q] += w * val; if (k > reach[q]) reach[q] = k;
+      }
+    }
+  }
+  // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
+  if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
+  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = isSun() ? LIGHT.sun : LIGHT.moon;
+  for (let q = 0; q < N; q++) {
+    const o = q * 4; pix[o + 3] = 255; let a;
+    if (wd[q] < 1) a = wv[q];
+    else if (sw[q]) { const r = Math.min(1, reach[q] / 0.45); a = (swv[q] / sw[q]) * r * r * (3 - 2 * r); }
+    else continue;
+    a *= 0.72; // a glow, not paint: the map shows through
+    pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a;
+  }
+  f.putImageData(img, 0, 0);
+  if (L.width !== mapCv.width || L.height !== mapCv.height) { L.width = mapCv.width; L.height = mapCv.height; }
+  const h = L.getContext('2d'); h.setTransform(1, 0, 0, 1, 0, 0); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = 'high';
+  h.fillStyle = '#000'; h.fillRect(0, 0, L.width, L.height); h.filter = 'blur(' + (CS * dpr * 0.9).toFixed(1) + 'px)'; h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr); h.filter = 'none'; // the blur rounds off the grid
+  // buildings stay dark
+  h.setTransform(dpr, 0, 0, dpr, 0, 0); h.fillStyle = '#000';
+  const sx = (x) => (x - V.cx) * sc + W / 2, sy = (y) => H / 2 - (y - V.cy) * sc;
+  if (S.scene) for (const o of S.scene.occ) {
+    if (sx(o.bb[2]) < 0 || sx(o.bb[0]) > W || sy(o.bb[1]) < 0 || sy(o.bb[3]) > H) continue;
+    h.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) h.lineTo(sx(r[i]), sy(r[i + 1])); else h.moveTo(sx(r[i]), sy(r[i + 1])); } h.closePath(); } h.fill('evenodd');
+  }
+  light = { key, cx: V.cx, cy: V.cy, scale: V.scale };
+  put(0, 0, W, H);
 }
 function drawMap() {
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
@@ -94,14 +165,18 @@ function drawMap() {
   drawBase(c, W, H, sc, V);
   if (S.cand && S.vis && S.track) {
     if (S.mode !== 'now') { let m = 0; const a = S.mode === 'total' ? S.vis.mins : S.vis.longest; for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
-    const rad = Math.max(2, Math.min(7, V.scale * S.spacing * 0.42));
-    for (let i = 0; i < S.cand.n; i++) { const x = sx(S.cand.x[i]), y = sy(S.cand.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue; c.globalAlpha = S.edge[i] ? 0.4 : 1; c.fillStyle = colorFor(i); c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
-    c.globalAlpha = 1;
+    const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
+    if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
+      const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
+      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 46;
+      c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
+    }
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
       if (alt > 0) { // the line of sight: a bright stretch with the moon (or sun), then thinner to the edge of the map, to follow along the streets
         const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
-        c.strokeStyle = ok ? Bd().col : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+        c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
         c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
         c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
         c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
@@ -123,9 +198,10 @@ function drawMap() {
   c.restore();
   // legend
   const lg = $('legend');
-  if (S.mode === 'now') lg.innerHTML = isSun() ? '<span><i class="sw" style="background:#ffd466"></i>' + TX('in the sun', 'in der Sonne') + '</span><span><i class="sw" style="background:#3e4c86"></i>' + TX('in shade', 'im Schatten') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('sun down', 'Sonne unter') + '</span>'
-    : '<span><i class="sw" style="background:#4ade80"></i>' + TX('moon visible', 'Mond sichtbar') + '</span><span><i class="sw" style="background:#9a3a52"></i>' + TX('blocked', 'verdeckt') + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('moon down', 'Mond unter') + '</span>';
-  else lg.innerHTML = '<span><i class="sw" style="background:#f5d36b"></i>' + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span><i class="sw" style="background:#6a4a96"></i>' + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span><i class="sw" style="background:#4a4f66"></i>' + TX('none', 'keine') + '</span>';
+  const lc = 'rgb(' + (isSun() ? LIGHT.sun : LIGHT.moon).join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
+  if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
+  else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
+  else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
@@ -150,7 +226,7 @@ function drawMap() {
       if (best >= 0) { select(best); return; }
     }
     const ll = MP.toLL(V.cx + (p.x - W / 2) / V.scale, V.cy - (p.y - H / 2) / V.scale);
-    $('preset').selectedIndex = -1; $('mapHint').classList.add('gone'); setCenter(ll[0], ll[1]); setStatus(''); drawMap();
+    $('preset').value = ''; $('mapHint').classList.add('gone'); setCenter(ll[0], ll[1]); setStatus(''); drawMap();
   }
 })();
 function fitScale() { const W = mapCv.clientWidth || 320, H = parseFloat(mapCv.style.height) || 320; return Math.min(W, H) / 2 / (S.radius * 1.12); }

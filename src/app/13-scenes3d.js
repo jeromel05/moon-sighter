@@ -135,10 +135,10 @@ function drawSky(c, W, H, sun) {
   if (cur) {
     // ghosts of the two previous passes, fading, so playback shows the path shifting from night to night
     const seen = new Set([cur.top.t]);
-    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().col], 1.6, al); } });
+    [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, () => [Bd().seen], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
-    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().col, ahead]; }, 3, 1);
+    const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : Bd().seen, ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
@@ -221,7 +221,7 @@ function drawOrbit(c, W, H) {
     const a = P(0, 0, -Re * 1.6), b = P(0, 0, Re * 1.8); c.strokeStyle = 'rgba(200,205,227,.7)'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); label(c, 'N', b[0], b[1] - 4, '#c8cde3', 10);
     const bn = [Math.cos(ph) * Math.cos(rot), Math.cos(ph) * Math.sin(rot), Math.sin(ph)], bq = P(bn[0] * Re, bn[1] * Re, bn[2] * Re), front = dot3(bn, cam.toCam) > 0;
     const up = Astro.moonPos(V3.t, S.lat, S.lon).alt > 0, mq = P(...mv);
-    c.strokeStyle = up ? '#4ade80' : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.strokeStyle = up ? BODY.moon.seen : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     c.fillStyle = front ? '#ff6b8a' : 'rgba(255,107,138,.4)'; c.beginPath(); c.arc(bq[0], bq[1], 3.5, 0, 7); c.fill(); label(c, 'Berlin', bq[0] + (bq[0] > o[0] ? 24 : -24), bq[1] + 4, '#eef0fa', 11);
   } });
   // the moon, shaded by the sun (its phase as seen from Earth follows)
@@ -244,8 +244,8 @@ function fit3() {
 }
 function legend3() {
   $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
-    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:#4ade80"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
+    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
+    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }

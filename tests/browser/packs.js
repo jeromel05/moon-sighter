@@ -18,7 +18,7 @@ module.exports = [
   { wait: "__S.cand && __S.vis && !__S.busy && __S.bakedKey.includes('20_27') && document.querySelector('#nights .it')", label: 'results after the download', ms: 120000 },
   { eval: "({ stored: [...__S.packsHave.keys()], spots: __S.cand.n, buildings: __S.scene.stats.buildings, status: document.getElementById('status').textContent })", label: 'downloaded', expect: (v) => (v.stored.join() === 'test-north' && v.spots > 300 && v.buildings > 1000 && v.status === '') || JSON.stringify(v) },
   { eval: tilesStored, label: 'tiles stored', expect: (v) => v === 10 || v + ' tiles' },
-  { eval: "document.getElementById('settings').open = true; [...document.querySelectorAll('#packList .it')].map((d) => d.innerText.replace(/\\n/g, ' '))", label: 'Settings', expect: (v) => (/^Test north\s*on this device\s*Remove/.test(v[0]) && /^Test south\s*[\d.]+ MB\s*Download/.test(v[1])) || v },
+  { eval: "[...document.querySelectorAll('#packList .it')].map((d) => d.innerText.replace(/\\n/g, ' '))", label: 'Settings', expect: (v) => (/^Test north\s*on this device\s*Remove/.test(v[0]) && /^Test south\s*[\d.]+ MB\s*Download/.test(v[1])) || v },
   // after a reload the district is still there: no second question
   { cdp: 'Page.reload' }, { sleep: 500 }, ...L.ready,
   { eval: '__S.packsHave.size', label: 'remembered after reload', expect: (v) => v === 1 },
@@ -34,7 +34,7 @@ module.exports = [
   { eval: "[document.getElementById('updAsk').classList.contains('hide'), document.getElementById('status').textContent]", label: 'offer gone', expect: (v) => (v[0] && v[1] === 'Map data updated.') || v },
   { eval: tilesStored, label: 'still 10 tiles stored', expect: (v) => v === 10 || v + ' tiles' },
   // remove it in Settings: the stored tiles go too
-  { eval: "document.getElementById('settings').open = true; document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
+  { eval: "document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
   { eval: tilesStored, label: 'nothing left stored', expect: (v) => v === 0 || v + ' tiles left' },
   // outside Berlin
   L.pin(52.30, 13.10, true), { sleep: 800 },

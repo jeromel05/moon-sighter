@@ -25,7 +25,9 @@ function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return 
 function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
 function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
-const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27 }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0 } };
+// col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
+// map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): mint for the moon
+const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + MINT + ')', rgb: MINT }, sun: { name: 'sun', col: '#ffb547', fill: 'rgba(255,181,71,.2)', disc: 0, seen: '#ffb547', rgb: [255, 181, 71] } };
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
 function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }

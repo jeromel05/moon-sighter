@@ -381,28 +381,41 @@ const Core = (function () {
   const PATHS = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'track']);
   function candidates(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
-    const xs = [], ys = [], type = [], name = [], side = [], offs = [];
+    const xs = [], ys = [], type = [], name = [], side = [], offs = [], dirs = [];
     const seen = new Set(), q = spacing * 0.6;
-    const add = (x, y, t, nm, sd, of) => {
+    const add = (x, y, t, nm, sd, of, dr) => {
       const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > radius * radius) return;
       const qq = sd >= 0 ? 4 : q, k = Math.round(x / qq) + ',' + Math.round(y / qq) + (sd >= 0 ? 's' : ''); if (seen.has(k)) return; // pavements on a finer grid, so both sides of a narrow street stay
       if (inBuilding(scene, x, y)) return;
-      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm); side.push(sd >= 0 ? sd : NaN); offs.push(of || 0);
+      seen.add(k); xs.push(x); ys.push(y); type.push(t); name.push(nm); side.push(sd >= 0 ? sd : NaN); offs.push(of || 0); dirs.push(dr >= 0 ? dr : NaN);
     };
-    for (const r of scene.roads) {
-      const p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
+    // the carriageways nearby, on a 20 m grid: a pavement spot that would stand in the middle of another road (a side
+    // street's spot inside the junction) is left out. A road with the same name is no other road: one street is often
+    // several ways end to end, and a narrow street's pavement spot by the join would otherwise count as on the next one
+    const RG = 20, rgrid = new Map(), roads = scene.roads;
+    roads.forEach((r, ri) => { if (r.bridge || PATHS.has(r.hw)) return; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
+      const x0 = Math.min(p[i], p[i + 2]) - 5, x1 = Math.max(p[i], p[i + 2]) + 5, y0 = Math.min(p[i + 1], p[i + 3]) - 5, y1 = Math.max(p[i + 1], p[i + 3]) + 5;
+      if (x0 > cx + radius + 30 || x1 < cx - radius - 30 || y0 > cy + radius + 30 || y1 < cy - radius - 30) continue;
+      for (let gx = Math.floor(x0 / RG); gx <= Math.floor(x1 / RG); gx++) for (let gy = Math.floor(y0 / RG); gy <= Math.floor(y1 / RG); gy++) { const k = gx + ',' + gy; let l = rgrid.get(k); if (!l) rgrid.set(k, l = []); l.push(ri, i); }
+    } });
+    const onOtherRoad = (x, y, own) => { const l = rgrid.get(Math.floor(x / RG) + ',' + Math.floor(y / RG)); if (!l) return false;
+      for (let q = 0; q < l.length; q += 2) { const o = roads[l[q]]; if (l[q] === own || (o.name && o.name === roads[own].name)) continue; const p = o.pts, i = l[q + 1], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, L2 = dx * dx + dy * dy || 1;
+        const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), ex = ax + f * dx - x, ey = ay + f * dy - y; if (ex * ex + ey * ey < 25) return true; }
+      return false; };
+    for (let ri = 0; ri < roads.length; ri++) {
+      const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
         if (L === 0) continue;
         if (Math.min(x1, x2) > cx + radius + 15 || Math.max(x1, x2) < cx - radius - 15 || Math.min(y1, y2) > cy + radius + 15 || Math.max(y1, y2) < cy - radius - 15) { carry = 0; continue; }
-        const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+        const ux = (x2 - x1) / L, uy = (y2 - y1) / L, dr = (Math.atan2(ux, uy) * DEG + 360) % 180; // the way's direction, 0–180°
         let d = carry;
         while (d <= L) {
           const x = x1 + (x2 - x1) * d / L, y = y1 + (y2 - y1) * d / L;
-          if (mid) add(x, y, tp, r.name);
+          if (mid) add(x, y, tp, r.name, -1, 0, dr);
           else for (const s of [1, -1]) { // left and right of the street
             const nx = -uy * s, ny = ux * s, w = wallDist(scene, x, y, nx, ny, 40), off = w == null ? 7 : Math.min(12, Math.max(1.5, w - 3)), sx = x + nx * off, sy = y + ny * off;
-            if (!inAny(scene.waters, sx, sy)) add(sx, sy, 0, r.name, (Math.atan2(nx, ny) * DEG + 360) % 360, off);
+            if (!inAny(scene.waters, sx, sy) && !onOtherRoad(sx, sy, ri)) add(sx, sy, 0, r.name, (Math.atan2(nx, ny) * DEG + 360) % 360, off, dr);
           }
           d += spacing;
         }
@@ -423,15 +436,15 @@ const Core = (function () {
     for (const g of scene.greens) {
       if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
       const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name);
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); // off: the grid's spacing, for the map
     }
     let N = xs.length;
     if (N > maxN) { // thin out deterministically
       const step = N / maxN, keep = [];
       for (let i = 0; i < maxN; i++) keep.push(Math.floor(i * step));
-      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), side: Float32Array.from(keep.map((i) => side[i])), off: Float32Array.from(keep.map((i) => offs[i])), thinned: true };
+      return { n: keep.length, x: Float64Array.from(keep.map((i) => xs[i])), y: Float64Array.from(keep.map((i) => ys[i])), type: Uint8Array.from(keep.map((i) => type[i])), name: keep.map((i) => name[i]), side: Float32Array.from(keep.map((i) => side[i])), off: Float32Array.from(keep.map((i) => offs[i])), dir: Float32Array.from(keep.map((i) => dirs[i])), thinned: true };
     }
-    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, side: Float32Array.from(side), off: Float32Array.from(offs), thinned: false };
+    return { n: N, x: Float64Array.from(xs), y: Float64Array.from(ys), type: Uint8Array.from(type), name, side: Float32Array.from(side), off: Float32Array.from(offs), dir: Float32Array.from(dirs), thinned: false };
   }
 
   // ---------------- horizon ----------------

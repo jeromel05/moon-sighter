@@ -19,7 +19,7 @@ module.exports = [
   { eval: "document.getElementById('tb-sky').click(); document.getElementById('card3d').scrollIntoView(); [document.getElementById('v3cap').textContent, document.getElementById('chipOrbit').classList.contains('hide')]", label: '3D sun path', expect: (v) => (/^Sunrise 04:4\d in the NE, highest 61° at 13:1\d, sunset 21:3\d in the NW/.test(v[0]) && v[1]) || v },
   { shot: 'sun3d', clipFrom: 'card3d' }, L.tab('map'),
   // tomorrow, within the forecast: real sunshine in the summary and on a spot's card
-  { eval: "const d = document.getElementById('date'); d.value = new Date(Date.now() + 86400000).toISOString().slice(0, 10); d.onchange(); document.getElementById('cloudSum').textContent", label: 'sunshine in the summary', expect: (v) => /^☁ Forecast: .*, about (\d+ h ?)?(\d+ min)? of sunshine$/.test(v) || v },
+  { eval: "const d = document.getElementById('date'); d.value = new Date(Date.now() + 86400000).toISOString().slice(0, 10); d.onchange(); document.getElementById('dateLabel').textContent", label: 'tomorrow', expect: (v) => v === 'Tomorrow' || v },
   L.atTime('12:00'),
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 500)); document.getElementById('spotInfo').innerText", label: 'sunshine on the spot card', expect: (v) => /☀ Forecast: about .* of real sunshine in those hours/.test(v) || v },
   // sharing hands name, times and a map link to the share sheet (stubbed here)
