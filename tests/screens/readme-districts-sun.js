@@ -4,7 +4,7 @@
 const go = (lat, lon, click) => ({ eval: `__S.lat=${lat};__S.lon=${lon};document.getElementById('latlon').value='${lat}, ${lon}';document.getElementById('latlon').onchange();${click ? "document.getElementById('go').click();" : ''}1` });
 module.exports = [
   { wait: 'window.__S && __S.ready', ms: 30000 }, { sleep: 1200 },
-  { eval: "const s=document.createElement('style'); s.textContent='#topbar{position:static!important}'; document.head.appendChild(s); window.scrollTo(0,0); 1" },
+  { eval: "const s=document.createElement('style'); s.textContent='#topbar{position:static!important}#tabs{display:none!important}'; /* no tab bar over the shots; tabs are switched by script */ document.head.appendChild(s); window.scrollTo(0,0); 1" },
   { eval: "document.getElementById('mapHint').classList.add('gone');__S.view.scale=0.0105;__S.view.cx=-1500;__S.view.cy=-1800;window.dispatchEvent(new Event('resize'));1" }, { sleep: 600 },
   { shot: '1-pick', clipFrom: 'mapCard' },
   go(52.4572, 13.3200), { sleep: 900 }, { eval: "document.getElementById('go').click();1" },

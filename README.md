@@ -53,7 +53,7 @@ Below that is the skyline from that spot. The mint line is the moon's path acros
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
   &nbsp;
-  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 16:45 to 07:05, and the skyline panorama with the moon's arc">
+  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 19:20 to 07:10, look east about 2½ fists up, and the skyline with the moon's arc">
 </p>
 
 ### 4. Scrub through the night
@@ -67,7 +67,9 @@ On the **Sky** tab, **Planets and stars to spot** lists what is bright enough to
 - rooftops (it only counts things more than 10° up).
 
 <p align="center">
-  <img src="docs/screenshots/4-night.png" width="300" alt="Moon timeline with the time set to 06:00, and a list: Venus, Jupiter, Mars, Big Dipper, Auriga, Gemini">
+  <img src="docs/screenshots/4-night.png" width="300" alt="Moon timeline with the time set to 06:00">
+  &nbsp;
+  <img src="docs/screenshots/4-stars.png" width="300" alt="Planets and stars to spot at 06:00, each with a direction and height">
 </p>
 
 ### 5. Best spots and coming nights
@@ -108,12 +110,12 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
 
-Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, the card lists the days of the coming year when the sun rises or sets in line with it, low enough to shine down the street.
+Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, one line says when the sun next lines up with it, low enough to shine down the street ("Down the street at sunrise around 13 Mar (07:57)").
 
 <p align="center">
-  <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: yellow spots in the sun, blue spots in shade">
+  <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: the sunny streets and parks glow amber">
   &nbsp;
-  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Urbanstraße in sun mode: in the sun 05:35 to 20:45, with the sun's arc over the skyline">
+  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Dieffenbachstraße in sun mode: in the sun 05:30 to 20:35, the sun down the street around 13 March, and the sun's arc over the skyline">
 </p>
 
 ### 8. Sky events and clouds
@@ -128,15 +130,17 @@ The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab m
 
 The cloud and rain forecast for the next 16 days appears in several places:
 - as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain as short blue streaks below it (the likelier, the stronger);
-- under the timeline, for the chosen time ("☁ 80% overcast · 🌧 60% rain (0.8 mm)");
-- next to each coming night (🌧 when rain is likely);
-- on each spot card, with the highest chance of rain while the moon is in view there;
+- under the timeline, on a second line of its own for the chosen time ("80% overcast · 60% rain (0.8 mm)");
+- next to each coming night (a rain icon when rain is likely);
+- on each spot card, in one short line: cloud while the moon is in view there, the highest chance of rain, and in sun mode the real sunshine expected;
 - next to each event.
+
+Cloud, rain, fog and sunshine are marked with the same small line icons everywhere, in the colour of the text around them.
 
 <p align="center">
   <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band">
   &nbsp;
-  <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky: full moon, the moon near Jupiter, the Geminids, a supermoon">
+  <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky, by month: the moon near Jupiter, new moon, the Geminids, the moon near the Pleiades, a supermoon">
 </p>
 
 ### 9. German, and a red screen for the dark

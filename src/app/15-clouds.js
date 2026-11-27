@@ -28,9 +28,9 @@ function cloudAt(t) {
   const hour = (a) => (a && a[i + 1] != null ? a[i + 1] : null), sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
   return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun, pr: hour(p.pr), pp: hour(p.pp) };
 }
-// rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line ("🌧 60% rain")
+// rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line (the rain icon, "60% rain")
 const rainy = (c) => (c.pp != null && c.pp >= 50) || (c.pr != null && c.pr >= 0.5);
-const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ' · 🌧 ' + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
+const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ico('rain') + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
 const rainLikely = (tr, use) => { for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && rainy(c)) return true; } return false; };
 const maxRain = (tr, use) => { let m = null; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && c.pp != null) m = Math.max(m || 0, c.pp); } return m; };
 const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;

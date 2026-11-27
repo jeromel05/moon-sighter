@@ -119,3 +119,6 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 /* polish */
 #top .it>span:last-child{white-space:nowrap;padding-left:10px}
 .acts>*{flex:1 1 auto}.acts svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;flex:none}
+.ico{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* the line under the timeline: always two lines (where it is; then dusk and the weather), so it never jumps */
+.tnow .t1,.tnow .t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnow .t2{min-height:1.45em;font-size:14px;margin-top:1px}

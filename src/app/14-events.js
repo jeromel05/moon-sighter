@@ -177,7 +177,7 @@ function renderEvents() {
   $('evDot').classList.toggle('hide', !soon); if (soon) $('tb-events').setAttribute('aria-label', TX('Events: one coming up soon', 'Ereignisse: bald eines')); else $('tb-events').removeAttribute('aria-label');
   const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }); let last = '';
   el.innerHTML = all.length ? all.map((e) => { const c = cloudAt(e.t), m = month(e), head = m !== last ? '<div class="evm">' + m + '</div>' : ''; last = m; // the whole year, by month
-    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">' + ico('cloud') + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
     : '<span class="muted">' + TX('Nothing special in the next year.', 'Im nächsten Jahr nichts Besonderes.') + '</span>';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
 }

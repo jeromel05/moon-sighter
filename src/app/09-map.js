@@ -202,7 +202,7 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;

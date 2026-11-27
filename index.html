@@ -127,6 +127,9 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 /* polish */
 #top .it>span:last-child{white-space:nowrap;padding-left:10px}
 .acts>*{flex:1 1 auto}.acts svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;flex:none}
+.ico{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* the line under the timeline: always two lines (where it is; then dusk and the weather), so it never jumps */
+.tnow .t1,.tnow .t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnow .t2{min-height:1.45em;font-size:14px;margin-top:1px}
 </style>
 </head>
 <body>
@@ -1163,6 +1166,14 @@ const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel'
 const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+// small line icons for the weather (and sunshine), in the text's own colour: emoji look different on every phone
+const ICO = {
+  cloud: 'M7 18h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 18z',
+  rain: 'M7 14.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 14.5zM9.5 17.5l-1 3M12.8 17.5l-1 3M16.1 17.5l-1 3',
+  fog: 'M7 13.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 13.5zM5 17h14M7.5 20.5h9',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
+};
+const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
 const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
@@ -1726,7 +1737,7 @@ function drawTimeline() {
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
   }
   c.lineCap = 'butt';
-  if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.fillStyle = '#97a0c0'; c.font = '10px system-ui'; c.fillText('☁', 14, T + 8); c.font = '11px system-ui'; }
+  if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; c.fillStyle = Bd().seen; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
@@ -1745,8 +1756,11 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
-  $('tNow').innerHTML = '<b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + (!isSun() && tr.salt[S.tIdx] > -6 ? TX(' · not dark yet', ' · noch nicht dunkel') : '') + ((cl) => (!cl ? '' : foggy(cl) ? ' · 🌫 ' + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ' · ☁ ' + Math.round(cl.c) + '% ' + cloudWord(cl)) + rainNote(cl))(cloudAt(tr.t[S.tIdx]));
+  const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
+  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, rainNote(cl)].filter(Boolean).join(' · ');
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
+  if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
 }
 
 // ---------- map ----------
@@ -1953,7 +1967,7 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>☁ ' + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;
@@ -2017,20 +2031,23 @@ function renderSpot() {
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
     '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
-    ((inView) => ((a, r) => (a == null ? '' : '<div class="muted" style="margin-top:2px">☁ ' + TX('Forecast for those hours: ', 'Vorhersage für diese Stunden: ') + Math.round(a) + TX('% cloud on average', '% Wolken im Schnitt') + (r != null && r >= 30 ? ' · 🌧 ' + TX('up to ', 'bis ') + Math.round(r) + TX('% chance of rain', '% Regenwahrscheinlichkeit') : r == null && rainLikely(tr, inView) ? ' · 🌧 ' + TX('rain likely', 'Regen wahrscheinlich') : '') + '</div>'))(w.length ? avgCloud(tr, inView) : null, w.length ? maxRain(tr, inView) : null))((k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]) +
+    forecastLine(i, w) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
-    (isSun() ? sunshineLine(i, w) + streetLine(i) : '') +
+    (isSun() ? streetLine(i) : '') +
     '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
     '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a>' +
     '<button id="shareSpot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>' + TX('Share', 'Teilen') + '</button></div>';
   $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
-// sun mode: forecast minutes of real sunshine while the spot is in the sun
-function sunshineLine(i, w) {
-  if (!w.length) return ''; const tr = S.track, m = sunshine(tr, (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k]);
-  return m == null ? '' : '<div class="muted" style="margin-top:2px">☀ ' + TX('Forecast: about ', 'Vorhersage: etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of real sunshine in those hours', ' echter Sonnenschein in diesen Stunden') + '</div>';
+// the forecast while the spot sees it, in one short line: cloud, the chance of rain, and in sun mode the real sunshine
+function forecastLine(i, w) {
+  if (!w.length) return ''; const tr = S.track, inView = (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k], a = avgCloud(tr, inView); if (a == null) return '';
+  const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null;
+  return '<div class="muted" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+    (r != null && r >= 30 ? ' · ' + ico('rain') + TX('up to ', 'bis ') + Math.round(r) + '%' : r == null && rainLikely(tr, inView) ? ' · ' + ico('rain') + TX('rain likely', 'Regen wahrscheinlich') : '') +
+    (m != null ? ' · ' + ico('sun') + TX('about ', 'etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of sun', ' Sonne') : '') + '</div>';
 }
 // sun mode: the days of the coming year when the sun rises or sets in line with the spot's street
 const ALIGN = { key: '', runs: null, street: null };
@@ -2046,12 +2063,10 @@ function streetLine(i) {
     const [y, m, d] = todayStr().split('-').map(Number);
     ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(hb, at, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
   }
-  if (!ALIGN.runs.length) return '';
-  const day0 = todayStr(), when = (r) => { const a = fmtDay(addDays(day0, r.first)), b = fmtDay(addDays(day0, r.last)), mid = fmtDay(addDays(day0, r.best.j));
-    return (r.last - r.first > 10 ? TX('from ', 'vom ') + a + TX(' to ', ' bis ') + b + TX(', best around ', ', am besten um den ') + mid : TX('around ', 'um den ') + mid) + ' (' + Core.fmtHM(r.best.t) + ')'; };
-  const part = (set) => { const rs = ALIGN.runs.filter((r) => r.set === set); return rs.length ? (set ? TX('sets', 'Untergang') : TX('rises', 'Aufgang')) + ' ' + rs.map(when).join(TX(' and ', ' und ')) : ''; };
-  const name = ALIGN.street.name ? ' (' + esc(ALIGN.street.name) + ')' : '';
-  return '<div class="muted" style="margin-top:2px">☀ ' + TX('Sun along the street', 'Sonne in Straßenachse') + name + ': ' + [part(false), part(true)].filter(Boolean).join('; ') + '</div>';
+  // only the next time (the run that starts first; it may be going on now), in one short line
+  const r = ALIGN.runs.reduce((a, x) => (!a || x.first < a.first ? x : a), null); if (!r) return '';
+  const day = r.first <= 0 && r.last >= 0 ? TX('these days', 'in diesen Tagen') : TX('around ', 'um den ') + fmtDay(addDays(todayStr(), r.best.j));
+  return '<div class="muted" style="margin-top:2px">' + ico('sun') + TX('Down the street at ', 'Sonne in Straßenachse: ') + (r.set ? TX('sunset', 'Untergang') : TX('sunrise', 'Aufgang')) + ' ' + day + ' (' + Core.fmtHM(r.best.t) + ')</div>';
 }
 // share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
 async function shareSpot() {
@@ -2155,7 +2170,7 @@ function renderNights() {
   const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
   el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '">' +
     '<span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + '</span>' +
-    '<span class="nc">' + ((a) => (a == null ? '' : '☁ ' + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">🌧' : '>') + '</span></span>' +
+    '<span class="nc">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
     '<span class="nv">' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.classList.toggle('all', S.nightsAll);
   const n = S.nights.length, unit = isSun() ? TX(' days', ' Tage') : TX(' nights', ' Nächte');
@@ -2861,7 +2876,7 @@ function renderEvents() {
   $('evDot').classList.toggle('hide', !soon); if (soon) $('tb-events').setAttribute('aria-label', TX('Events: one coming up soon', 'Ereignisse: bald eines')); else $('tb-events').removeAttribute('aria-label');
   const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }); let last = '';
   el.innerHTML = all.length ? all.map((e) => { const c = cloudAt(e.t), m = month(e), head = m !== last ? '<div class="evm">' + m + '</div>' : ''; last = m; // the whole year, by month
-    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">☁ ' + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
+    return head + '<div class="it ev" data-k="' + EV.list.indexOf(e) + '"><span class="evi">' + e.icon + '</span><span class="evt"><b>' + fmtDay(e.ds, true) + '</b> ' + esc(e.title) + '<div class="muted">' + esc(e.desc) + '</div></span>' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">' + ico('cloud') + Math.round(c.c) + '%</span>' : '') + '</div>'; }).join('')
     : '<span class="muted">' + TX('Nothing special in the next year.', 'Im nächsten Jahr nichts Besonderes.') + '</span>';
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => jumpTo(EV.list[+d.dataset.k]));
 }
@@ -2905,9 +2920,9 @@ function cloudAt(t) {
   const hour = (a) => (a && a[i + 1] != null ? a[i + 1] : null), sun = p.sun && p.sun[i + 1] != null ? p.sun[i + 1] / 3600 : null;
   return { c: v(p.c), lo: v(p.lo), mi: v(p.mi), hi: v(p.hi), vis: v(p.vis), sun, pr: hour(p.pr), pp: hour(p.pp) };
 }
-// rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line ("🌧 60% rain")
+// rain likely (a 50% chance or more, or half a millimetre in the hour), and the short note for the time line (the rain icon, "60% rain")
 const rainy = (c) => (c.pp != null && c.pp >= 50) || (c.pr != null && c.pr >= 0.5);
-const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ' · 🌧 ' + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
+const rainNote = (c) => (c && ((c.pp != null && c.pp >= 30) || (c.pr != null && c.pr >= 0.1)) ? ico('rain') + (c.pp != null ? Math.round(c.pp) + '% ' : '') + TX('rain', 'Regen') + (c.pr >= 0.1 ? ' (' + nf(c.pr, 1) + ' mm)' : '') : '');
 const rainLikely = (tr, use) => { for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && rainy(c)) return true; } return false; };
 const maxRain = (tr, use) => { let m = null; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && c.pp != null) m = Math.max(m || 0, c.pp); } return m; };
 const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;

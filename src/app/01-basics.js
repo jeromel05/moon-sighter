@@ -15,6 +15,14 @@ const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel'
 const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
+// small line icons for the weather (and sunshine), in the text's own colour: emoji look different on every phone
+const ICO = {
+  cloud: 'M7 18h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 18z',
+  rain: 'M7 14.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 14.5zM9.5 17.5l-1 3M12.8 17.5l-1 3M16.1 17.5l-1 3',
+  fog: 'M7 13.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 13.5zM5 17h14M7.5 20.5h9',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
+};
+const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
 const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],

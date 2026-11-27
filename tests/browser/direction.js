@@ -38,13 +38,13 @@ module.exports = [
   // the coming nights: three, and the rest behind a button
   { eval: "const vis = () => [...document.querySelectorAll('#nights .it')].filter((d) => d.offsetParent).length; const b = document.getElementById('nightsMore'); const r = [vis(), b.textContent]; b.click(); r.push(vis(), b.textContent, b.getAttribute('aria-expanded')); b.click(); r.push(vis()); r", label: 'coming nights: 3, then all 14', expect: (v) => JSON.stringify(v) === JSON.stringify([3, 'Show all 14 nights ▾', 14, 'Show fewer ▴', 'true', 3]) || JSON.stringify(v) },
   // rain: the test forecast has rain on the evening of 25 Nov, 18:00–23:00 Berlin time
-  { eval: "[...document.querySelectorAll('#nights .it')].filter((d) => /🌧/.test(d.textContent)).map((d) => d.dataset.d).join(' ')", label: 'rain in the coming nights', expect: (v) => v === '2026-11-25' || v },
+  { eval: "[...document.querySelectorAll('#nights .it')].filter((d) => d.querySelector('.nr .ico')).map((d) => d.dataset.d).join(' ')", label: 'rain in the coming nights', expect: (v) => v === '2026-11-25' || v },
   L.setDate('2026-11-25'), { wait: '__S.vis && !__S.busy', label: 'the next night', ms: 60000 },
-  L.atTime('20:00', (v) => / · 🌧 80% rain \(1\.2 mm\)$/.test(v) || v),
+  L.atTime('20:00', (v) => / · 80% rain \(1\.2 mm\)$/.test(v) || v),
   // rain on the timeline: blue streaks under the cloud band during the rainy hours, and none once it is over
   { eval: "const cv = document.getElementById('tl'), c = cv.getContext('2d'), tr = __S.track, d = cv.width / cv.clientWidth, X = (k) => (30 + (cv.clientWidth - 38) * k / (tr.n - 1)) * d; const at = (hm) => tr.t.findIndex((t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }) === hm); const blue = (k0, k1) => { const im = c.getImageData(X(k0), 8 * d, X(k1) - X(k0), 16 * d).data; let n = 0; for (let i = 0; i < im.length; i += 4) if (im[i + 2] > 170 && im[i + 2] > im[i] + 60 && im[i + 2] > im[i + 1] + 30) n++; return n; }; [blue(at('19:00'), at('22:00')) > 20, blue(at('00:00'), at('04:00')) === 0]", label: 'rain streaks on the timeline', expect: (v) => JSON.stringify(v) === '[true,true]' || JSON.stringify(v) },
-  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 500)); document.getElementById('spotInfo').innerText", label: 'rain on the spot card', expect: (v) => /☁ Forecast for those hours: \d+% cloud on average · 🌧 up to 80% chance of rain/.test(v) || v },
-  L.atTime('16:00', (v) => / · 🌧 40% rain$/.test(v) || v), // a lower chance, and no amount
+  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 500)); document.getElementById('spotInfo').innerText", label: 'rain on the spot card', expect: (v) => /\n\d+% cloud · up to 80%\n/.test(v) || v },
+  L.atTime('16:00', (v) => / · 40% rain$/.test(v) || v), // a lower chance, and no amount
   { shot: 'rain-timeline', clipFrom: 'moonCard' },
   // a new search clears the chosen spot, so an open compass closes
   { eval: "__ev.select(0); await new Promise((r) => setTimeout(r, 300)); document.getElementById('cmpBtn').click(); document.getElementById('pointMe').classList.contains('hide')", label: 'compass open again', expect: (v) => v === false },

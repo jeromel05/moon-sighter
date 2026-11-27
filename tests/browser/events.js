@@ -20,15 +20,15 @@ module.exports = [
   { eval: "[...document.querySelectorAll('#events .it')].length + ' rows in ' + document.querySelectorAll('#events .evm').length + ' months; first: ' + document.querySelector('#events .evm').textContent", label: 'events tab', expect: (v) => /^\d\d+ rows in 1[23] months; first: November 2026$/.test(v) || v },
   L.tab('map'),
   // the forecast from the test site
-  { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, now: document.getElementById('tNow').textContent })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /☁ \d+% /.test(v.now)) || JSON.stringify(v) },
+  { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, now: document.querySelector('#tNow .t2').textContent, icon: !!document.querySelector('#tNow .t2 .ico') })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /^\d+% \w/.test(v.now) && v.icon) || JSON.stringify(v) },
   { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },
   // the test forecast has fog every morning from 04:00 to 07:00 UTC
-  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => / · 🌫 fog \(300 m visibility\)$/.test(v) || v),
+  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => /fog \(300 m visibility\)$/.test(v) || v),
   { eval: "const e = document.querySelector('#events .it'); const b = e.querySelector('b').textContent; e.click(); await new Promise((r) => setTimeout(r, 900)); [b, document.getElementById('dateLabel').textContent]", label: 'jump to the first event', expect: (v) => v[0].replace(/^\w+ /, '') === v[1].replace(/^\w+ /, '') || v[1] === 'Tonight' || v },
   ...L.search,
-  { eval: "[...document.querySelectorAll('#nights .it')].slice(0, 3).map((d) => d.innerText.replace(/\\n/g, ' '))", label: 'clouds in the coming nights', expect: (v) => v.every((r) => /☁ \d+%/.test(r)) || v },
-  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText", label: 'clouds on the spot card', expect: (v) => /☁ Forecast for those hours: \d+% cloud on average/.test(v) || v },
+  { eval: "[...document.querySelectorAll('#nights .it')].slice(0, 3).map((d) => (d.querySelector('.nc .ico') ? 'icon ' : '') + d.innerText.replace(/\\n/g, ' '))", label: 'clouds in the coming nights', expect: (v) => v.every((r) => /^icon .* \d+% /.test(r)) || v },
+  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText", label: 'clouds on the spot card', expect: (v) => /\n\d+% cloud(\n| · )/.test(v) || v },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [...document.querySelectorAll('#events .it')].map((d) => d.querySelector('.evi').textContent).join('')", label: 'sun-mode events', expect: (v) => /^[☀◐]+$/.test(v) || v },
-  { eval: "document.getElementById('cloudOn').click(); [document.getElementById('cloudInfo').textContent, !document.getElementById('cloudSum'), document.getElementById('tNow').textContent]", label: 'clouds off', expect: (v) => (v[0] === 'Off: no request is made.' && v[1] && !/☁/.test(v[2])) || v },
+  { eval: "document.getElementById('cloudOn').click(); [document.getElementById('cloudInfo').textContent, !document.getElementById('cloudSum'), !document.querySelector('#tNow .ico')]", label: 'clouds off', expect: (v) => (v[0] === 'Off: no request is made.' && v[1] && v[2]) || v },
   L.noErrors
 ];
