@@ -15,10 +15,10 @@ const dial = "({ mid: document.getElementById('cmpMid').textContent, mid2: docum
 module.exports = [
   ...L.ready, ...L.search,
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); " + look, label: 'a spot with the moon in view',
-    expect: (v) => new RegExp('^At 21:00: visibleLook ' + DIR + ', about [\\d½]+ fists up\\.( Only just above the (rooftops|treetops)\\.)?$').test(v) || v },
+    expect: (v) => /^At 21:00: visible( · only just above the (rooftops|treetops))?$/.test(v) || v },
   { shot: 'map-sightline', clipFrom: 'mapCard' },
   { eval: "const C = __S.cand, i = [...Array(C.n).keys()].find((j) => C.name[j] && C.side[j] >= 0); __ev.select(i); await new Promise((r) => setTimeout(r, 300)); [document.querySelector('.spotname').textContent, C.name[i], [...C.side].filter((v) => v >= 0).length, C.n]", label: 'a spot on a pavement names its side', expect: (v) => (v[0] === v[1] + ', ' + v[0].split(', ').pop() && new RegExp('^' + DIR + ' side$').test(v[0].split(', ').pop()) && v[2] > v[3] / 3) || JSON.stringify(v) },
-  { eval: hiddenSpot + look, label: 'a spot where it is hidden', expect: (v) => new RegExp('^At 21:00: hidden behind (buildings|trees)Behind the (rooftops|treetops), to the ' + DIR + '\\. (In view from \\d\\d:\\d\\d\\.|No clear view later this night\\.)$').test(v) || v },
+  { eval: hiddenSpot + look, label: 'a spot where it is hidden', expect: (v) => /^At 21:00: hidden behind (buildings|trees) · (in view from \d\d:\d\d|no clear view later)$/.test(v) || v },
   // the compass
   { eval: "document.getElementById('cmpBtn').click(); await new Promise((r) => setTimeout(r, 300)); [document.getElementById('pointMe').classList.contains('hide'), document.getElementById('cmpBtn').getAttribute('aria-pressed'), document.getElementById('cmpTxt').innerText.replace(/\\n/g, ' | ')]", label: 'compass on', expect: (v) => (!v[0] && v[1] === 'true' && /^Waiting for the compass …$/.test(v[2])) || v },
   { ...face(0), expect: (v) => /^✓ Facing the moon \| About [\d½]+ fists up\. \| Hidden from this spot at 21:00\.$/.test(v) || v },

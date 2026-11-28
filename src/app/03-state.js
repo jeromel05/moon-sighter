@@ -54,7 +54,14 @@ function dayWindow(str) {
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
-function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320; cv.width = Math.round(w * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + 'px'; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
+// the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
+// size there, and showTab draws it once its tab opens.
+const TABS = { cur: 'map', y: {}, skipPop: false };
+const onTab = (t) => TABS.cur === t;
+// a canvas of w × h device pixels, cleared, with its drawing state reset. Setting the width reallocates the canvas, so
+// that happens only when the size changes (on every frame of a pan or a scrub it would be wasted work).
+function sizeCanvas(cv, w, h) { const c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h || !c.reset) { cv.width = w; cv.height = h; } else c.reset(); return c; }
+function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320, c = sizeCanvas(cv, Math.round(w * dpr), Math.round(cssH * dpr)); if (cv.style.height !== cssH + 'px') cv.style.height = cssH + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
 // messages go under the map; progress shows on the search button and the bar
 function setStatus(msg, pct) {
   const w = $('barWrap');

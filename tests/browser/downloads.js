@@ -20,5 +20,13 @@ module.exports = [
   { wait: "/Download failed/.test(document.getElementById('status').textContent) && !__S.busy", label: 'damaged download', ms: 60000 },
   { eval: "[document.getElementById('status').textContent, [...__S.packsHave.keys()].join()]", label: 'rejected', expect: (v) => (v[0] === 'Download failed: the download was damaged.' && v[1] === 'test-north') || v },
   { eval: tilesStored, label: 'only the north tiles stored', expect: (v) => v === 10 || v + ' tiles' },
+  // a download started in Settings, then a search in that district straight away: the search waits for that download
+  // instead of asking again and fetching the same district a second time
+  { eval: "window.__nf = 0; const f0 = window.fetch; window.fetch = (u, ...a) => { if (/test-south/.test(String(u))) __nf++; return f0(u, ...a); }; __S.baked.packs.find((p) => p.id === 'test-south').sha256 = '';" +
+      "document.getElementById('tb-settings').click(); await new Promise((r) => setTimeout(r, 100)); document.querySelector('#packList button[data-p=\"test-south\"]').click();" +
+      "document.getElementById('tb-map').click(); document.getElementById('go').click(); 1" },
+  { wait: "__S.vis && !__S.busy && __S.packsHave.has('test-south')", label: 'search after the Settings download', ms: 60000 },
+  { eval: "[__nf, document.getElementById('packAsk').classList.contains('hide'), [...__S.packsHave.keys()].sort().join()]", label: 'one download, no second question',
+    expect: (v) => (v[0] === 1 && v[1] === true && v[2] === 'test-north,test-south') || JSON.stringify(v) },
   L.noErrors
 ];

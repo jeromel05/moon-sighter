@@ -21,5 +21,9 @@ module.exports = [
   { eval: "document.getElementById('tb-map').click(); " + wait(150) + "window.scrollTo(0, 99999); " + wait(100) + "document.getElementById('tb-events').click(); " + wait(150) + "1" },
   { eval: "document.querySelector('#events .it').click(); " + wait(300) + settled + state + ".concat(document.getElementById('dateLabel').textContent, Math.round(document.getElementById('mapCard').getBoundingClientRect().top))", label: 'an event opens the map', expect: (v) => (v[0] === 'map' && v[1] === 'tab-map' && v[2] === '' && v[4] >= 50 && v[4] < 80) || JSON.stringify(v) },
   { eval: "!document.getElementById('evDot').classList.contains('hide')", label: 'the full moon tonight puts a dot on Events', expect: (v) => v === true },
+  // the map is not drawn behind a hidden tab (no size there, wasted work), and is drawn again once the map tab opens
+  { eval: "document.getElementById('tb-map').click(); " + wait(300) + "const m = document.getElementById('map'), w0 = m.width, img = m.toDataURL(); document.getElementById('tb-events').click(); " + wait(150) +
+      "__S.tIdx = (__S.tIdx + 40) % __S.track.n; document.getElementById('date').onchange(); " + wait(150) + "const hidden = [m.width === w0, m.toDataURL() === img]; document.getElementById('tb-map').click(); " + wait(300) + "hidden.concat(m.width === w0, m.toDataURL() !== img)",
+    label: 'hidden map: same size, untouched; back on the map: redrawn at its own size', expect: (v) => JSON.stringify(v) === '[true,true,true,true]' || JSON.stringify(v) },
   L.noErrors
 ];

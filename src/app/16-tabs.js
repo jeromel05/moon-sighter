@@ -1,8 +1,7 @@
 // ---------- tabs ----------
 // Four sections behind the bar at the bottom: the map (with the timeline, the chosen spot and the lists), the sky (the 3D
 // view, planets and stars), events, and settings. Each tab keeps its scroll position; tapping the open tab scrolls it to
-// the top. Leaving the map adds a history step, so Android's back button returns to the map.
-const TABS = { cur: 'map', y: {}, skipPop: false };
+// the top. Leaving the map adds a history step, so Android's back button returns to the map. (TABS is in 03-state.js.)
 function showTab(t, fromHistory) {
   if (!$('tab-' + t)) return;
   if (t === TABS.cur) { if (!fromHistory) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -14,13 +13,13 @@ function showTab(t, fromHistory) {
   TABS.y[TABS.cur] = window.scrollY;
   if (TABS.cur === 'sky' && V3.playing) setPlaying(false); // no animation behind a hidden tab
   if (TABS.cur === 'map') compassStop(); // its panel is on the spot card: no sensor running behind a hidden tab
-  TABS.cur = t;
+  TABS.cur = t; document.body.classList.toggle('skytab', t === 'sky'); // the Sky tab fits the screen and does not scroll
   document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('on', el.id === 'tab-' + t));
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   window.scrollTo(0, TABS.y[t] || 0);
-  requestAnimationFrame(() => { // canvases measure their width when drawn, so draw them now that they are visible
-    if (t === 'map') { drawMap(); drawTimeline(); drawPano(); } else if (t === 'sky') draw3D();
-  });
+  // the canvases of a hidden tab are not drawn; draw them now that they are visible (reading their width lays the page
+  // out, so they get their real size), in the same frame as the switch
+  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); } else if (t === 'sky') draw3D();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 window.addEventListener('popstate', () => { if (TABS.skipPop) { TABS.skipPop = false; return; } showTab((history.state && history.state.tab) || 'map', true); });

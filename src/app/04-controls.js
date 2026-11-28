@@ -10,14 +10,14 @@ function bodyTexts() {
   $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
-  ['starsH', 'stars', 'chipOrbit'].forEach((k) => $(k).classList.toggle('hide', sun));
+  ['chipOrbit', 'chipList'].forEach((k) => $(k).classList.toggle('hide', sun));
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
 function setBody(b) {
   if (b === S.body) return;
   const wasCur = S.date === curDay();
   S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
-  if (isSun() && V3.view === 'orbit') { V3.view = 'sky'; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === 'sky')); }
+  if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit or star list for the sun
   bodyTexts(); V3.capKey = '';
   if (wasCur) S.date = curDay();
   $('date').value = S.date; dateLabel();
@@ -25,7 +25,7 @@ function setBody(b) {
   updateGo(); legend3(); sync3D(); drawMap();
 }
 document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => setBody(b.dataset.b));
-{ const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a place …'; o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
+{ const o = document.createElement('option'); o.value = ''; o.textContent = TX('Choose a place …', 'Ort wählen …'); o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
 function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }

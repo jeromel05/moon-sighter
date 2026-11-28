@@ -36,19 +36,32 @@ function packsChanged() {
 const outdated = () => (S.baked ? S.baked.packs.filter((p) => S.packsHave.has(p.id) && S.packsHave.get(p.id).file !== p.file) : []);
 function offerUpdate() {
   const old = outdated(), el = $('updAsk'); if (!el) return;
-  if (!old.length || S.updLater || ASK.res || S.fetching) { el.classList.add('hide'); return; }
+  if (!old.length || S.updLater || ASK.res || DL.size) { el.classList.add('hide'); return; }
   $('updMsg').innerHTML = TX('Newer map data is available for ', 'Neuere Kartendaten gibt es für ') + '<b>' + esc(old.map((p) => p.name).join(TX(' and ', ' und '))) + '</b> (' + mb(old.reduce((a, p) => a + p.bytes, 0)) + ').';
   el.classList.remove('hide');
 }
 $('updYes').onclick = async () => {
-  $('updAsk').classList.add('hide'); if (S.fetching) return;
+  $('updAsk').classList.add('hide'); if (DL.size) return;
   try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
 function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
-async function downloadPack(p, onFrac) {
+// Downloads in flight, by pack id. Settings and a search can ask for the same district at the same time: the second
+// joins the first download (and follows its progress), so a pack is never fetched and written twice at once.
+const DL = new Map();
+function downloadPack(p, onFrac) {
+  let d = DL.get(p.id);
+  if (!d) {
+    const fns = new Set(); d = { fns, frac: 0 };
+    d.p = fetchPack(p, (f) => { d.frac = f; fns.forEach((fn) => fn(f)); }).finally(() => { DL.delete(p.id); renderPacks(); offerUpdate(); });
+    DL.set(p.id, d); if (S.packErr === p.id) S.packErr = ''; renderPacks(); offerUpdate(); // Settings shows it coming; no update offer meanwhile
+  }
+  if (onFrac) d.fns.add(onFrac);
+  return d.p;
+}
+async function fetchPack(p, onFrac) {
   if (typeof DecompressionStream === 'undefined') throw new Error(TX('this browser cannot unpack the download', 'dieser Browser kann den Download nicht entpacken'));
   const url = new URL(S.baked.host + p.file, location.href).href;
   let r; try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store' }); } // one retry for a dropped connection
@@ -116,11 +129,11 @@ $('packNo').onclick = () => ASK.res && ASK.res(false);
 async function fetchPacks(packs, runId) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
-  S.fetching = true; $('updAsk').classList.add('hide');
-  try { for (const p of packs) {
+  $('updAsk').classList.add('hide');
+  for (const p of packs) {
     await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
-  } } finally { S.fetching = false; }
+  }
   packsChanged();
 }
 async function getTile(k) {
@@ -140,8 +153,8 @@ async function loadBaked(runId) {
     if (!keys.length) { setStatus(TX('Moon spots covers Berlin only. Pick a place inside the city.', 'Moon spots gibt es nur für Berlin. Wähle einen Ort in der Stadt.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
-    const packs = packsFor(miss);
-    if (!(await askDownload(packs))) { if (runId === S.runId) setStatus(GER ? 'Nicht geladen. Wähle einen Ort in einem Bezirk, der schon auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + ' ist, oder lade ihn unter Einstellungen.' : 'Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
+    const packs = packsFor(miss), ask = packs.filter((p) => !DL.has(p.id)); // a district already downloading (from Settings) is just waited for
+    if (ask.length && !(await askDownload(ask))) { if (runId === S.runId) setStatus(GER ? 'Nicht geladen. Wähle einen Ort in einem Bezirk, der schon auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + ' ist, oder lade ihn unter Einstellungen.' : 'Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
     if (runId !== S.runId) return false;
     try { await fetchPacks(packs, runId); }
     catch (e) { packsChanged(); setStatus(TX('Download failed: ', 'Download fehlgeschlagen: ') + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? TX(' Check the connection and try again.', ' Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
@@ -177,12 +190,16 @@ function renderPacks() {
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
   el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
     return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
-      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
+      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : S.packErr === p.id ? TX('Retry', 'Nochmal') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
     '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
-  el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
-    const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
-    try { if (b.dataset.a === 'rm') await removePack(p.id); else { b.textContent = '…'; await downloadPack(p, (f) => { b.textContent = Math.round(f * 100) + '%'; }); packsChanged(); } }
-    catch (e) { b.disabled = false; b.textContent = TX('Retry', 'Nochmal'); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
+  el.querySelectorAll('button[data-p]').forEach((b) => {
+    const d = DL.get(b.dataset.p), pct = (f) => { b.textContent = Math.round(f * 100) + '%'; };
+    if (d) { b.disabled = true; pct(d.frac); d.fns.add(pct); } // downloading (from here or from a search): its progress
+    b.onclick = async () => {
+      const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
+      try { if (b.dataset.a === 'rm') await removePack(p.id); else { await downloadPack(p); packsChanged(); } }
+      catch (e) { S.packErr = p.id; renderPacks(); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
+    };
   });
 }
 

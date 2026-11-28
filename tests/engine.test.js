@@ -67,6 +67,19 @@ test('visibility: the whole moon must clear the skyline, the sun only its centre
   assert.equal(Core.visibility(dusk, cand, hor, true, 0.27).mins[0], 0, 'not counted before dark when only dark counts');
 });
 
+test('a raised building part (an overhang, min_height 3 m or more) does not hide its building', () => {
+  const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  const rect = (x0, y0, x1, y1) => [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1), ll(x0, y0)];
+  const outline = { c: 'building', t: { building: 'yes' }, rings: [{ pts: rect(0, 20, 40, 60), inner: false }] }; // 18 m by default
+  const canopy = { c: 'part', t: { 'building:part': 'yes', min_height: '4', height: '6' }, rings: [{ pts: rect(15, 35, 25, 45), inner: false }] };
+  const groundPart = { c: 'part', t: { 'building:part': 'yes', height: '30' }, rings: [{ pts: rect(0, 20, 40, 60), inner: false }] };
+  const northOf = (features) => { const sc = Core.buildScene(features, { lat0: 52.5, lon0: 13.4 }), h = new Float32Array(Core.NB); Core.horizonAt(sc, 20, 0, 1.6, 600, h, 0); return Core.maxHorizon(h, 0, 0); };
+  const alone = northOf([outline]);
+  assert.ok(alone > 30, 'the building alone rises ' + alone.toFixed(1) + '°');
+  assert.equal(northOf([outline, canopy]).toFixed(1), alone.toFixed(1), 'with a raised part it still stands');
+  assert.ok(northOf([outline, groundPart]) > alone + 5, 'a part from the ground up replaces the outline (30 m)');
+});
+
 test('the moon track samples the night every 5 minutes', () => {
   const st = Core.berlinToUTC(2026, 11, 24, 16, 0), en = Core.berlinToUTC(2026, 11, 25, 8, 0);
   const tr = Core.makeTrack(Astro, st, en, 5, LAT, LON), sun = Core.makeTrack(Astro, st, en, 5, LAT, LON, 'sun');
@@ -153,4 +166,42 @@ test('at a junction, a pavement belongs to its own street', () => {
   assert.equal(Core.streetAt(sc, 1, 5).name, 'Nord-Süd'); // nearest
   const own = Core.streetAt(sc, 1, 5, 'Ost-West'); assert.equal(own.name, 'Ost-West'); assert.ok(Math.abs(own.bearing - 90) < 0.01);
   assert.equal(Core.streetAt(sc, 1, 5, 'Elsewhere').name, 'Nord-Süd'); // no such street near: the nearest
+});
+
+test('Berlin clock time (cached per hour) matches Intl, across the switches to and from summer time', () => {
+  const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  const ref = (ms) => { const p = {}; for (const x of dtf.formatToParts(new Date(ms))) p[x.type] = +x.value; return [p.year, p.month, p.day, p.hour % 24, p.minute, p.second]; };
+  const times = [];
+  for (const y of [1990, 2026, 2027, 2049]) for (const [m, d] of [[3, 0], [10, 0]]) { // around the last Sunday of March and October
+    const start = Date.UTC(y, m - 1, 24); for (let k = 0; k < 8 * 24 * 4; k++) times.push(start + k * 900000 + 37000);
+  }
+  let s = 7; for (let k = 0; k < 5000; k++) { s = (s * 16807) % 2147483647; times.push(Date.UTC(2020, 0, 1) + (s % (30 * 365 * 86400)) * 1000); }
+  for (const ms of times) { const p = Core.berlinParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), new Date(ms).toISOString()); }
+});
+
+test('visibility gives the same clearances as checking each spot with maxHorizon', () => {
+  const NB = Core.NB, N = 40, t0 = Core.berlinToUTC(2026, 11, 24, 16, 0);
+  const tr = Core.makeTrack(Astro, t0, t0 + 16 * 3600000, 5, LAT, LON, 'moon'), hor = new Float32Array(N * NB);
+  let s = 3; for (let i = 0; i < hor.length; i++) { s = (s * 16807) % 2147483647; hor[i] = (s % 6000) / 100; }
+  for (let k = 0; k < 6; k++) tr.az[k] = [0.1, 359.9, 359.8, 0.27, 180, 359.73][k]; // across north, where the bins wrap
+  const v = Core.visibility(tr, { n: N }, hor, true, 0.27);
+  let up = 0;
+  for (let i = 0; i < N; i++) for (let k = 0; k < tr.n; k++) {
+    const want = Math.fround((tr.alt[k] - 0.27) - Core.maxHorizon(hor, i * NB, tr.az[k])), got = v.clr[i * tr.n + k];
+    if (tr.alt[k] > 0.27) { assert.equal(got, want, 'spot ' + i + ', step ' + k); up++; } // up: exactly the same clearance
+    else assert.ok(got <= 0 && want <= 0, 'below the horizon: never clear'); // down: the skyline is not looked at
+  }
+  assert.ok(up > 40 * N, 'most steps have the moon up');
+});
+
+test('a scene packed for a worker gives exactly the same skylines', () => {
+  const NB = Core.NB, f = Core.demoFeatures(52.5, 13.4), trees = [];
+  for (let k = 0; k < 300; k++) trees.push(52.497 + (k % 20) * 0.0003, 13.396 + Math.floor(k / 20) * 0.0005, 8 + (k % 7), 5 + (k % 4), k % 5 === 0 ? 1 : 0);
+  const sc = Core.buildScene(f, { defaultHeight: 18, lat0: 52.5, lon0: 13.4, trees });
+  const cand = Core.candidates(sc, 0, 0, 400, 30, 2000), w = Core.unpackScene(structuredClone(Core.packScene(sc)));
+  assert.ok(cand.n > 100 && sc.trees.n === 300);
+  const run = (scene) => { const b = new Float32Array(cand.n * NB), l = new Float32Array(cand.n * NB); for (let i = 0; i < cand.n; i++) { Core.horizonAt(scene, cand.x[i], cand.y[i], 1.6, 600, b, i * NB); l.set(b.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(scene, cand.x[i], cand.y[i], 1.6, 600, b, l, i * NB); } return [b, l]; };
+  const [b1, l1] = run(sc), [b2, l2] = run(w);
+  assert.deepEqual(b2, b1); assert.deepEqual(l2, l1);
+  assert.ok(l1.some((v, i) => v > b1[i]), 'the trees show in the in-leaf skyline');
 });

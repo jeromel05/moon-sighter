@@ -161,12 +161,18 @@ function drawSky(c, W, H, sun) {
   const capKey = 'sky|' + S.body + '|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
   if (V3.capKey !== capKey) {
     V3.capKey = capKey;
-    const last = cur && cur.pts[cur.pts.length - 1];
-    if (isSun()) { $('v3cap').innerHTML = (cur ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sunset ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch the path shift over four weeks.', 'Mit Start siehst du, wie sich der Weg über vier Wochen verschiebt.'); return; }
-    // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
-    const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
-    const nm = !thin ? '' : !dk ? TX('New moon: it is only up in daytime, next to the sun, so it cannot be seen. ', 'Neumond: Er steht nur tagsüber neben der Sonne und ist nicht zu sehen. ') : TX('Thin crescent: look low in the ', 'Schmale Sichel: Schau tief in Richtung ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang')) + '. ';
-    $('v3cap').innerHTML = (cur ? nm + TX('Rises ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sets ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch four weeks.', 'Mit Start siehst du vier Wochen.');
+    // two short lines: when and where it comes up and goes down, and when it is highest (or, near new moon, why it is not seen)
+    const last = cur && cur.pts[cur.pts.length - 1], hm = (t) => Core.fmtHM(t), ln = (x) => '<div>' + x + '</div>';
+    let l1 = '', l2 = '';
+    if (cur) {
+      l1 = TX(isSun() ? 'Sunrise ' : 'Rise ', 'Aufgang ') + hm(cur.pts[0].t) + ' ' + compass(cur.pts[0].az) + ' · ' + TX(isSun() ? 'Sunset ' : 'Set ', 'Untergang ') + hm(last.t) + ' ' + compass(last.az);
+      l2 = TX('Highest ', 'Höchster Stand ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + hm(cur.top.t);
+      if (!isSun() && Astro.phase(cur.top.t).frac < 0.08) { // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
+        const dk = cur.pts.find((p) => p.dark && p.alt > 3);
+        l2 = !dk ? TX('New moon: up by day only, not visible', 'Neumond: nur am Tag, nicht sichtbar') : TX('Thin crescent: low in the ', 'Schmale Sichel: tief im ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang'));
+      }
+    }
+    $('v3cap').innerHTML = l1 ? ln(l1) + ln(l2) : '';
   }
 }
 function getOrbit() {
@@ -234,29 +240,36 @@ function drawOrbit(c, W, H) {
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = GER ? 'Der Mond umkreist die Erde alle 27,3 Tage auf einer geneigten Bahn. Gerade steht er <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'nördlich' : 'südlich') + '</b> des Äquators, daher sieht Berlin ' + (dec >= 0 ? 'hohe, lange Bögen.' : 'flache, kurze Bögen.')
-      : 'The moon circles Earth every 27.3 days on a tilted orbit. Now it is <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'north' : 'south') + '</b> of the equator, so Berlin sees ' + (dec >= 0 ? 'high, long arcs.' : 'low, short arcs.');
+    $('v3cap').innerHTML = '<div>' + TX('Orbit tilted, 27.3 days. Now ', 'Bahn geneigt, 27,3 Tage. Jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
   }
 }
-function fit3() {
-  const w = cv3.clientWidth || 360, h = Math.round(Math.min(w, 640) * 0.85), dpr = Math.min(window.devicePixelRatio || 1, 3);
-  if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); cv3.style.height = h + 'px'; V3.w = w; V3.h = h; V3.dpr = dpr; }
+function fit3() { // the canvas fills its box, which takes the height the controls leave on the Sky tab
+  const w = cv3.clientWidth || 360, h = cv3.clientHeight || Math.round(Math.min(w, 640) * 0.85), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); V3.w = w; V3.h = h; V3.dpr = dpr; }
   const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
 }
 function legend3() {
-  $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
+  V3.leg = S.sel >= 0 && !!S.hor; // the skyline is drawn only around a chosen spot
+  $('v3leg').classList.toggle('hide', V3.view === 'list');
+  $('v3leg').innerHTML = V3.view === 'list' ? '' : V3.view === 'sky'
+    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + (V3.leg ? '<span><i class="ln wall"></i>' + TX('skyline', 'Horizont') + '</span>' : '') + '<span><i class="ln grid"></i>30° · 60°</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
     : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
 function draw3D() {
   if (!cv3 || !S.date) return;
+  if (V3.leg !== (S.sel >= 0 && !!S.hor)) legend3(); // a spot was chosen or dropped: the legend gains or loses "skyline"
   if (!V3.t0) setT3(cur3Time());
-  const { c, W, H } = fit3(), sun = Astro.sunPos(V3.t, S.lat, S.lon);
-  if (V3.view === 'sky') { const [top, hor] = skyCols(sun.alt), gr = c.createLinearGradient(0, 0, 0, H * 0.75); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hor)); c.fillStyle = gr; } else c.fillStyle = '#070b1a';
-  c.fillRect(0, 0, W, H);
-  if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
+  const sun = Astro.sunPos(V3.t, S.lat, S.lon);
+  if (!V3.playing || V3.view === 'list') renderStars(V3.t); // the list follows the 3D clock (only redrawn when its 10 minutes change)
+  if (V3.view === 'list') $('v3cap').innerHTML = '<div>' + TX('Bright enough to see from the city', 'In der Stadt gut zu sehen') + '</div><div>' + TX('at the time shown below.', 'zur unten gezeigten Zeit.') + '</div>';
+  if (onTab('sky') && V3.view !== 'list') { // the canvas only on its own tab (drawn when the tab opens); the clock line below always follows
+    const { c, W, H } = fit3();
+    if (V3.view === 'sky') { const [top, hor] = skyCols(sun.alt), gr = c.createLinearGradient(0, 0, 0, H * 0.75); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hor)); c.fillStyle = gr; } else c.fillStyle = '#070b1a';
+    c.fillRect(0, 0, W, H);
+    if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
+  }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
   $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
@@ -280,8 +293,6 @@ function setPlaying(on) {
 $('v3slider').max = SPAN_D * DAY / SLIDE_MS;
 $('v3play').onclick = () => setPlaying(!V3.playing);
 $('v3slider').oninput = () => { range3(); V3.t = V3.t0 + +$('v3slider').value * SLIDE_MS; queue3D(); };
-$('v3back').onclick = () => { setT3(V3.t - DAY); queue3D(); };
-$('v3fwd').onclick = () => { setT3(V3.t + DAY); queue3D(); };
 $('v3use').onclick = () => { // make the rest of the page show the night the 3D clock is in
   const t = V3.t, ds = isSun() ? calDay(t) : nightOf(t); setPlaying(false);
   S.date = ds; $('date').value = ds; dateLabel();
@@ -290,23 +301,30 @@ $('v3use').onclick = () => { // make the rest of the page show the night the 3D 
   showTab('map'); $('moonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   setT3(t); draw3D();
 };
-document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => { V3.view = b.dataset.v; V3.capKey = ''; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x === b)); legend3(); draw3D(); });
+// the three views: the sky from here, Earth and the moon's orbit, and the list of planets and stars to spot
+function setView3(v) {
+  V3.view = v; V3.capKey = '';
+  document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+  cv3.classList.toggle('hide', v === 'list'); $('stars').classList.toggle('hide', v !== 'list'); $('v3reset').disabled = v === 'list';
+  legend3(); draw3D();
+}
+document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => setView3(b.dataset.v));
+if (window.ResizeObserver) new ResizeObserver(() => { if (onTab('sky')) queue3D(); }).observe($('v3box')); // the controls under it can change height
 $('v3reset').onclick = () => { // ease the camera back to its default angle and zoom
   const v = V3.view, a0 = V3.ang[v].slice(), z0 = V3.zoom[v], a1 = V3D[v], t0 = performance.now();
   let dy = a1[0] - a0[0]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest way round
   const stepF = (now) => { const f = smooth(0, 1, (now - t0) / 450); V3.ang[v] = [a0[0] + dy * f, a0[1] + (a1[1] - a0[1]) * f]; V3.zoom[v] = z0 + (1 - z0) * f; draw3D(); if (f < 1) requestAnimationFrame(stepF); };
   requestAnimationFrame(stepF);
 };
-(function () { // drag to rotate, pinch or scroll to zoom
+(function () { // drag to turn and tilt, pinch or scroll to zoom (the tab does not scroll, so a finger always turns the view)
   const ptrs = new Map(); let pinch = 0, start = null;
-  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch' } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
+  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
   cv3.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 1) {
       if (!start) return; // a finger left over from a pinch
-      if (!start.on) { if (!sideways(start, e)) return; start.on = true; } // one finger turns the view only once it moves sideways
       const a = V3.ang[V3.view]; a[0] -= (e.clientX - old[0]) * 0.009; a[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, a[1] + (e.clientY - old[1]) * 0.007));
-    } else if (ptrs.size === 2) { // pinch to zoom; both fingers up or down together to tilt (one-finger vertical swipes scroll the page on phones)
+    } else if (ptrs.size === 2) { // pinch to zoom; both fingers up or down together tilt too
       const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * d / pinch)); pinch = d;
       const an = V3.ang[V3.view]; an[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, an[1] + (e.clientY - old[1]) * 0.0035));
     }

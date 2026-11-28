@@ -20,5 +20,13 @@ module.exports = [
   // another night chosen, then the app goes to the background and comes back: the current date and time again
   { eval: "document.getElementById('next').click(); document.getElementById('next').click(); document.getElementById('dateLabel').textContent", label: 'two nights ahead', expect: (v) => v !== 'Tonight' },
   { eval: "__S.resumeAfter = 0; const vis = (v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }; vis('hidden'); vis('visible'); await new Promise((r) => setTimeout(r, 300)); " + tnow, label: 'back in the app', expect: (v) => /^Tonight \| 07:30 /.test(v) || v },
+  // the Now button: hidden while the time line is at the current time, one tap brings back the current night and time
+  { eval: "document.getElementById('next').click(); document.getElementById('next').click(); const b = document.getElementById('nowBtn'); [b.classList.contains('hide'), document.getElementById('dateLabel').textContent !== 'Tonight']", label: 'Now is shown away from now', expect: (v) => (v[0] === false && v[1]) || v },
+  { eval: "document.getElementById('nowBtn').click(); await new Promise((r) => setTimeout(r, 300)); [document.getElementById('nowBtn').classList.contains('hide'), document.getElementById('date').value]", label: 'Now: back to tonight, at the current time', expect: (v) => (v[0] && v[1] === '2026-11-24') || v },
+  { eval: tnow, label: 'at 07:30 again', expect: (v) => /^Tonight \| 07:30 /.test(v) || v },
+  { eval: "const tl = document.getElementById('tl'), r = tl.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) tl.dispatchEvent(new PointerEvent(t, { clientX: r.left + 80, clientY: r.top + 50, pointerType: 'mouse', bubbles: true, pointerId: 1 })); [document.getElementById('nowBtn').classList.contains('hide'), document.getElementById('tNow').textContent.slice(0, 5)]", label: 'moving the time brings the button back', expect: (v) => (v[0] === false && v[1] !== '07:30') || v },
+  { eval: "document.getElementById('nowBtn').click(); await new Promise((r) => setTimeout(r, 300)); [document.getElementById('nowBtn').classList.contains('hide'), document.getElementById('tNow').textContent.slice(0, 5), document.getElementById('v3t').textContent.includes('07:30')]", label: 'Now on the same night: only the time moves', expect: (v) => (v[0] && v[1] === '07:30' && v[2]) || v },
+  { eval: "localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 800 }, ...L.ready,
+  { eval: "document.getElementById('nowBtn').textContent", label: 'German: Jetzt', expect: (v) => v === 'Jetzt' || v },
   L.noErrors
 ];

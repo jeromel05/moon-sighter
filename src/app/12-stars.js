@@ -47,9 +47,12 @@ function nearFigure(sky, h) {
   }
   return best;
 }
-function renderStars() {
-  const el = $('stars'), tr = S.track; if (!el || !tr || isSun()) return;
-  const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
+// the list at time t (the 3D view's clock), redrawn only when its 10 minutes, the place or the language change
+const STARL = { key: '' };
+function renderStars(t) {
+  const el = $('stars'); if (!el || isSun() || !t) return;
+  t = Math.round(t / 600000) * 600000; const key = t + '|' + S.lat + ',' + S.lon + '|' + GER; if (key === STARL.key) return; STARL.key = key;
+  const { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
   const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
   const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
   const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(plName(p.n), ' class="pl"', (p.m < -3 ? TX('brightest point in the sky', 'hellster Punkt am Himmel') : TX('planet', 'Planet')) + (f ? TX(', near ', ', bei ') + conName(f) : ''), p.az / RADc, p.alt / RADc); })

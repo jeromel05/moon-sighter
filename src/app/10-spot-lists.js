@@ -16,16 +16,16 @@ function renderSpot() {
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
     (isSun() ? streetLine(i) : '') +
     '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a>' +
-    '<button id="shareSpot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>' + TX('Share', 'Teilen') + '</button></div>';
-  $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
+  $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
 // the forecast while the spot sees it, in one short line: cloud, the chance of rain, and in sun mode the real sunshine
 function forecastLine(i, w) {
   if (!w.length) return ''; const tr = S.track, inView = (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k], a = avgCloud(tr, inView); if (a == null) return '';
-  const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null;
-  return '<div class="muted" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+  const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null, oc = avgThick(tr, inView) >= OVERCAST;
+  return '<div class="' + (oc ? 'warn' : 'muted') + '" id="spotCloud" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+    (oc ? TX(': overcast, so ', ': bedeckt, ') + theBody() + TX(' will most likely stay hidden', ' bleibt sehr wahrscheinlich verborgen') : '') +
     (r != null && r >= 30 ? ' · ' + ico('rain') + TX('up to ', 'bis ') + Math.round(r) + '%' : r == null && rainLikely(tr, inView) ? ' · ' + ico('rain') + TX('rain likely', 'Regen wahrscheinlich') : '') +
     (m != null ? ' · ' + ico('sun') + TX('about ', 'etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of sun', ' Sonne') : '') + '</div>';
 }
@@ -48,63 +48,34 @@ function streetLine(i) {
   const day = r.first <= 0 && r.last >= 0 ? TX('these days', 'in diesen Tagen') : TX('around ', 'um den ') + fmtDay(addDays(todayStr(), r.best.j));
   return '<div class="muted" style="margin-top:2px">' + ico('sun') + TX('Sun straight down the street ', 'Sonne in Straßenachse ') + day + ' (' + Core.fmtHM(r.best.t) + ')</div>'; // the moment it lines up, low over the skyline (not always sunrise or sunset: a tall street sees it higher)
 }
-// share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
-async function shareSpot() {
-  const i = S.sel; if (i < 0) return;
-  const tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]), w = spotWindows(i);
-  const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
-  const when = w.map(([a, b]) => Core.fmtHM(tr.t[a]) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ');
-  const text = (isSun() ? TX('Sunny spot: ', 'Sonnenplatz: ') : TX('Moon spot: ', 'Mondplatz: ')) + name + (when ? ', ' + (isSun() ? TX('in the sun ', 'in der Sonne ') : TX('moon in view ', 'Mond sichtbar ')) + when + ' (' + fmtDate(S.date) + ')' : '');
-  const url = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
-  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-  try {
-    if (P) await P.share({ title: name, text, url, dialogTitle: TX('Share this spot', 'Platz teilen') });
-    else if (navigator.share) await navigator.share({ title: name, text, url });
-    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text + '\n' + url); setStatus(TX('Copied to the clipboard.', 'In die Zwischenablage kopiert.')); }
-    else setStatus(TX('Sharing is not available here. The map link: ', 'Teilen geht hier nicht. Der Kartenlink: ') + url);
-  } catch (e) {
-    if (e && (e.name === 'AbortError' || /cancel/i.test(e.message || ''))) return; // the share sheet was closed
-    setStatus(TX('Could not share: ', 'Teilen ging nicht: ') + (e && e.message || e));
-  }
-}
-// the eight directions in words ("face south-east"), and a height in fists at arm's length (about 10° each)
-const dirWord = (az) => (GER ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'])[(Math.round(az / 45) % 8 + 8) % 8];
+// a height in fists at arm's length (about 10° each); the compass panel uses it
 function fists(a) {
   if (a < 4) return TX('just above the horizon', 'knapp über dem Horizont');
   const f = Math.round(a / 5) / 2, s = f % 1 ? (Math.floor(f) || '') + '½' : String(f);
   return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' up', ' hoch');
 }
-// a small north-up dial with the direction of the moon (or sun), like the map
-function miniDial(az, clear) {
-  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().seen : '#f0647e';
-  return '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="20" fill="#131a30" stroke="#2c375c" stroke-width="1.5"/>' +
-    '<path d="M0 -20 L-3 -14 L3 -14 Z" fill="#f0647e"/><line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"' + (clear ? '' : ' stroke-dasharray="3 2"') + '/>' +
-    '<circle r="2" fill="#97a0c0"/><circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + c + '"/></svg>';
-}
-// under the spot's times: what the moon (or sun) does there at the chosen time, which way to face, how high to look,
-// how far it clears the skyline, and when it comes into view if it is hidden now
+// under the spot's times: whether the moon (or sun) is seen there at the chosen time, and either how narrowly it clears
+// the skyline or, if it is hidden, when it comes into view
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
   const tr = S.track, k = S.tIdx, az = tr.az[k], h = Core.maxHorizon(S.hor, S.sel * NB, az), hb = Core.maxHorizon(S.horBare, S.sel * NB, az), a = tr.alt[k], d = Bd().disc, sun = isSun();
   const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
   const up = a > d, clear = up && a - d > h, edge = S.leafNow && h > hb + 0.2 ? TX('the treetops', 'den Baumkronen') : TX('the rooftops', 'den Dächern');
-  // short: a direction word and a height in fists (no degrees: nobody reads them in the street)
-  const dir = '<b>' + dirWord(az) + '</b>';
-  let look = '';
-  if (up && !sun) look = clear ? TX('Look ', 'Schau nach ') + dir + ', ' + fists(a) + '.' +
-      (h >= 2 && a - d - h < 3 ? ' <span class="warn">' + TX('Only just above ', 'Nur knapp über ') + edge + '.</span>' : '')
-    : TX('Behind ', 'Hinter ') + edge + TX(', to the ', ', im ') + dir + '.';
-  else if (up) look = (sun ? TX('Sun to the ', 'Sonne im ') : '') + dir + ', ' + (clear ? TX('above ', 'über ') : TX('behind ', 'hinter ')) + edge + '.';
-  if (!clear) { // when it comes into view (later this night or day)
+  const oc = clear && overcast(cloudAt(tr.t[k])); // a clear line of sight, but the forecast is overcast at this time
+  // after the status, one short remark: how narrowly it clears the skyline, or (if hidden) when it comes into view
+  let more = '';
+  if (clear && !sun && h >= 2 && a - d - h < 3) more = '<span class="warn">' + TX('only just above ', 'nur knapp über ') + edge + '</span>';
+  else if (!clear) {
     const nx = spotWindows(S.sel).find(([s0]) => s0 > k);
-    look += (look ? ' ' : '') + (nx ? (sun ? TX('In the sun from ', 'In der Sonne ab ') : TX('In view from ', 'Sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>.' : sun ? TX('No more sun here this day.', 'An diesem Tag hier keine Sonne mehr.') : TX('No clear view later this night.', 'Später in dieser Nacht kein freier Blick.'));
+    more = nx ? (sun ? TX('in the sun from ', 'in der Sonne ab ') : TX('in view from ', 'sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>' : sun ? TX('no more sun this day', 'heute keine Sonne mehr') : TX('no clear view later', 'später kein freier Blick');
   }
-  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') +
-    (look ? '<div class="look" id="spotLook">' + (up ? miniDial(az, clear) : '') + '<div>' + look + '</div></div>' : '');
+  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : oc ? '<b class="cldc">' + (sun ? TX('open to the sun, but overcast', 'zur Sonne offen, aber bedeckt') : TX('clear view, but overcast', 'freie Sicht, aber bedeckt')) + '</b>'
+    : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') + (more ? ' · ' + more : '');
   if (CMP.on) renderCompass();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const cv = $('pano'), { c, W, H } = fitCanvas(cv, 200); c.clearRect(0, 0, W, H);
   if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
   const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
@@ -136,12 +107,18 @@ function renderTop() {
   if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
   else score = (i) => v.mins[i];
-  const idx = Array.from({ length: N }, (_, i) => i).filter((i) => score(i) > 0 && !S.edge[i]).sort((a, b) => score(b) - score(a));
+  const sc = new Float64Array(N), idx = []; // each spot scored once (scoring inside the sort ran it ~25 times per spot)
+  for (let i = 0; i < N; i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); }
+  idx.sort((a, b) => sc[b] - sc[a]);
   const out = [];
   const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'], names = new Set(); // one entry per street, park or label shown ("Path near …" twice reads as a duplicate)
   for (const i of idx) { const nm = S.cand.name[i] || spotLabel(i, types); if (!names.has(nm) && (S.cand.name[i] || out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120))) { out.push(i); names.add(nm); } if (out.length >= 3) break; }
   if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : S.mode === 'sunset' ? TX('No spot here sees the sun go down this day.', 'Von keinem Platz hier sieht man an diesem Tag die Sonne untergehen.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
-  el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
+  // overcast at the chosen time (or over most of the night or day): the ranking is by line of sight, the clouds are another matter
+  const tr = S.track, now = S.mode === 'now', oc = now ? overcast(cloudAt(tr.t[S.tIdx])) : avgThick(tr, matters(tr)) >= OVERCAST;
+  const note = !oc ? '' : '<div class="warn" id="topCloud" style="margin-bottom:6px">' + ico('cloud') + (now ? TX('Overcast at this time', 'Um diese Zeit bedeckt') : isSun() ? TX('Overcast this day', 'An diesem Tag bedeckt') : TX('Overcast this night', 'In dieser Nacht bedeckt')) +
+    TX(': these spots have a clear line of sight, but clouds will most likely hide ', ': Diese Plätze haben freie Sicht, aber Wolken verdecken ') + (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'den Mond')) + TX('.', ' sehr wahrscheinlich.') + '</div>';
+  el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 // the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
@@ -150,7 +127,7 @@ function renderNights() {
   const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
   el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '">' +
     '<span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + '</span>' +
-    '<span class="nc">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
+    '<span class="nc' + (avgThick(r.tr, matters(r.tr)) >= OVERCAST ? ' oc" title="' + TX('overcast', 'bedeckt') : '') + '">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
     '<span class="nv">' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.classList.toggle('all', S.nightsAll);
   const n = S.nights.length, unit = isSun() ? TX(' days', ' Tage') : TX(' nights', ' Nächte');

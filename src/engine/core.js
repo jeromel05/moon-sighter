@@ -7,10 +7,18 @@ const Core = (function () {
 
   // ---------------- time (Berlin) ----------------
   const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  // Berlin's offset from UTC changes only on whole UTC hours (01:00 UTC at the switch to and from summer time), so it is
+  // looked up once per hour and kept: Intl's formatToParts is slow, and drawing a night asks for hundreds of times.
+  const OFFS = new Map();
   function berlinParts(ms) {
-    const p = {};
-    for (const x of dtf.formatToParts(new Date(ms))) p[x.type] = x.value;
-    return { y: +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute, s: +p.second };
+    const hk = Math.floor(ms / 3600000); let off = OFFS.get(hk);
+    if (off === undefined) {
+      const p = {}; for (const x of dtf.formatToParts(new Date(hk * 3600000))) p[x.type] = x.value;
+      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - hk * 3600000;
+      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(hk, off);
+    }
+    const d = new Date(ms + off);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
   }
   function berlinOffsetMs(utc) {
     const p = berlinParts(utc);
@@ -278,11 +286,12 @@ const Core = (function () {
         else if (f.c === 'green') { o.name = f.t.name || ''; greens.push(o); } else waters.push(o);
       }
     }
-    // heights; building:parts override untagged outlines they cover
+    // heights; building:parts override untagged outlines they cover. A raised part (min_height 3 m or more: an overhang,
+    // a canopy, a bridge between wings) is left out, so it must not hide its outline either, or the building would vanish.
     const occ = [];
     let nTagged = 0;
     const partGrid = new Grid(100);
-    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
+    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; if (p.skip) return; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
     // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
     let alkisAt = null;
     if (opts.alkis && opts.alkis.length) {
@@ -560,7 +569,8 @@ const Core = (function () {
   }
 
   // visibility of each candidate over the track.
-  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does)
+  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does;
+  // while it is below the horizon, just alt - disc: still <= 0, without looking at the skyline)
   function visibility(track, cand, hor, darkOnly, disc) {
     if (disc == null) disc = 0.27;
     const S = track.n, N = cand.n;
@@ -568,16 +578,40 @@ const Core = (function () {
     const mins = new Float32Array(N), longest = new Float32Array(N), first = new Int32Array(N).fill(-1), last = new Int32Array(N).fill(-1);
     const active = new Uint8Array(S);
     for (let k = 0; k < S; k++) active[k] = (!darkOnly || track.salt[k] < -6) ? 1 : 0;
+    // the bins under the disc at each step depend only on the azimuth, so they are found once, not once per spot
+    // (the same bins as maxHorizon)
+    const b0 = new Int32Array(S), nb = new Int32Array(S);
+    for (let k = 0; k < S; k++) { const i0 = Math.floor((track.az[k] - 0.27) / BIN), i1 = Math.floor((track.az[k] + 0.27) / BIN); b0[k] = ((i0 % NB) + NB) % NB; nb[k] = i1 - i0 + 1; }
     for (let i = 0; i < N; i++) {
-      let run = 0, best = 0, tot = 0;
+      let run = 0, best = 0, tot = 0; const off = i * NB;
       for (let k = 0; k < S; k++) {
-        const h = maxHorizon(hor, i * NB, track.az[k]);
+        let h = 0; if (track.alt[k] > disc) for (let j = 0, b = b0[k]; j < nb[k]; j++) { const v = hor[off + b]; if (v > h) h = v; if (++b === NB) b = 0; } // below the horizon no skyline can matter: the clearance is then just its height (<= 0)
         const cl = (track.alt[k] - disc) - h; clr[i * S + k] = cl;
         if (cl > 0 && active[k]) { tot++; run++; if (run > best) best = run; if (first[i] < 0) first[i] = k; last[i] = k; } else run = 0;
       }
       mins[i] = tot * track.stepMin; longest[i] = best * track.stepMin;
     }
     return { clr, mins, longest, first, last, active, S };
+  }
+
+  // A scene's walls and trees as flat typed arrays, so it can be copied to a Web Worker cheaply (unpackScene there
+  // gives horizonAt and treesAt what they read). Grid cells keep their order, so the results are the same.
+  function packGrid(g) {
+    const keys = [], off = [0], ids = [];
+    for (const [k, a] of g.m) { keys.push(k); for (const id of a) ids.push(id); off.push(ids.length); }
+    return { cell: g.cell, keys: Float64Array.from(keys), off: Int32Array.from(off), ids: Int32Array.from(ids) };
+  }
+  function unpackGrid(p) {
+    const m = new Map(); for (let q = 0; q < p.keys.length; q++) m.set(p.keys[q], p.ids.subarray(p.off[q], p.off[q + 1]));
+    return { cell: p.cell, get: (ix, iy) => m.get(Grid.prototype.key(ix, iy)) };
+  }
+  function packScene(sc) {
+    const T = sc.trees;
+    return { ex1: sc.ex1, ey1: sc.ey1, ex2: sc.ex2, ey2: sc.ey2, eh: sc.eh, egrid: packGrid(sc.egrid), trees: { n: T.n, x: T.x, y: T.y, h: T.h, r: T.r, con: T.con, grid: packGrid(T.grid) } };
+  }
+  function unpackScene(p) {
+    const T = p.trees;
+    return { ex1: p.ex1, ey1: p.ey1, ex2: p.ex2, ey2: p.ey2, eh: p.eh, egrid: unpackGrid(p.egrid), stamp: new Uint32Array(p.ex1.length), stampId: 0, trees: Object.assign({}, T, { grid: unpackGrid(T.grid) }) };
   }
 
   function windows(track, clrRow, S, activeArr) { // list of [startIdx, endIdx] visible runs
@@ -655,6 +689,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
 })();
 

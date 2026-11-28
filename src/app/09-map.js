@@ -10,8 +10,7 @@ function drawBase(c, W, H, sc, V) {
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
-  const cv = (base && base.cv) || document.createElement('canvas'); cv.width = mapCv.width; cv.height = mapCv.height;
-  const b = cv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+  const cv = (base && base.cv) || document.createElement('canvas'), b = sizeCanvas(cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawStatic(b, W, H, sc, V);
   base = { cv, key, cx: V.cx, cy: V.cy, scale: V.scale };
   c.drawImage(cv, 0, 0, W, H);
@@ -117,7 +116,8 @@ function drawLight(c, W, H, V) {
   const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
   if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
   const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
-  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.drawImage(L, x, y, w, h); c.restore(); };
+  const dim = S.mode === 'now' && overcast(cloudAt(tr.t[S.tIdx])) ? 0.35 : 1; // overcast: the spots keep their line of sight, but the light is dimmed
+  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = dim; c.drawImage(L, x, y, w, h); c.restore(); };
   if (light && light.key === key) {
     if (light.cx === V.cx && light.cy === V.cy && light.scale === V.scale) return put(0, 0, W, H);
     if (gestureOn) { const k = V.scale / light.scale; return put(W / 2 - W / 2 * k + (light.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (light.cy - V.cy) * V.scale, W * k, H * k); }
@@ -173,6 +173,7 @@ function drawLight(c, W, H, V) {
   put(0, 0, W, H);
 }
 function drawMap() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = S.scene, V = S.view;
@@ -218,7 +219,7 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="warn" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;

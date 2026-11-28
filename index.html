@@ -37,7 +37,7 @@ canvas{display:block;width:100%;border-radius:10px;background:#0b1126}
 .list .it.on{background:#1b2543;border-radius:8px}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#1b2543;color:var(--mu);margin-left:4px}
 .big{font-size:17px;font-weight:600}
-.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}.legend .warn{font-size:12px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 details summary{cursor:pointer;color:var(--mu);font-size:13px;margin-top:8px}
 a{color:var(--moon)}
@@ -46,7 +46,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.day{background:rgba(255,246,214,.7)}.ln.wall{background:#8c9bd2}.ln.grid{height:2px;vertical-align:4px;background:repeating-linear-gradient(90deg,rgba(170,180,215,.75) 0 2px,transparent 2px 5px)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -65,7 +65,7 @@ ul.notes li{margin:3px 0}
 .maphint.gone{opacity:0}
 #modes{margin-top:10px}
 #status:empty{display:none}#status{margin-top:6px}
-.moonsum{font-size:15px;margin-bottom:8px}
+.moonsum{font-size:15px;margin-bottom:8px}.nowrow{position:relative}.nowrow .t1{padding:0 40px}.nowbtn{position:absolute;right:-6px;top:-3px;min-height:38px;padding:0 8px;font-size:12.5px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
 .tnow b{color:var(--tx);font-size:18px;margin-right:4px}
 .row.nowrap{flex-wrap:nowrap}.row.nowrap>*{min-width:0}
@@ -80,7 +80,7 @@ details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
-.okc{color:var(--ok)}.badc{color:var(--bad)}
+.okc{color:var(--ok)}.badc{color:var(--bad)}.cldc{color:#ffb86b}
 body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
@@ -104,9 +104,8 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 .cmptxt{text-align:center;margin-top:8px;font-size:14px}.cmptxt .go{font-size:17px;font-weight:650}.cmptxt .muted{margin-top:3px}
 .cmphint{text-align:center;margin-top:8px;font-size:12px}
 .acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1 1 0;min-width:0;margin:0;padding:9px 4px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px}
-.look{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#0e1427;color:var(--tx);font-size:14px}.look svg{flex:0 0 44px}
 #nights:not(.all) .extra:not(.on){display:none}
-.list .it.nt{display:grid;grid-template-columns:1fr auto 92px;gap:8px}.nt .nc{color:var(--mu);font-size:13px;white-space:nowrap;text-align:right}.nt .nv{text-align:right;white-space:nowrap}.nt .nr{display:inline-block;width:1.4em;text-align:right}
+.list .it.nt{display:grid;grid-template-columns:1fr auto 92px;gap:8px}.nt .nc{color:var(--mu);font-size:13px;white-space:nowrap;text-align:right}.nt .nc.oc{color:#ffb86b}.nt .nv{text-align:right;white-space:nowrap}.nt .nr{display:inline-block;width:1.4em;text-align:right}
 .more{margin-top:8px;width:100%;background:transparent;color:var(--mu);font-size:14px}
 input[type=checkbox],input[type=range]{accent-color:var(--moon)}
 /* tabs: four sections behind a bar at the bottom */
@@ -133,6 +132,21 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 .ev.rare{box-shadow:inset 3px 0 0 var(--moon);background:linear-gradient(90deg,color-mix(in srgb,var(--moon) 9%,transparent),transparent 70%);padding-left:10px}
 .rb{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);border:1px solid color-mix(in srgb,var(--moon) 55%,transparent);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:2px}
 .evf{color:var(--moon);opacity:.85;font-size:13px;margin-top:3px}
+/* The Sky tab fills the screen between the date bar and the tab bar and does not scroll, so every finger on the 3D view
+   turns it (a page that scrolls would take the vertical swipes). The view takes the height the controls leave. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.skytab main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+body.skytab #tab-sky{flex:1;min-height:0;display:flex;flex-direction:column}
+body.skytab #card3d{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+#v3chips .chip{flex:1 1 auto;padding:8px 6px}
+#v3box{position:relative;flex:1;min-height:200px;height:min(85vw,544px)}
+body.skytab #v3box{height:auto}
+#v3{position:absolute;inset:0;display:block;width:100%;height:100%}
+#stars{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
+#v3cap{margin-top:8px;min-height:2.9em;overflow:hidden;flex:none}#v3cap div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v3reset{flex:0 0 46px;padding:0;display:flex;align-items:center;justify-content:center}
+#card3d>*:not(#v3box){flex:none}
+/* too short for all of it (a phone on its side): the tab scrolls again, with a view of fixed height */
+@media (max-height:560px){body.skytab main{height:auto;overflow:visible;display:block;padding-bottom:calc(86px + env(safe-area-inset-bottom))}body.skytab #v3box{height:300px;flex:none}}
 </style>
 </head>
 <body>
@@ -166,7 +180,7 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
-  <div id="tNow" class="tnow"></div>
+  <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">
@@ -216,21 +230,16 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 
 <div class="tab" id="tab-sky" role="tabpanel" aria-labelledby="tb-sky">
 <section class="card" id="card3d">
-  <h2 id="v3H">The moon’s path in 3D</h2>
-  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth and orbit</button></div>
-  <canvas id="v3" style="touch-action:pan-y;cursor:grab"></canvas>
+  <h2 id="v3H" class="sr">The moon’s path in 3D</h2>
+  <div class="chips" id="v3chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth &amp; orbit</button><button class="chip" data-v="list" id="chipList">Planets &amp; stars</button></div>
+  <div id="v3box"><canvas id="v3" style="touch-action:none;cursor:grab"></canvas><div id="stars" class="list hide" aria-label="Planets and stars to spot"></div></div>
   <div class="legend" id="v3leg"></div>
   <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
   <div id="v3t" class="tnow" style="margin-top:0"></div>
-  <div class="row nowrap" style="margin-top:8px"><button id="v3back" aria-label="One day back">−1 d</button><button id="v3play" class="primary" style="flex:1">▶ Play</button><button id="v3fwd" aria-label="One day forward">+1 d</button>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3play" class="primary" style="flex:1">▶ Play</button>
     <select id="v3speed" aria-label="Playback speed"><option value="0.5">½ h/s</option><option value="2">2 h/s</option><option value="6" selected>6 h/s</option><option value="24">1 day/s</option><option value="72">3 days/s</option></select></div>
-  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset">Reset view</button></div>
-  <div id="v3cap" class="muted" style="margin-top:8px"></div>
-</section>
-
-<section class="card" id="starsCard">
-  <h2 id="starsH">Planets and stars to spot</h2>
-  <div id="stars" class="list"></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
+  <div id="v3cap" class="muted"></div>
 </section>
 </div>
 
@@ -497,10 +506,18 @@ const Core = (function () {
 
   // ---------------- time (Berlin) ----------------
   const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  // Berlin's offset from UTC changes only on whole UTC hours (01:00 UTC at the switch to and from summer time), so it is
+  // looked up once per hour and kept: Intl's formatToParts is slow, and drawing a night asks for hundreds of times.
+  const OFFS = new Map();
   function berlinParts(ms) {
-    const p = {};
-    for (const x of dtf.formatToParts(new Date(ms))) p[x.type] = x.value;
-    return { y: +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute, s: +p.second };
+    const hk = Math.floor(ms / 3600000); let off = OFFS.get(hk);
+    if (off === undefined) {
+      const p = {}; for (const x of dtf.formatToParts(new Date(hk * 3600000))) p[x.type] = x.value;
+      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - hk * 3600000;
+      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(hk, off);
+    }
+    const d = new Date(ms + off);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
   }
   function berlinOffsetMs(utc) {
     const p = berlinParts(utc);
@@ -768,11 +785,12 @@ const Core = (function () {
         else if (f.c === 'green') { o.name = f.t.name || ''; greens.push(o); } else waters.push(o);
       }
     }
-    // heights; building:parts override untagged outlines they cover
+    // heights; building:parts override untagged outlines they cover. A raised part (min_height 3 m or more: an overhang,
+    // a canopy, a bridge between wings) is left out, so it must not hide its outline either, or the building would vanish.
     const occ = [];
     let nTagged = 0;
     const partGrid = new Grid(100);
-    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
+    parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; if (p.skip) return; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
     // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
     let alkisAt = null;
     if (opts.alkis && opts.alkis.length) {
@@ -1050,7 +1068,8 @@ const Core = (function () {
   }
 
   // visibility of each candidate over the track.
-  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does)
+  // clr[i*S+k] = (alt - disc) - horizon  (> 0: clear; disc 0.27 = the whole moon clears it, 0 = the sun's centre does;
+  // while it is below the horizon, just alt - disc: still <= 0, without looking at the skyline)
   function visibility(track, cand, hor, darkOnly, disc) {
     if (disc == null) disc = 0.27;
     const S = track.n, N = cand.n;
@@ -1058,16 +1077,40 @@ const Core = (function () {
     const mins = new Float32Array(N), longest = new Float32Array(N), first = new Int32Array(N).fill(-1), last = new Int32Array(N).fill(-1);
     const active = new Uint8Array(S);
     for (let k = 0; k < S; k++) active[k] = (!darkOnly || track.salt[k] < -6) ? 1 : 0;
+    // the bins under the disc at each step depend only on the azimuth, so they are found once, not once per spot
+    // (the same bins as maxHorizon)
+    const b0 = new Int32Array(S), nb = new Int32Array(S);
+    for (let k = 0; k < S; k++) { const i0 = Math.floor((track.az[k] - 0.27) / BIN), i1 = Math.floor((track.az[k] + 0.27) / BIN); b0[k] = ((i0 % NB) + NB) % NB; nb[k] = i1 - i0 + 1; }
     for (let i = 0; i < N; i++) {
-      let run = 0, best = 0, tot = 0;
+      let run = 0, best = 0, tot = 0; const off = i * NB;
       for (let k = 0; k < S; k++) {
-        const h = maxHorizon(hor, i * NB, track.az[k]);
+        let h = 0; if (track.alt[k] > disc) for (let j = 0, b = b0[k]; j < nb[k]; j++) { const v = hor[off + b]; if (v > h) h = v; if (++b === NB) b = 0; } // below the horizon no skyline can matter: the clearance is then just its height (<= 0)
         const cl = (track.alt[k] - disc) - h; clr[i * S + k] = cl;
         if (cl > 0 && active[k]) { tot++; run++; if (run > best) best = run; if (first[i] < 0) first[i] = k; last[i] = k; } else run = 0;
       }
       mins[i] = tot * track.stepMin; longest[i] = best * track.stepMin;
     }
     return { clr, mins, longest, first, last, active, S };
+  }
+
+  // A scene's walls and trees as flat typed arrays, so it can be copied to a Web Worker cheaply (unpackScene there
+  // gives horizonAt and treesAt what they read). Grid cells keep their order, so the results are the same.
+  function packGrid(g) {
+    const keys = [], off = [0], ids = [];
+    for (const [k, a] of g.m) { keys.push(k); for (const id of a) ids.push(id); off.push(ids.length); }
+    return { cell: g.cell, keys: Float64Array.from(keys), off: Int32Array.from(off), ids: Int32Array.from(ids) };
+  }
+  function unpackGrid(p) {
+    const m = new Map(); for (let q = 0; q < p.keys.length; q++) m.set(p.keys[q], p.ids.subarray(p.off[q], p.off[q + 1]));
+    return { cell: p.cell, get: (ix, iy) => m.get(Grid.prototype.key(ix, iy)) };
+  }
+  function packScene(sc) {
+    const T = sc.trees;
+    return { ex1: sc.ex1, ey1: sc.ey1, ex2: sc.ex2, ey2: sc.ey2, eh: sc.eh, egrid: packGrid(sc.egrid), trees: { n: T.n, x: T.x, y: T.y, h: T.h, r: T.r, con: T.con, grid: packGrid(T.grid) } };
+  }
+  function unpackScene(p) {
+    const T = p.trees;
+    return { ex1: p.ex1, ey1: p.ey1, ex2: p.ex2, ey2: p.ey2, eh: p.eh, egrid: unpackGrid(p.egrid), stamp: new Uint32Array(p.ex1.length), stampId: 0, trees: Object.assign({}, T, { grid: unpackGrid(T.grid) }) };
   }
 
   function windows(track, clrRow, S, activeArr) { // list of [startIdx, endIdx] visible runs
@@ -1145,7 +1188,7 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
 })();
 
 </script>
@@ -1180,9 +1223,9 @@ const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
-  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#starsH', 'Planeten und Sterne am Himmel'],
-  ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel von hier'], ['#chipOrbit', 'Erde und Mondbahn'],
-  ['#v3back', '−1 T'], ['#v3fwd', '+1 T'], ['#v3play', '▶ Start'], ['#v3reset', 'Zurücksetzen'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#chipList', 'Planeten & Sterne'], ['#nowBtn', 'Jetzt'],
+  ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel'], ['#chipOrbit', 'Erde & Bahn'],
+  ['#v3play', '▶ Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um es auf der Karte zu sehen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
@@ -1192,11 +1235,11 @@ const DE_TEXT = [
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'], ['#preset option[value=""]', 'Ort wählen …'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
-  ['#v3back', 'Einen Tag zurück'], ['#v3fwd', 'Einen Tag vor'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
+  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#stars', 'Planeten und Sterne zum Entdecken'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
@@ -1274,7 +1317,14 @@ function dayWindow(str) {
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
-function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320; cv.width = Math.round(w * dpr); cv.height = Math.round(cssH * dpr); cv.style.height = cssH + 'px'; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
+// the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
+// size there, and showTab draws it once its tab opens.
+const TABS = { cur: 'map', y: {}, skipPop: false };
+const onTab = (t) => TABS.cur === t;
+// a canvas of w × h device pixels, cleared, with its drawing state reset. Setting the width reallocates the canvas, so
+// that happens only when the size changes (on every frame of a pan or a scrub it would be wasted work).
+function sizeCanvas(cv, w, h) { const c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h || !c.reset) { cv.width = w; cv.height = h; } else c.reset(); return c; }
+function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320, c = sizeCanvas(cv, Math.round(w * dpr), Math.round(cssH * dpr)); if (cv.style.height !== cssH + 'px') cv.style.height = cssH + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
 // messages go under the map; progress shows on the search button and the bar
 function setStatus(msg, pct) {
   const w = $('barWrap');
@@ -1305,14 +1355,14 @@ function bodyTexts() {
   $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
-  ['starsH', 'stars', 'chipOrbit'].forEach((k) => $(k).classList.toggle('hide', sun));
+  ['chipOrbit', 'chipList'].forEach((k) => $(k).classList.toggle('hide', sun));
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
 function setBody(b) {
   if (b === S.body) return;
   const wasCur = S.date === curDay();
   S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
-  if (isSun() && V3.view === 'orbit') { V3.view = 'sky'; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === 'sky')); }
+  if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit or star list for the sun
   bodyTexts(); V3.capKey = '';
   if (wasCur) S.date = curDay();
   $('date').value = S.date; dateLabel();
@@ -1320,7 +1370,7 @@ function setBody(b) {
   updateGo(); legend3(); sync3D(); drawMap();
 }
 document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => setBody(b.dataset.b));
-{ const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a place …'; o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
+{ const o = document.createElement('option'); o.value = ''; o.textContent = TX('Choose a place …', 'Ort wählen …'); o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
 function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
@@ -1473,19 +1523,32 @@ function packsChanged() {
 const outdated = () => (S.baked ? S.baked.packs.filter((p) => S.packsHave.has(p.id) && S.packsHave.get(p.id).file !== p.file) : []);
 function offerUpdate() {
   const old = outdated(), el = $('updAsk'); if (!el) return;
-  if (!old.length || S.updLater || ASK.res || S.fetching) { el.classList.add('hide'); return; }
+  if (!old.length || S.updLater || ASK.res || DL.size) { el.classList.add('hide'); return; }
   $('updMsg').innerHTML = TX('Newer map data is available for ', 'Neuere Kartendaten gibt es für ') + '<b>' + esc(old.map((p) => p.name).join(TX(' and ', ' und '))) + '</b> (' + mb(old.reduce((a, p) => a + p.bytes, 0)) + ').';
   el.classList.remove('hide');
 }
 $('updYes').onclick = async () => {
-  $('updAsk').classList.add('hide'); if (S.fetching) return;
+  $('updAsk').classList.add('hide'); if (DL.size) return;
   try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
 function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
-async function downloadPack(p, onFrac) {
+// Downloads in flight, by pack id. Settings and a search can ask for the same district at the same time: the second
+// joins the first download (and follows its progress), so a pack is never fetched and written twice at once.
+const DL = new Map();
+function downloadPack(p, onFrac) {
+  let d = DL.get(p.id);
+  if (!d) {
+    const fns = new Set(); d = { fns, frac: 0 };
+    d.p = fetchPack(p, (f) => { d.frac = f; fns.forEach((fn) => fn(f)); }).finally(() => { DL.delete(p.id); renderPacks(); offerUpdate(); });
+    DL.set(p.id, d); if (S.packErr === p.id) S.packErr = ''; renderPacks(); offerUpdate(); // Settings shows it coming; no update offer meanwhile
+  }
+  if (onFrac) d.fns.add(onFrac);
+  return d.p;
+}
+async function fetchPack(p, onFrac) {
   if (typeof DecompressionStream === 'undefined') throw new Error(TX('this browser cannot unpack the download', 'dieser Browser kann den Download nicht entpacken'));
   const url = new URL(S.baked.host + p.file, location.href).href;
   let r; try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store' }); } // one retry for a dropped connection
@@ -1553,11 +1616,11 @@ $('packNo').onclick = () => ASK.res && ASK.res(false);
 async function fetchPacks(packs, runId) {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* best effort */ }
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
-  S.fetching = true; $('updAsk').classList.add('hide');
-  try { for (const p of packs) {
+  $('updAsk').classList.add('hide');
+  for (const p of packs) {
     await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
-  } } finally { S.fetching = false; }
+  }
   packsChanged();
 }
 async function getTile(k) {
@@ -1577,8 +1640,8 @@ async function loadBaked(runId) {
     if (!keys.length) { setStatus(TX('Moon spots covers Berlin only. Pick a place inside the city.', 'Moon spots gibt es nur für Berlin. Wähle einen Ort in der Stadt.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
-    const packs = packsFor(miss);
-    if (!(await askDownload(packs))) { if (runId === S.runId) setStatus(GER ? 'Nicht geladen. Wähle einen Ort in einem Bezirk, der schon auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + ' ist, oder lade ihn unter Einstellungen.' : 'Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
+    const packs = packsFor(miss), ask = packs.filter((p) => !DL.has(p.id)); // a district already downloading (from Settings) is just waited for
+    if (ask.length && !(await askDownload(ask))) { if (runId === S.runId) setStatus(GER ? 'Nicht geladen. Wähle einen Ort in einem Bezirk, der schon auf diesem ' + (NATIVE ? 'Handy' : 'Gerät') + ' ist, oder lade ihn unter Einstellungen.' : 'Not downloaded. Pick a place in a district that is on this ' + (NATIVE ? 'phone' : 'device') + ', or download it under Settings.'); return false; }
     if (runId !== S.runId) return false;
     try { await fetchPacks(packs, runId); }
     catch (e) { packsChanged(); setStatus(TX('Download failed: ', 'Download fehlgeschlagen: ') + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? TX(' Check the connection and try again.', ' Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
@@ -1614,12 +1677,16 @@ function renderPacks() {
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
   el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
     return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
-      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
+      '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : S.packErr === p.id ? TX('Retry', 'Nochmal') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
     '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
-  el.querySelectorAll('button[data-p]').forEach((b) => b.onclick = async () => {
-    const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
-    try { if (b.dataset.a === 'rm') await removePack(p.id); else { b.textContent = '…'; await downloadPack(p, (f) => { b.textContent = Math.round(f * 100) + '%'; }); packsChanged(); } }
-    catch (e) { b.disabled = false; b.textContent = TX('Retry', 'Nochmal'); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
+  el.querySelectorAll('button[data-p]').forEach((b) => {
+    const d = DL.get(b.dataset.p), pct = (f) => { b.textContent = Math.round(f * 100) + '%'; };
+    if (d) { b.disabled = true; pct(d.frac); d.fns.add(pct); } // downloading (from here or from a search): its progress
+    b.onclick = async () => {
+      const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
+      try { if (b.dataset.a === 'rm') await removePack(p.id); else { await downloadPack(p); packsChanged(); } }
+      catch (e) { S.packErr = p.id; renderPacks(); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
+    };
   });
 }
 
@@ -1646,25 +1713,88 @@ async function runAll() {
       const inCity = (x, y) => (D ? D.some((d) => d.rings.some((r) => x >= r.bb[0] && x <= r.bb[2] && y >= r.bb[1] && y <= r.bb[3]) && Core.pointInPoly(x, y, d.rings.map((r) => r.pts))) : inBerlin(...MP.toLL(x, y)));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
-    // two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf)
-    const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null; let i = 0;
-    while (i < cand.n) {
-      const tEnd = performance.now() + 30;
-      while (i < cand.n && performance.now() < tEnd) {
-        Core.horizonAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, i * NB);
-        if (hasTrees) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, horL, i * NB); }
-        i++;
-      }
-      setStatus('', 0.05 + 0.9 * i / cand.n); await tick();
-      if (id !== S.runId) return;
-    }
-    S.horBare = hor; S.horLeaf = horL; S.hor = horFor(S.date);
+    const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
+    S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
     S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
     setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
+}
+
+// ---------- skylines ----------
+// Two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf). This is most of a
+// search's work, and each spot is independent, so it runs in Web Workers (several cores, and the page stays free to
+// scroll and pan). Each worker gets the scene once, packed into typed arrays, then takes chunks of spots in turn.
+// Without workers (or if one fails) the page does it itself, in slices of 30 ms. The results are the same either way.
+const SKW = { pool: null, failed: false, off: false, ver: -1, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) SKW.shown = performance.now(); }); // for the watchdog below
+function skyPool() {
+  if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
+  if (SKW.pool) return SKW.pool;
+  try {
+    const eng = [...document.scripts].find((x) => x.textContent.includes('const Core = (function')); if (!eng) throw new Error('engine not found');
+    const main = function () { // runs in the worker
+      let sc = null; const NB = Core.NB;
+      onmessage = (e) => {
+        const d = e.data; if (d.scene) { sc = Core.unpackScene(d.scene); return; }
+        const n = d.xs.length, hor = new Float32Array(n * NB), horL = d.trees ? new Float32Array(n * NB) : null;
+        for (let i = 0; i < n; i++) {
+          Core.horizonAt(sc, d.xs[i], d.ys[i], d.eye, d.Rh, hor, i * NB);
+          if (horL) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, d.xs[i], d.ys[i], d.eye, d.Rh, hor, horL, i * NB); }
+        }
+        postMessage({ gen: d.gen, from: d.from, hor, horL }, horL ? [hor.buffer, horL.buffer] : [hor.buffer]);
+      };
+    };
+    const url = URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); // leave a core for the page
+    SKW.pool = Array.from({ length: n }, () => new Worker(url)); SKW.ver = -1;
+  } catch (e) { SKW.failed = true; SKW.pool = null; }
+  return SKW.pool;
+}
+function skyWorkers(pool, sc, cand, hor, horL, id) {
+  if (SKW.cancel) SKW.cancel(false); // an older search still waiting: it is over
+  return new Promise((res, rej) => {
+    const gen = ++SKW.gen, CH = 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
+    // watchdog: no progress for 15 s while the app is on screen (a phone pauses an app in the background, workers too,
+    // and needs a moment to catch up when it comes back): the workers are given up and the page does the work
+    let dog = 0; const quiet = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? quiet() : fail(new Error('workers not answering'))), SKW.wait); };
+    const fail = (err) => { SKW.failed = true; pool.forEach((x) => x.terminate()); if (SKW.pool === pool) SKW.pool = null; finish(null, err); };
+    const finish = (v, err) => { if (over) return; over = true; clearTimeout(dog); if (SKW.cancel === finish) SKW.cancel = null; if (err) rej(err); else res(v); };
+    SKW.cancel = finish; quiet();
+    try { if (SKW.ver !== S.sceneVer) { const p = Core.packScene(sc); pool.forEach((w) => w.postMessage({ scene: p })); SKW.ver = S.sceneVer; } }
+    catch (e) { fail(e); return; } // a scene that cannot be sent: the page does it
+    const send = (w) => { if (next >= total) return; const a = next++ * CH, b = Math.min(cand.n, a + CH); w.postMessage({ gen, from: a, xs: cand.x.slice(a, b), ys: cand.y.slice(a, b), eye: S.eye, Rh: 600, trees: !!horL }); };
+    pool.forEach((w) => {
+      w.onmessage = (e) => {
+        const d = e.data; if (d.gen !== gen || over) return; // a chunk of an older search
+        hor.set(d.hor, d.from * NB); if (horL) horL.set(d.horL, d.from * NB);
+        if (id !== S.runId) return finish(false);
+        done++; quiet(); setStatus('', 0.05 + 0.9 * done / total);
+        if (done === total) finish(true); else send(w);
+      };
+      w.onerror = (e) => { e.preventDefault(); fail(new Error('worker failed')); };
+    });
+    try { pool.forEach((w) => { send(w); send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
+  });
+}
+async function skylines(sc, cand, id) {
+  const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null;
+  const pool = skyPool();
+  if (pool) { try { const ok = await skyWorkers(pool, sc, cand, hor, horL, id); if (ok) SKW.used++; return ok ? { hor, horL } : null; } catch (e) { /* fall back to the page */ } }
+  let i = 0;
+  while (i < cand.n) {
+    const tEnd = performance.now() + 30;
+    while (i < cand.n && performance.now() < tEnd) {
+      Core.horizonAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, i * NB);
+      if (hasTrees) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, horL, i * NB); }
+      i++;
+    }
+    setStatus('', 0.05 + 0.9 * i / cand.n); await tick();
+    if (id !== S.runId) return null;
+  }
+  return { hor, horL };
 }
 
 function defaultTimeIdx(track, vis) {
@@ -1736,6 +1866,7 @@ function renderMoonSummary() {
   $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
 }
 function drawTimeline() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
@@ -1777,13 +1908,16 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
   cv.addEventListener('pointerup', (e) => { if (down && (down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8)) at(e); down = null; });
   cv.addEventListener('pointercancel', () => { down = null; });
 })();
+// back to the current time: tonight (or today, for the sun) at the time it is now, or the nearest end of the window
+$('nowBtn').onclick = () => { if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); } else if (S.track) { S.tIdx = defaultTimeIdx(S.track, S.vis); renderTime(); } };
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, rainNote(cl)].filter(Boolean).join(' · ');
   $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
-  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
+  $('nowBtn').classList.toggle('hide', S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis)); // "Now" shows once the time line has moved off the current time
+  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); sync3D(); // sync3D also brings the star list to this time
   if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
   tintSun();
 }
@@ -1800,8 +1934,7 @@ function drawBase(c, W, H, sc, V) {
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
-  const cv = (base && base.cv) || document.createElement('canvas'); cv.width = mapCv.width; cv.height = mapCv.height;
-  const b = cv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+  const cv = (base && base.cv) || document.createElement('canvas'), b = sizeCanvas(cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawStatic(b, W, H, sc, V);
   base = { cv, key, cx: V.cx, cy: V.cy, scale: V.scale };
   c.drawImage(cv, 0, 0, W, H);
@@ -1907,7 +2040,8 @@ function drawLight(c, W, H, V) {
   const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
   if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
   const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
-  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.drawImage(L, x, y, w, h); c.restore(); };
+  const dim = S.mode === 'now' && overcast(cloudAt(tr.t[S.tIdx])) ? 0.35 : 1; // overcast: the spots keep their line of sight, but the light is dimmed
+  const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = dim; c.drawImage(L, x, y, w, h); c.restore(); };
   if (light && light.key === key) {
     if (light.cx === V.cx && light.cy === V.cy && light.scale === V.scale) return put(0, 0, W, H);
     if (gestureOn) { const k = V.scale / light.scale; return put(W / 2 - W / 2 * k + (light.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (light.cy - V.cy) * V.scale, W * k, H * k); }
@@ -1963,6 +2097,7 @@ function drawLight(c, W, H, V) {
   put(0, 0, W, H);
 }
 function drawMap() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = S.scene, V = S.view;
@@ -2008,7 +2143,7 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (cl && cl.c >= 25) lg.innerHTML += '<span>' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="warn" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;
@@ -2078,16 +2213,16 @@ function renderSpot() {
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
     (isSun() ? streetLine(i) : '') +
     '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a>' +
-    '<button id="shareSpot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>' + TX('Share', 'Teilen') + '</button></div>';
-  $('shareSpot').onclick = shareSpot; $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
+  $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
   renderSpotLine();
 }
 // the forecast while the spot sees it, in one short line: cloud, the chance of rain, and in sun mode the real sunshine
 function forecastLine(i, w) {
   if (!w.length) return ''; const tr = S.track, inView = (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k], a = avgCloud(tr, inView); if (a == null) return '';
-  const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null;
-  return '<div class="muted" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+  const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null, oc = avgThick(tr, inView) >= OVERCAST;
+  return '<div class="' + (oc ? 'warn' : 'muted') + '" id="spotCloud" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+    (oc ? TX(': overcast, so ', ': bedeckt, ') + theBody() + TX(' will most likely stay hidden', ' bleibt sehr wahrscheinlich verborgen') : '') +
     (r != null && r >= 30 ? ' · ' + ico('rain') + TX('up to ', 'bis ') + Math.round(r) + '%' : r == null && rainLikely(tr, inView) ? ' · ' + ico('rain') + TX('rain likely', 'Regen wahrscheinlich') : '') +
     (m != null ? ' · ' + ico('sun') + TX('about ', 'etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of sun', ' Sonne') : '') + '</div>';
 }
@@ -2110,63 +2245,34 @@ function streetLine(i) {
   const day = r.first <= 0 && r.last >= 0 ? TX('these days', 'in diesen Tagen') : TX('around ', 'um den ') + fmtDay(addDays(todayStr(), r.best.j));
   return '<div class="muted" style="margin-top:2px">' + ico('sun') + TX('Sun straight down the street ', 'Sonne in Straßenachse ') + day + ' (' + Core.fmtHM(r.best.t) + ')</div>'; // the moment it lines up, low over the skyline (not always sunrise or sunset: a tall street sees it higher)
 }
-// share the spot (name, when, map link) through the phone's share sheet, or the clipboard in a browser without one
-async function shareSpot() {
-  const i = S.sel; if (i < 0) return;
-  const tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]), w = spotWindows(i);
-  const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
-  const when = w.map(([a, b]) => Core.fmtHM(tr.t[a]) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ');
-  const text = (isSun() ? TX('Sunny spot: ', 'Sonnenplatz: ') : TX('Moon spot: ', 'Mondplatz: ')) + name + (when ? ', ' + (isSun() ? TX('in the sun ', 'in der Sonne ') : TX('moon in view ', 'Mond sichtbar ')) + when + ' (' + fmtDate(S.date) + ')' : '');
-  const url = 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
-  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-  try {
-    if (P) await P.share({ title: name, text, url, dialogTitle: TX('Share this spot', 'Platz teilen') });
-    else if (navigator.share) await navigator.share({ title: name, text, url });
-    else if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text + '\n' + url); setStatus(TX('Copied to the clipboard.', 'In die Zwischenablage kopiert.')); }
-    else setStatus(TX('Sharing is not available here. The map link: ', 'Teilen geht hier nicht. Der Kartenlink: ') + url);
-  } catch (e) {
-    if (e && (e.name === 'AbortError' || /cancel/i.test(e.message || ''))) return; // the share sheet was closed
-    setStatus(TX('Could not share: ', 'Teilen ging nicht: ') + (e && e.message || e));
-  }
-}
-// the eight directions in words ("face south-east"), and a height in fists at arm's length (about 10° each)
-const dirWord = (az) => (GER ? ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'])[(Math.round(az / 45) % 8 + 8) % 8];
+// a height in fists at arm's length (about 10° each); the compass panel uses it
 function fists(a) {
   if (a < 4) return TX('just above the horizon', 'knapp über dem Horizont');
   const f = Math.round(a / 5) / 2, s = f % 1 ? (Math.floor(f) || '') + '½' : String(f);
   return TX('about ', 'etwa ') + s + (f > 1 ? TX(' fists', ' Fäuste') : TX(' fist', ' Faust')) + TX(' up', ' hoch');
 }
-// a small north-up dial with the direction of the moon (or sun), like the map
-function miniDial(az, clear) {
-  const r = az * Math.PI / 180, x = (15 * Math.sin(r)).toFixed(1), y = (-15 * Math.cos(r)).toFixed(1), c = clear ? Bd().seen : '#f0647e';
-  return '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="20" fill="#131a30" stroke="#2c375c" stroke-width="1.5"/>' +
-    '<path d="M0 -20 L-3 -14 L3 -14 Z" fill="#f0647e"/><line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + c + '" stroke-width="2"' + (clear ? '' : ' stroke-dasharray="3 2"') + '/>' +
-    '<circle r="2" fill="#97a0c0"/><circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + c + '"/></svg>';
-}
-// under the spot's times: what the moon (or sun) does there at the chosen time, which way to face, how high to look,
-// how far it clears the skyline, and when it comes into view if it is hidden now
+// under the spot's times: whether the moon (or sun) is seen there at the chosen time, and either how narrowly it clears
+// the skyline or, if it is hidden, when it comes into view
 function renderSpotLine() {
   const el = $('spotLine'); if (!el || S.sel < 0 || !S.track || !S.hor) return;
   const tr = S.track, k = S.tIdx, az = tr.az[k], h = Core.maxHorizon(S.hor, S.sel * NB, az), hb = Core.maxHorizon(S.horBare, S.sel * NB, az), a = tr.alt[k], d = Bd().disc, sun = isSun();
   const trees = S.leafNow && a - d > hb, why = sun ? (trees ? TX('in the shade of trees', 'im Schatten von Bäumen') : TX('in the shade of buildings', 'im Schatten von Gebäuden')) : trees ? TX('hidden behind trees', 'hinter Bäumen verborgen') : TX('hidden behind buildings', 'hinter Gebäuden verborgen');
   const up = a > d, clear = up && a - d > h, edge = S.leafNow && h > hb + 0.2 ? TX('the treetops', 'den Baumkronen') : TX('the rooftops', 'den Dächern');
-  // short: a direction word and a height in fists (no degrees: nobody reads them in the street)
-  const dir = '<b>' + dirWord(az) + '</b>';
-  let look = '';
-  if (up && !sun) look = clear ? TX('Look ', 'Schau nach ') + dir + ', ' + fists(a) + '.' +
-      (h >= 2 && a - d - h < 3 ? ' <span class="warn">' + TX('Only just above ', 'Nur knapp über ') + edge + '.</span>' : '')
-    : TX('Behind ', 'Hinter ') + edge + TX(', to the ', ', im ') + dir + '.';
-  else if (up) look = (sun ? TX('Sun to the ', 'Sonne im ') : '') + dir + ', ' + (clear ? TX('above ', 'über ') : TX('behind ', 'hinter ')) + edge + '.';
-  if (!clear) { // when it comes into view (later this night or day)
+  const oc = clear && overcast(cloudAt(tr.t[k])); // a clear line of sight, but the forecast is overcast at this time
+  // after the status, one short remark: how narrowly it clears the skyline, or (if hidden) when it comes into view
+  let more = '';
+  if (clear && !sun && h >= 2 && a - d - h < 3) more = '<span class="warn">' + TX('only just above ', 'nur knapp über ') + edge + '</span>';
+  else if (!clear) {
     const nx = spotWindows(S.sel).find(([s0]) => s0 > k);
-    look += (look ? ' ' : '') + (nx ? (sun ? TX('In the sun from ', 'In der Sonne ab ') : TX('In view from ', 'Sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>.' : sun ? TX('No more sun here this day.', 'An diesem Tag hier keine Sonne mehr.') : TX('No clear view later this night.', 'Später in dieser Nacht kein freier Blick.'));
+    more = nx ? (sun ? TX('in the sun from ', 'in der Sonne ab ') : TX('in view from ', 'sichtbar ab ')) + '<b>' + Core.fmtHM(tr.t[nx[0]]) + '</b>' : sun ? TX('no more sun this day', 'heute keine Sonne mehr') : TX('no clear view later', 'später kein freier Blick');
   }
-  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') +
-    (look ? '<div class="look" id="spotLook">' + (up ? miniDial(az, clear) : '') + '<div>' + look + '</div></div>' : '');
+  el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : oc ? '<b class="cldc">' + (sun ? TX('open to the sun, but overcast', 'zur Sonne offen, aber bedeckt') : TX('clear view, but overcast', 'freie Sicht, aber bedeckt')) + '</b>'
+    : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') + (more ? ' · ' + more : '');
   if (CMP.on) renderCompass();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawPano() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const cv = $('pano'), { c, W, H } = fitCanvas(cv, 200); c.clearRect(0, 0, W, H);
   if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
   const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
@@ -2198,12 +2304,18 @@ function renderTop() {
   if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
   else score = (i) => v.mins[i];
-  const idx = Array.from({ length: N }, (_, i) => i).filter((i) => score(i) > 0 && !S.edge[i]).sort((a, b) => score(b) - score(a));
+  const sc = new Float64Array(N), idx = []; // each spot scored once (scoring inside the sort ran it ~25 times per spot)
+  for (let i = 0; i < N; i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); }
+  idx.sort((a, b) => sc[b] - sc[a]);
   const out = [];
   const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'], names = new Set(); // one entry per street, park or label shown ("Path near …" twice reads as a duplicate)
   for (const i of idx) { const nm = S.cand.name[i] || spotLabel(i, types); if (!names.has(nm) && (S.cand.name[i] || out.every((j) => Math.hypot(S.cand.x[i] - S.cand.x[j], S.cand.y[i] - S.cand.y[j]) > 120))) { out.push(i); names.add(nm); } if (out.length >= 3) break; }
   if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : S.mode === 'sunset' ? TX('No spot here sees the sun go down this day.', 'Von keinem Platz hier sieht man an diesem Tag die Sonne untergehen.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
-  el.innerHTML = out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
+  // overcast at the chosen time (or over most of the night or day): the ranking is by line of sight, the clouds are another matter
+  const tr = S.track, now = S.mode === 'now', oc = now ? overcast(cloudAt(tr.t[S.tIdx])) : avgThick(tr, matters(tr)) >= OVERCAST;
+  const note = !oc ? '' : '<div class="warn" id="topCloud" style="margin-bottom:6px">' + ico('cloud') + (now ? TX('Overcast at this time', 'Um diese Zeit bedeckt') : isSun() ? TX('Overcast this day', 'An diesem Tag bedeckt') : TX('Overcast this night', 'In dieser Nacht bedeckt')) +
+    TX(': these spots have a clear line of sight, but clouds will most likely hide ', ': Diese Plätze haben freie Sicht, aber Wolken verdecken ') + (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'den Mond')) + TX('.', ' sehr wahrscheinlich.') + '</div>';
+  el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 // the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
@@ -2212,7 +2324,7 @@ function renderNights() {
   const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
   el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '">' +
     '<span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + '</span>' +
-    '<span class="nc">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
+    '<span class="nc' + (avgThick(r.tr, matters(r.tr)) >= OVERCAST ? ' oc" title="' + TX('overcast', 'bedeckt') : '') + '">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
     '<span class="nv">' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.classList.toggle('all', S.nightsAll);
   const n = S.nights.length, unit = isSun() ? TX(' days', ' Tage') : TX(' nights', ' Nächte');
@@ -2411,9 +2523,12 @@ function nearFigure(sky, h) {
   }
   return best;
 }
-function renderStars() {
-  const el = $('stars'), tr = S.track; if (!el || !tr || isSun()) return;
-  const t = tr.t[S.tIdx], { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
+// the list at time t (the 3D view's clock), redrawn only when its 10 minutes, the place or the language change
+const STARL = { key: '' };
+function renderStars(t) {
+  const el = $('stars'); if (!el || isSun() || !t) return;
+  t = Math.round(t / 600000) * 600000; const key = t + '|' + S.lat + ',' + S.lon + '|' + GER; if (key === STARL.key) return; STARL.key = key;
+  const { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
   const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
   const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
   const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(plName(p.n), ' class="pl"', (p.m < -3 ? TX('brightest point in the sky', 'hellster Punkt am Himmel') : TX('planet', 'Planet')) + (f ? TX(', near ', ', bei ') + conName(f) : ''), p.az / RADc, p.alt / RADc); })
@@ -2583,12 +2698,18 @@ function drawSky(c, W, H, sun) {
   const capKey = 'sky|' + S.body + '|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow + '|' + V3.month;
   if (V3.capKey !== capKey) {
     V3.capKey = capKey;
-    const last = cur && cur.pts[cur.pts.length - 1];
-    if (isSun()) { $('v3cap').innerHTML = (cur ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sunset ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch the path shift over four weeks.', 'Mit Start siehst du, wie sich der Weg über vier Wochen verschiebt.'); return; }
-    // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
-    const dk = cur && cur.pts.find((p) => p.dark && p.alt > 3), thin = cur && Astro.phase(cur.top.t).frac < 0.08;
-    const nm = !thin ? '' : !dk ? TX('New moon: it is only up in daytime, next to the sun, so it cannot be seen. ', 'Neumond: Er steht nur tagsüber neben der Sonne und ist nicht zu sehen. ') : TX('Thin crescent: look low in the ', 'Schmale Sichel: Schau tief in Richtung ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang')) + '. ';
-    $('v3cap').innerHTML = (cur ? nm + TX('Rises ', 'Aufgang ') + Core.fmtHM(cur.pts[0].t) + TX(' in the ', ' im ') + compass(cur.pts[0].az) + TX(', highest ', ', am höchsten ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + Core.fmtHM(cur.top.t) + TX(', sets ', ', Untergang ') + Core.fmtHM(last.t) + TX(' in the ', ' im ') + compass(last.az) + '. ' : '') + TX('Press Play to watch four weeks.', 'Mit Start siehst du vier Wochen.');
+    // two short lines: when and where it comes up and goes down, and when it is highest (or, near new moon, why it is not seen)
+    const last = cur && cur.pts[cur.pts.length - 1], hm = (t) => Core.fmtHM(t), ln = (x) => '<div>' + x + '</div>';
+    let l1 = '', l2 = '';
+    if (cur) {
+      l1 = TX(isSun() ? 'Sunrise ' : 'Rise ', 'Aufgang ') + hm(cur.pts[0].t) + ' ' + compass(cur.pts[0].az) + ' · ' + TX(isSun() ? 'Sunset ' : 'Set ', 'Untergang ') + hm(last.t) + ' ' + compass(last.az);
+      l2 = TX('Highest ', 'Höchster Stand ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + hm(cur.top.t);
+      if (!isSun() && Astro.phase(cur.top.t).frac < 0.08) { // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
+        const dk = cur.pts.find((p) => p.dark && p.alt > 3);
+        l2 = !dk ? TX('New moon: up by day only, not visible', 'Neumond: nur am Tag, nicht sichtbar') : TX('Thin crescent: low in the ', 'Schmale Sichel: tief im ') + compass(dk.az) + (dk.t < cur.top.t ? TX(' before dawn', ' vor Sonnenaufgang') : TX(' after dusk', ' nach Sonnenuntergang'));
+      }
+    }
+    $('v3cap').innerHTML = l1 ? ln(l1) + ln(l2) : '';
   }
 }
 function getOrbit() {
@@ -2656,29 +2777,36 @@ function drawOrbit(c, W, H) {
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = GER ? 'Der Mond umkreist die Erde alle 27,3 Tage auf einer geneigten Bahn. Gerade steht er <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'nördlich' : 'südlich') + '</b> des Äquators, daher sieht Berlin ' + (dec >= 0 ? 'hohe, lange Bögen.' : 'flache, kurze Bögen.')
-      : 'The moon circles Earth every 27.3 days on a tilted orbit. Now it is <b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? 'north' : 'south') + '</b> of the equator, so Berlin sees ' + (dec >= 0 ? 'high, long arcs.' : 'low, short arcs.');
+    $('v3cap').innerHTML = '<div>' + TX('Orbit tilted, 27.3 days. Now ', 'Bahn geneigt, 27,3 Tage. Jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
   }
 }
-function fit3() {
-  const w = cv3.clientWidth || 360, h = Math.round(Math.min(w, 640) * 0.85), dpr = Math.min(window.devicePixelRatio || 1, 3);
-  if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); cv3.style.height = h + 'px'; V3.w = w; V3.h = h; V3.dpr = dpr; }
+function fit3() { // the canvas fills its box, which takes the height the controls leave on the Sky tab
+  const w = cv3.clientWidth || 360, h = cv3.clientHeight || Math.round(Math.min(w, 640) * 0.85), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); V3.w = w; V3.h = h; V3.dpr = dpr; }
   const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
 }
 function legend3() {
-  $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
+  V3.leg = S.sel >= 0 && !!S.hor; // the skyline is drawn only around a chosen spot
+  $('v3leg').classList.toggle('hide', V3.view === 'list');
+  $('v3leg').innerHTML = V3.view === 'list' ? '' : V3.view === 'sky'
+    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'kommt noch') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + (V3.leg ? '<span><i class="ln wall"></i>' + TX('skyline', 'Horizont') + '</span>' : '') + '<span><i class="ln grid"></i>30° · 60°</span><label><input type="checkbox" id="v3month"' + (V3.month ? ' checked' : '') + '> ' + TX('4 weeks', '4 Wochen') + '</label><label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Constellations', 'Sternbilder') + '</label>'
     : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const m = $('v3month'); if (m) m.onchange = () => { V3.month = m.checked; draw3D(); };
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
 function draw3D() {
   if (!cv3 || !S.date) return;
+  if (V3.leg !== (S.sel >= 0 && !!S.hor)) legend3(); // a spot was chosen or dropped: the legend gains or loses "skyline"
   if (!V3.t0) setT3(cur3Time());
-  const { c, W, H } = fit3(), sun = Astro.sunPos(V3.t, S.lat, S.lon);
-  if (V3.view === 'sky') { const [top, hor] = skyCols(sun.alt), gr = c.createLinearGradient(0, 0, 0, H * 0.75); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hor)); c.fillStyle = gr; } else c.fillStyle = '#070b1a';
-  c.fillRect(0, 0, W, H);
-  if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
+  const sun = Astro.sunPos(V3.t, S.lat, S.lon);
+  if (!V3.playing || V3.view === 'list') renderStars(V3.t); // the list follows the 3D clock (only redrawn when its 10 minutes change)
+  if (V3.view === 'list') $('v3cap').innerHTML = '<div>' + TX('Bright enough to see from the city', 'In der Stadt gut zu sehen') + '</div><div>' + TX('at the time shown below.', 'zur unten gezeigten Zeit.') + '</div>';
+  if (onTab('sky') && V3.view !== 'list') { // the canvas only on its own tab (drawn when the tab opens); the clock line below always follows
+    const { c, W, H } = fit3();
+    if (V3.view === 'sky') { const [top, hor] = skyCols(sun.alt), gr = c.createLinearGradient(0, 0, 0, H * 0.75); gr.addColorStop(0, rgb(top)); gr.addColorStop(1, rgb(hor)); c.fillStyle = gr; } else c.fillStyle = '#070b1a';
+    c.fillRect(0, 0, W, H);
+    if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
+  }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
   $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
@@ -2702,8 +2830,6 @@ function setPlaying(on) {
 $('v3slider').max = SPAN_D * DAY / SLIDE_MS;
 $('v3play').onclick = () => setPlaying(!V3.playing);
 $('v3slider').oninput = () => { range3(); V3.t = V3.t0 + +$('v3slider').value * SLIDE_MS; queue3D(); };
-$('v3back').onclick = () => { setT3(V3.t - DAY); queue3D(); };
-$('v3fwd').onclick = () => { setT3(V3.t + DAY); queue3D(); };
 $('v3use').onclick = () => { // make the rest of the page show the night the 3D clock is in
   const t = V3.t, ds = isSun() ? calDay(t) : nightOf(t); setPlaying(false);
   S.date = ds; $('date').value = ds; dateLabel();
@@ -2712,23 +2838,30 @@ $('v3use').onclick = () => { // make the rest of the page show the night the 3D 
   showTab('map'); $('moonCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   setT3(t); draw3D();
 };
-document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => { V3.view = b.dataset.v; V3.capKey = ''; document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x === b)); legend3(); draw3D(); });
+// the three views: the sky from here, Earth and the moon's orbit, and the list of planets and stars to spot
+function setView3(v) {
+  V3.view = v; V3.capKey = '';
+  document.querySelectorAll('.chip[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === v));
+  cv3.classList.toggle('hide', v === 'list'); $('stars').classList.toggle('hide', v !== 'list'); $('v3reset').disabled = v === 'list';
+  legend3(); draw3D();
+}
+document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => setView3(b.dataset.v));
+if (window.ResizeObserver) new ResizeObserver(() => { if (onTab('sky')) queue3D(); }).observe($('v3box')); // the controls under it can change height
 $('v3reset').onclick = () => { // ease the camera back to its default angle and zoom
   const v = V3.view, a0 = V3.ang[v].slice(), z0 = V3.zoom[v], a1 = V3D[v], t0 = performance.now();
   let dy = a1[0] - a0[0]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest way round
   const stepF = (now) => { const f = smooth(0, 1, (now - t0) / 450); V3.ang[v] = [a0[0] + dy * f, a0[1] + (a1[1] - a0[1]) * f]; V3.zoom[v] = z0 + (1 - z0) * f; draw3D(); if (f < 1) requestAnimationFrame(stepF); };
   requestAnimationFrame(stepF);
 };
-(function () { // drag to rotate, pinch or scroll to zoom
+(function () { // drag to turn and tilt, pinch or scroll to zoom (the tab does not scroll, so a finger always turns the view)
   const ptrs = new Map(); let pinch = 0, start = null;
-  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, on: e.pointerType !== 'touch' } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
+  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
   cv3.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 1) {
       if (!start) return; // a finger left over from a pinch
-      if (!start.on) { if (!sideways(start, e)) return; start.on = true; } // one finger turns the view only once it moves sideways
       const a = V3.ang[V3.view]; a[0] -= (e.clientX - old[0]) * 0.009; a[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, a[1] + (e.clientY - old[1]) * 0.007));
-    } else if (ptrs.size === 2) { // pinch to zoom; both fingers up or down together to tilt (one-finger vertical swipes scroll the page on phones)
+    } else if (ptrs.size === 2) { // pinch to zoom; both fingers up or down together tilt too
       const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * d / pinch)); pinch = d;
       const an = V3.ang[V3.view]; an[1] = Math.max(V3.view === 'sky' ? 0.02 : -1.4, Math.min(1.45, an[1] + (e.clientY - old[1]) * 0.0035));
     }
@@ -3016,6 +3149,13 @@ const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(
 const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
 // forecast minutes of real sunshine over the steps that count
 function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
+// Overcast: so much low or mid cloud that the moon (or sun) is most likely hidden, however open the spot. Thin high
+// cloud lets it through, so only the thick layers count. The spots still show their line of sight; the texts say so.
+const OVERCAST = 85;
+const thickCloud = (c) => Math.max(c.lo != null ? c.lo : c.c, c.mi != null ? c.mi : 0);
+const overcast = (c) => !!c && thickCloud(c) >= OVERCAST;
+function avgThick(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += thickCloud(c); n++; } } return n ? s / n : null; }
+const theBody = () => (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'der Mond')); // as the subject of a sentence
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function cloudsChanged() {
@@ -3032,8 +3172,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------- tabs ----------
 // Four sections behind the bar at the bottom: the map (with the timeline, the chosen spot and the lists), the sky (the 3D
 // view, planets and stars), events, and settings. Each tab keeps its scroll position; tapping the open tab scrolls it to
-// the top. Leaving the map adds a history step, so Android's back button returns to the map.
-const TABS = { cur: 'map', y: {}, skipPop: false };
+// the top. Leaving the map adds a history step, so Android's back button returns to the map. (TABS is in 03-state.js.)
 function showTab(t, fromHistory) {
   if (!$('tab-' + t)) return;
   if (t === TABS.cur) { if (!fromHistory) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -3045,13 +3184,13 @@ function showTab(t, fromHistory) {
   TABS.y[TABS.cur] = window.scrollY;
   if (TABS.cur === 'sky' && V3.playing) setPlaying(false); // no animation behind a hidden tab
   if (TABS.cur === 'map') compassStop(); // its panel is on the spot card: no sensor running behind a hidden tab
-  TABS.cur = t;
+  TABS.cur = t; document.body.classList.toggle('skytab', t === 'sky'); // the Sky tab fits the screen and does not scroll
   document.querySelectorAll('.tab').forEach((el) => el.classList.toggle('on', el.id === 'tab-' + t));
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   window.scrollTo(0, TABS.y[t] || 0);
-  requestAnimationFrame(() => { // canvases measure their width when drawn, so draw them now that they are visible
-    if (t === 'map') { drawMap(); drawTimeline(); drawPano(); } else if (t === 'sky') draw3D();
-  });
+  // the canvases of a hidden tab are not drawn; draw them now that they are visible (reading their width lays the page
+  // out, so they get their real size), in the same frame as the switch
+  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); } else if (t === 'sky') draw3D();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 window.addEventListener('popstate', () => { if (TABS.skipPop) { TABS.skipPop = false; return; } showTab((history.state && history.state.tab) || 'map', true); });
@@ -3109,7 +3248,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV, skw: SKW }; // for the test scripts
 })();
 </script>
 </body>

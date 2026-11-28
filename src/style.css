@@ -29,7 +29,7 @@ canvas{display:block;width:100%;border-radius:10px;background:#0b1126}
 .list .it.on{background:#1b2543;border-radius:8px}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#1b2543;color:var(--mu);margin-left:4px}
 .big{font-size:17px;font-weight:600}
-.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mu);align-items:center}.legend .warn{font-size:12px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 details summary{cursor:pointer;color:var(--mu);font-size:13px;margin-top:8px}
 a{color:var(--moon)}
@@ -38,7 +38,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.day{background:rgba(255,246,214,.7)}.ln.wall{background:#8c9bd2}.ln.grid{height:2px;vertical-align:4px;background:repeating-linear-gradient(90deg,rgba(170,180,215,.75) 0 2px,transparent 2px 5px)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -57,7 +57,7 @@ ul.notes li{margin:3px 0}
 .maphint.gone{opacity:0}
 #modes{margin-top:10px}
 #status:empty{display:none}#status{margin-top:6px}
-.moonsum{font-size:15px;margin-bottom:8px}
+.moonsum{font-size:15px;margin-bottom:8px}.nowrow{position:relative}.nowrow .t1{padding:0 40px}.nowbtn{position:absolute;right:-6px;top:-3px;min-height:38px;padding:0 8px;font-size:12.5px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
 .tnow b{color:var(--tx);font-size:18px;margin-right:4px}
 .row.nowrap{flex-wrap:nowrap}.row.nowrap>*{min-width:0}
@@ -72,7 +72,7 @@ details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
-.okc{color:var(--ok)}.badc{color:var(--bad)}
+.okc{color:var(--ok)}.badc{color:var(--bad)}.cldc{color:#ffb86b}
 body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
@@ -96,9 +96,8 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 .cmptxt{text-align:center;margin-top:8px;font-size:14px}.cmptxt .go{font-size:17px;font-weight:650}.cmptxt .muted{margin-top:3px}
 .cmphint{text-align:center;margin-top:8px;font-size:12px}
 .acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1 1 0;min-width:0;margin:0;padding:9px 4px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px}
-.look{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#0e1427;color:var(--tx);font-size:14px}.look svg{flex:0 0 44px}
 #nights:not(.all) .extra:not(.on){display:none}
-.list .it.nt{display:grid;grid-template-columns:1fr auto 92px;gap:8px}.nt .nc{color:var(--mu);font-size:13px;white-space:nowrap;text-align:right}.nt .nv{text-align:right;white-space:nowrap}.nt .nr{display:inline-block;width:1.4em;text-align:right}
+.list .it.nt{display:grid;grid-template-columns:1fr auto 92px;gap:8px}.nt .nc{color:var(--mu);font-size:13px;white-space:nowrap;text-align:right}.nt .nc.oc{color:#ffb86b}.nt .nv{text-align:right;white-space:nowrap}.nt .nr{display:inline-block;width:1.4em;text-align:right}
 .more{margin-top:8px;width:100%;background:transparent;color:var(--mu);font-size:14px}
 input[type=checkbox],input[type=range]{accent-color:var(--moon)}
 /* tabs: four sections behind a bar at the bottom */
@@ -125,3 +124,18 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 .ev.rare{box-shadow:inset 3px 0 0 var(--moon);background:linear-gradient(90deg,color-mix(in srgb,var(--moon) 9%,transparent),transparent 70%);padding-left:10px}
 .rb{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);border:1px solid color-mix(in srgb,var(--moon) 55%,transparent);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:2px}
 .evf{color:var(--moon);opacity:.85;font-size:13px;margin-top:3px}
+/* The Sky tab fills the screen between the date bar and the tab bar and does not scroll, so every finger on the 3D view
+   turns it (a page that scrolls would take the vertical swipes). The view takes the height the controls leave. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.skytab main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+body.skytab #tab-sky{flex:1;min-height:0;display:flex;flex-direction:column}
+body.skytab #card3d{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+#v3chips .chip{flex:1 1 auto;padding:8px 6px}
+#v3box{position:relative;flex:1;min-height:200px;height:min(85vw,544px)}
+body.skytab #v3box{height:auto}
+#v3{position:absolute;inset:0;display:block;width:100%;height:100%}
+#stars{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
+#v3cap{margin-top:8px;min-height:2.9em;overflow:hidden;flex:none}#v3cap div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v3reset{flex:0 0 46px;padding:0;display:flex;align-items:center;justify-content:center}
+#card3d>*:not(#v3box){flex:none}
+/* too short for all of it (a phone on its side): the tab scrolls again, with a view of fixed height */
+@media (max-height:560px){body.skytab main{height:auto;overflow:visible;display:block;padding-bottom:calc(86px + env(safe-area-inset-bottom))}body.skytab #v3box{height:300px;flex:none}}

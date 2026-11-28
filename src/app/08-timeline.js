@@ -12,6 +12,7 @@ function renderMoonSummary() {
   $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
 }
 function drawTimeline() {
+  if (!onTab('map')) return; // drawn when the map tab opens
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
@@ -53,13 +54,16 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
   cv.addEventListener('pointerup', (e) => { if (down && (down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8)) at(e); down = null; });
   cv.addEventListener('pointercancel', () => { down = null; });
 })();
+// back to the current time: tonight (or today, for the sun) at the time it is now, or the nearest end of the window
+$('nowBtn').onclick = () => { if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); } else if (S.track) { S.tIdx = defaultTimeIdx(S.track, S.vis); renderTime(); } };
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, rainNote(cl)].filter(Boolean).join(' · ');
   $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
-  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); renderStars(); sync3D();
+  $('nowBtn').classList.toggle('hide', S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis)); // "Now" shows once the time line has moved off the current time
+  drawTimeline(); drawMap(); drawPano(); renderSpotLine(); sync3D(); // sync3D also brings the star list to this time
   if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
   tintSun();
 }

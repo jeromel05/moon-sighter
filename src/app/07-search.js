@@ -21,25 +21,88 @@ async function runAll() {
       const inCity = (x, y) => (D ? D.some((d) => d.rings.some((r) => x >= r.bb[0] && x <= r.bb[2] && y >= r.bb[1] && y <= r.bb[3]) && Core.pointInPoly(x, y, d.rings.map((r) => r.pts))) : inBerlin(...MP.toLL(x, y)));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
-    // two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf)
-    const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null; let i = 0;
-    while (i < cand.n) {
-      const tEnd = performance.now() + 30;
-      while (i < cand.n && performance.now() < tEnd) {
-        Core.horizonAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, i * NB);
-        if (hasTrees) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, horL, i * NB); }
-        i++;
-      }
-      setStatus('', 0.05 + 0.9 * i / cand.n); await tick();
-      if (id !== S.runId) return;
-    }
-    S.horBare = hor; S.horLeaf = horL; S.hor = horFor(S.date);
+    const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
+    S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
     S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
     setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
+}
+
+// ---------- skylines ----------
+// Two skylines per spot: buildings + conifers (bare season), and that plus deciduous trees (in leaf). This is most of a
+// search's work, and each spot is independent, so it runs in Web Workers (several cores, and the page stays free to
+// scroll and pan). Each worker gets the scene once, packed into typed arrays, then takes chunks of spots in turn.
+// Without workers (or if one fails) the page does it itself, in slices of 30 ms. The results are the same either way.
+const SKW = { pool: null, failed: false, off: false, ver: -1, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) SKW.shown = performance.now(); }); // for the watchdog below
+function skyPool() {
+  if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
+  if (SKW.pool) return SKW.pool;
+  try {
+    const eng = [...document.scripts].find((x) => x.textContent.includes('const Core = (function')); if (!eng) throw new Error('engine not found');
+    const main = function () { // runs in the worker
+      let sc = null; const NB = Core.NB;
+      onmessage = (e) => {
+        const d = e.data; if (d.scene) { sc = Core.unpackScene(d.scene); return; }
+        const n = d.xs.length, hor = new Float32Array(n * NB), horL = d.trees ? new Float32Array(n * NB) : null;
+        for (let i = 0; i < n; i++) {
+          Core.horizonAt(sc, d.xs[i], d.ys[i], d.eye, d.Rh, hor, i * NB);
+          if (horL) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, d.xs[i], d.ys[i], d.eye, d.Rh, hor, horL, i * NB); }
+        }
+        postMessage({ gen: d.gen, from: d.from, hor, horL }, horL ? [hor.buffer, horL.buffer] : [hor.buffer]);
+      };
+    };
+    const url = URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); // leave a core for the page
+    SKW.pool = Array.from({ length: n }, () => new Worker(url)); SKW.ver = -1;
+  } catch (e) { SKW.failed = true; SKW.pool = null; }
+  return SKW.pool;
+}
+function skyWorkers(pool, sc, cand, hor, horL, id) {
+  if (SKW.cancel) SKW.cancel(false); // an older search still waiting: it is over
+  return new Promise((res, rej) => {
+    const gen = ++SKW.gen, CH = 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
+    // watchdog: no progress for 15 s while the app is on screen (a phone pauses an app in the background, workers too,
+    // and needs a moment to catch up when it comes back): the workers are given up and the page does the work
+    let dog = 0; const quiet = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? quiet() : fail(new Error('workers not answering'))), SKW.wait); };
+    const fail = (err) => { SKW.failed = true; pool.forEach((x) => x.terminate()); if (SKW.pool === pool) SKW.pool = null; finish(null, err); };
+    const finish = (v, err) => { if (over) return; over = true; clearTimeout(dog); if (SKW.cancel === finish) SKW.cancel = null; if (err) rej(err); else res(v); };
+    SKW.cancel = finish; quiet();
+    try { if (SKW.ver !== S.sceneVer) { const p = Core.packScene(sc); pool.forEach((w) => w.postMessage({ scene: p })); SKW.ver = S.sceneVer; } }
+    catch (e) { fail(e); return; } // a scene that cannot be sent: the page does it
+    const send = (w) => { if (next >= total) return; const a = next++ * CH, b = Math.min(cand.n, a + CH); w.postMessage({ gen, from: a, xs: cand.x.slice(a, b), ys: cand.y.slice(a, b), eye: S.eye, Rh: 600, trees: !!horL }); };
+    pool.forEach((w) => {
+      w.onmessage = (e) => {
+        const d = e.data; if (d.gen !== gen || over) return; // a chunk of an older search
+        hor.set(d.hor, d.from * NB); if (horL) horL.set(d.horL, d.from * NB);
+        if (id !== S.runId) return finish(false);
+        done++; quiet(); setStatus('', 0.05 + 0.9 * done / total);
+        if (done === total) finish(true); else send(w);
+      };
+      w.onerror = (e) => { e.preventDefault(); fail(new Error('worker failed')); };
+    });
+    try { pool.forEach((w) => { send(w); send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
+  });
+}
+async function skylines(sc, cand, id) {
+  const hasTrees = sc.trees.n > 0, hor = new Float32Array(cand.n * NB), horL = hasTrees ? new Float32Array(cand.n * NB) : null;
+  const pool = skyPool();
+  if (pool) { try { const ok = await skyWorkers(pool, sc, cand, hor, horL, id); if (ok) SKW.used++; return ok ? { hor, horL } : null; } catch (e) { /* fall back to the page */ } }
+  let i = 0;
+  while (i < cand.n) {
+    const tEnd = performance.now() + 30;
+    while (i < cand.n && performance.now() < tEnd) {
+      Core.horizonAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, i * NB);
+      if (hasTrees) { horL.set(hor.subarray(i * NB, (i + 1) * NB), i * NB); Core.treesAt(sc, cand.x[i], cand.y[i], S.eye, 600, hor, horL, i * NB); }
+      i++;
+    }
+    setStatus('', 0.05 + 0.9 * i / cand.n); await tick();
+    if (id !== S.runId) return null;
+  }
+  return { hor, horL };
 }
 
 function defaultTimeIdx(track, vis) {

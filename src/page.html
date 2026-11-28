@@ -40,7 +40,7 @@
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
-  <div id="tNow" class="tnow"></div>
+  <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">
@@ -90,21 +90,16 @@
 
 <div class="tab" id="tab-sky" role="tabpanel" aria-labelledby="tb-sky">
 <section class="card" id="card3d">
-  <h2 id="v3H">The moon’s path in 3D</h2>
-  <div class="chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth and orbit</button></div>
-  <canvas id="v3" style="touch-action:pan-y;cursor:grab"></canvas>
+  <h2 id="v3H" class="sr">The moon’s path in 3D</h2>
+  <div class="chips" id="v3chips" style="margin:0 0 8px"><button class="chip on" data-v="sky">Sky from here</button><button class="chip" data-v="orbit" id="chipOrbit">Earth &amp; orbit</button><button class="chip" data-v="list" id="chipList">Planets &amp; stars</button></div>
+  <div id="v3box"><canvas id="v3" style="touch-action:none;cursor:grab"></canvas><div id="stars" class="list hide" aria-label="Planets and stars to spot"></div></div>
   <div class="legend" id="v3leg"></div>
   <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
   <div id="v3t" class="tnow" style="margin-top:0"></div>
-  <div class="row nowrap" style="margin-top:8px"><button id="v3back" aria-label="One day back">−1 d</button><button id="v3play" class="primary" style="flex:1">▶ Play</button><button id="v3fwd" aria-label="One day forward">+1 d</button>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3play" class="primary" style="flex:1">▶ Play</button>
     <select id="v3speed" aria-label="Playback speed"><option value="0.5">½ h/s</option><option value="2">2 h/s</option><option value="6" selected>6 h/s</option><option value="24">1 day/s</option><option value="72">3 days/s</option></select></div>
-  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset">Reset view</button></div>
-  <div id="v3cap" class="muted" style="margin-top:8px"></div>
-</section>
-
-<section class="card" id="starsCard">
-  <h2 id="starsH">Planets and stars to spot</h2>
-  <div id="stars" class="list"></div>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
+  <div id="v3cap" class="muted"></div>
 </section>
 </div>
 

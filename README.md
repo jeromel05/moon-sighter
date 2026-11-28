@@ -17,7 +17,7 @@
 
 ## How it works
 
-Four tabs at the bottom keep each part on its own screen: **Map** (the map, the timeline, the chosen spot and the best spots and nights), **Sky** (the 3D view, and planets and stars to look for), **Events** (the coming year in the sky, by month) and **Settings**. The moon or sun switch and the date stay at the top on every tab. Android's back button returns to the map, and tapping the open tab scrolls it back to the top.
+Four tabs at the bottom keep each part on its own screen: **Map** (the map, the timeline, the chosen spot and the best spots and nights), **Sky** (the 3D view, and the planets and stars to look for), **Events** (the coming year in the sky, by month) and **Settings**. The moon or sun switch and the date stay at the top on every tab. Android's back button returns to the map, and tapping the open tab scrolls it back to the top.
 
 ### 1. Pick a place
 
@@ -45,22 +45,22 @@ The results are drawn as light: the streets, paths and parks where the moon is i
 
 The map zooms in and draws the line of sight towards the moon, out to the edge of the map, so you can follow it along the streets. The spot card shows:
 - when the moon is in view there;
-- whether it is visible at the chosen time, and where to look, in a few words: "Look **south-east**, about 3½ fists up." When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
-- three buttons: **Compass**, **Google Maps** to open the spot there, and **Share** to send the spot and its times to someone. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
+- whether it is visible at the chosen time. When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
+- two buttons: **Compass** and **Google Maps** to open the spot there. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
 
 Below that is the skyline from that spot. The mint line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
   &nbsp;
-  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 19:20 to 07:10, look east about 2½ fists up, and the skyline with the moon's arc">
+  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 19:20 to 07:10, visible at the chosen time, and the skyline with the moon's arc">
 </p>
 
 ### 4. Scrub through the night
 
-The timeline shows the moon's height from 16:00 to 08:00, in the same mint as its light on the map. The mint bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow.
+The timeline shows the moon's height from 16:00 to 08:00, in the same mint as its light on the map. The mint bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow. A small **Now** button appears beside the time once you have moved away from the current time, and takes you back to tonight at the time it is now.
 
-On the **Sky** tab, **Planets and stars to spot** lists what is bright enough to see through Berlin's light pollution at that time. That means the naked-eye planets and the three most visible constellations, each with a direction and height. The list accounts for:
+On the **Sky** tab, **Planets & stars** lists what is bright enough to see through Berlin's light pollution at the time the Sky tab shows (the night and time you chose, or wherever its slider and **Play** take it). That means the naked-eye planets and the three most visible constellations, each with a direction and height. The list accounts for:
 - twilight;
 - the moon's glare;
 - haze low down;
@@ -91,10 +91,10 @@ The three spots with the longest view of the moon tonight, and the best spot for
 | **4 weeks** | Adds the arcs for the coming month, so you can see them climb and sink. |
 | **Constellations** | Draws the bright constellations and names the planets. |
 | **Play** | Runs time forward at up to three days per second. |
-| Drag | Turns the view. |
+| Drag | Turns and tilts the view (the Sky tab fits the screen and does not scroll, so a finger on the view always moves it). |
 | Pinch | Zooms. |
 
-**Earth and orbit** explains why: the moon's tilted orbit carries it north and south of the equator every 27.3 days. When it is north, Berlin sees high, long arcs; when it is south, low, short ones.
+**Earth & orbit** explains why: the moon's tilted orbit carries it north and south of the equator every 27.3 days. When it is north, Berlin sees high, long arcs; when it is south, low, short ones.
 
 <p align="center">
   <img src="docs/screenshots/6-sky-3d.png" width="300" alt="3D sky dome with the skyline, the moon's arc, Saturn and labelled constellations">

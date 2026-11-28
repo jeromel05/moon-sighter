@@ -38,6 +38,13 @@ const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(
 const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
 // forecast minutes of real sunshine over the steps that count
 function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
+// Overcast: so much low or mid cloud that the moon (or sun) is most likely hidden, however open the spot. Thin high
+// cloud lets it through, so only the thick layers count. The spots still show their line of sight; the texts say so.
+const OVERCAST = 85;
+const thickCloud = (c) => Math.max(c.lo != null ? c.lo : c.c, c.mi != null ? c.mi : 0);
+const overcast = (c) => !!c && thickCloud(c) >= OVERCAST;
+function avgThick(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += thickCloud(c); n++; } } return n ? s / n : null; }
+const theBody = () => (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'der Mond')); // as the subject of a sentence
 function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c) { s += c.c; n++; } } return n ? s / n : null; }
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function cloudsChanged() {
