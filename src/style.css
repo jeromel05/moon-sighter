@@ -38,7 +38,7 @@ a{color:var(--moon)}
 ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
-.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.day{background:rgba(255,246,214,.7)}.ln.wall{background:#8c9bd2}.ln.grid{height:2px;vertical-align:4px;background:repeating-linear-gradient(90deg,rgba(170,180,215,.75) 0 2px,transparent 2px 5px)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
+.ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.day{background:rgba(255,246,214,.7)}.ln.grid{height:2px;vertical-align:4px;background:repeating-linear-gradient(90deg,rgba(170,180,215,.75) 0 2px,transparent 2px 5px)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
 .legend#v3leg{gap:3px 8px;margin-top:6px;font-size:11.5px}#v3leg .ln{width:13px;margin-right:4px}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}

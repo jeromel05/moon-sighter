@@ -112,7 +112,9 @@ function drawSky(c, W, H, sun) {
     for (let a = 0; a < 360; a += 2) {
       let mb = 0, ml = 0; for (let b = a / BIN; b < (a + 2) / BIN; b++) { if (hb[off + b] > mb) mb = hb[off + b]; if (hl && hl[off + b] > ml) ml = hl[off + b]; }
       const quad = (h) => [dome(0, a), dome(0, a + 2.05), dome(h, a + 2.05), dome(h, a)].map((v) => P(...v));
-      const fillQ = (q, col, top) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = top; c.lineWidth = 1; c.beginPath(); c.moveTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.stroke(); };
+      // a wall faces the spot, so on the camera's side we would see its back: those fade out, leaving only a faint edge
+      const front = clamp01((Math.cos((a + 1) * RADc - V3.ang.sky[0]) + 0.1) / 0.5);
+      const fillQ = (q, col, top) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.globalAlpha = front; c.fillStyle = col; c.fill(); c.globalAlpha = 0.15 + 0.85 * front; c.strokeStyle = top; c.lineWidth = 1; c.beginPath(); c.moveTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.stroke(); c.globalAlpha = 1; };
       if (hl && ml > mb) { const q = quad(ml), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2 + 0.001, f: () => fillQ(q, 'rgba(30,86,52,' + (0.82 * f).toFixed(2) + ')', 'rgba(90,170,110,.6)') }); }
       if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, 'rgba(42,50,84,' + (0.9 * f).toFixed(2) + ')', 'rgba(140,155,210,.55)') }); }
     }
@@ -249,15 +251,13 @@ function fit3() { // the canvas fills its box, which takes the height the contro
   const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
 }
 function legend3() {
-  V3.leg = S.sel >= 0 && !!S.hor; // the skyline is drawn only around a chosen spot
   $('v3leg').innerHTML = V3.view === 'sky'
-    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'folgt') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + (V3.leg ? '<span><i class="ln wall"></i>' + TX('skyline', 'Horizont') + '</span>' : '') + '<label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Stars', 'Sterne') + '</label>'
+    ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'folgt') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + '<label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Stars', 'Sterne') + '</label>'
     : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
 function draw3D() {
   if (!cv3 || !S.date) return;
-  if (V3.leg !== (S.sel >= 0 && !!S.hor)) legend3(); // a spot was chosen or dropped: the legend gains or loses "skyline"
   if (!V3.t0) setT3(cur3Time());
   const sun = Astro.sunPos(V3.t, S.lat, S.lon);
   if (onTab('sky')) { // the canvas only on its own tab (drawn when the tab opens); the clock line below always follows

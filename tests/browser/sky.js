@@ -17,7 +17,7 @@ module.exports = [
   { eval: "[getComputedStyle(document.getElementById('v3')).touchAction, document.getElementById('v3').width === Math.round(document.getElementById('v3').clientWidth * devicePixelRatio), document.getElementById('v3').height === Math.round(document.getElementById('v3').clientHeight * devicePixelRatio)]", label: 'the view takes every gesture, drawn at its full size', expect: (v) => (v[0] === 'none' && v[1] && v[2]) || v },
   // simpler controls: no day buttons, a small reset symbol, a legend that names every kind of line
   { eval: "const r = document.getElementById('v3reset'), b = r.getBoundingClientRect(); [!!document.getElementById('v3back'), !!document.getElementById('v3fwd'), Math.round(b.width), r.getAttribute('aria-label'), !!r.querySelector('svg'), r.textContent.trim()]", label: 'no day buttons; reset is a small symbol', expect: (v) => (!v[0] && !v[1] && v[2] <= 50 && v[3] === 'Reset view' && v[4] && v[5] === '') || v },
-  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend: path, daylight and stars (no skyline without a spot)', expect: (v) => /^path to come hidden daylight Stars$/.test(v) || v },
+  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend: path, daylight and stars', expect: (v) => /^path to come hidden daylight Stars$/.test(v) || v },
   // the text below: two short lines, each on one line
   { eval: "const l = document.getElementById('v3leg'); [Math.round(l.getBoundingClientRect().height), !!document.getElementById('v3month')]", label: 'legend takes one line, no 4-weeks tick', expect: (v) => (v[0] <= 26 && !v[1]) || v },
   { eval: capLines, label: 'sky caption: two lines', expect: (v) => (v.n === 2 && v.fit && /^Rise \d\d:\d\d \w+ · Set \d\d:\d\d \w+$/.test(v.t[0]) && /^(Highest \d+° at \d\d:\d\d|New moon: .*|Thin crescent: .*)$/.test(v.t[1]) && !/Play/.test(v.t.join())) || JSON.stringify(v) },
@@ -29,12 +29,15 @@ module.exports = [
   { eval: "[" + hash + " !== window.__h0, scrollY]", label: 'a vertical swipe on the view tilts it and leaves the page still', expect: (v) => (v[0] && v[1] === 0) || v },
   { eval: "document.querySelector('.chip[data-v=sky]').click(); 1" }, { sleep: 200 },
   { shot: 'sky', viewport: true },
-  // with a chosen spot the skyline is drawn, and the legend names it
+  // with a chosen spot the skyline is drawn; the legend stays the same
   L.tab('map'), ...L.search, { eval: "__ev.select(Math.floor(__S.cand.n / 2)); 1" }, L.tab('sky'), { sleep: 300 },
-  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend with a spot: the skyline too', expect: (v) => /^path to come hidden daylight skyline Stars$/.test(v) || v },
+  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend with a spot: unchanged', expect: (v) => /^path to come hidden daylight Stars$/.test(v) || v },
+  // buildings on the camera's side are seen from behind: they fade out; the far ones stay solid
+  { eval: "const g = CanvasRenderingContext2D.prototype, f0 = g.fill, al = []; g.fill = function () { if (/^rgba\\(42, ?50, ?84/.test(this.fillStyle)) al.push(this.globalAlpha); return f0.apply(this, arguments); }; document.querySelector('.chip[data-v=orbit]').click(); document.querySelector('.chip[data-v=sky]').click(); g.fill = f0; [al.length, Math.min(...al), Math.max(...al), al.filter((x) => x > 0 && x < 1).length]", label: 'skyline walls: back sides transparent, front sides solid', expect: (v) => (v[0] > 20 && v[1] === 0 && v[2] === 1) || v },
+  { shot: 'spot', viewport: true },
   { eval: capLines, label: 'caption with a spot: still two lines', expect: (v) => (v.n === 2 && v.fit) || JSON.stringify(v) },
   { eval: fit, label: 'and the tab still fits the screen', expect: (v) => (v[0] && v[1] === 0 && v[2] >= 250) || v },
-  // German labels fit on the three chips without wrapping
+  // German labels fit on the chips without wrapping
   { eval: "localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 1000 }, ...L.ready, L.tab('sky'), { sleep: 300 },
   { eval: "[...document.querySelectorAll('#v3chips .chip')].map((b) => b.textContent + ':' + Math.round(b.getBoundingClientRect().height))", label: 'German chips on one line', expect: (v) => v.every((x) => +x.split(':')[1] <= 44) || v },
   { eval: capLines, label: 'German caption: two lines', expect: (v) => (v.n === 2 && v.fit && /^Aufgang \d\d:\d\d \w+ · Untergang \d\d:\d\d \w+$/.test(v.t[0])) || JSON.stringify(v) },
