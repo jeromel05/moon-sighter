@@ -1,5 +1,5 @@
 // The Sky tab fits the phone's screen and does not scroll, so a finger on the 3D view always turns it (a vertical swipe
-// used to scroll the page instead). The planets and stars are a third view in the same place, following the 3D clock.
+// used to scroll the page instead). 
 const L = require('./lib');
 const swipe = (x, y0, y1) => ({ touch: [{ type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] }]
   .concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * k / 8, id: 1 }] })))
@@ -17,8 +17,9 @@ module.exports = [
   { eval: "[getComputedStyle(document.getElementById('v3')).touchAction, document.getElementById('v3').width === Math.round(document.getElementById('v3').clientWidth * devicePixelRatio), document.getElementById('v3').height === Math.round(document.getElementById('v3').clientHeight * devicePixelRatio)]", label: 'the view takes every gesture, drawn at its full size', expect: (v) => (v[0] === 'none' && v[1] && v[2]) || v },
   // simpler controls: no day buttons, a small reset symbol, a legend that names every kind of line
   { eval: "const r = document.getElementById('v3reset'), b = r.getBoundingClientRect(); [!!document.getElementById('v3back'), !!document.getElementById('v3fwd'), Math.round(b.width), r.getAttribute('aria-label'), !!r.querySelector('svg'), r.textContent.trim()]", label: 'no day buttons; reset is a small symbol', expect: (v) => (!v[0] && !v[1] && v[2] <= 50 && v[3] === 'Reset view' && v[4] && v[5] === '') || v },
-  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend: path, daylight and the grid (no skyline without a spot)', expect: (v) => /^path to come hidden daylight 30° · 60° 4 weeks Constellations$/.test(v) || v },
+  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend: path, daylight and stars (no skyline without a spot)', expect: (v) => /^path to come hidden daylight Stars$/.test(v) || v },
   // the text below: two short lines, each on one line
+  { eval: "const l = document.getElementById('v3leg'); [Math.round(l.getBoundingClientRect().height), !!document.getElementById('v3month')]", label: 'legend takes one line, no 4-weeks tick', expect: (v) => (v[0] <= 26 && !v[1]) || v },
   { eval: capLines, label: 'sky caption: two lines', expect: (v) => (v.n === 2 && v.fit && /^Rise \d\d:\d\d \w+ · Set \d\d:\d\d \w+$/.test(v.t[0]) && /^(Highest \d+° at \d\d:\d\d|New moon: .*|Thin crescent: .*)$/.test(v.t[1]) && !/Play/.test(v.t.join())) || JSON.stringify(v) },
   { eval: "document.querySelector('.chip[data-v=orbit]').click(); await new Promise((r) => setTimeout(r, 300)); 1" },
   { eval: capLines, label: 'orbit caption: two lines', expect: (v) => (v.n === 2 && v.fit) || JSON.stringify(v) },
@@ -26,23 +27,18 @@ module.exports = [
   { eval: "window.__h0 = " + hash + "; const r = document.getElementById('v3').getBoundingClientRect(); [Math.round(r.left + r.width / 2), Math.round(r.top + r.height * 0.3), Math.round(r.top + r.height * 0.8)]", label: 'view' },
   swipe(180, 180, 330), { sleep: 200 },
   { eval: "[" + hash + " !== window.__h0, scrollY]", label: 'a vertical swipe on the view tilts it and leaves the page still', expect: (v) => (v[0] && v[1] === 0) || v },
-  // planets and stars: in the view's place, scrolling inside if long, following the 3D clock
-  { eval: "document.getElementById('chipList').click(); await new Promise((r) => setTimeout(r, 200)); const s = document.getElementById('stars'); [getComputedStyle(document.getElementById('v3')).display, s.offsetHeight > 200, document.getElementById('v3leg').classList.contains('hide'), /Jupiter|Orion|Big Dipper|Gemini|Nothing bright/.test(s.innerText), scrollY]", label: 'Planets & stars replaces the view', expect: (v) => (v[0] === 'none' && v[1] && v[2] && v[3] && v[4] === 0) || v },
-  { eval: "const before = document.getElementById('stars').innerText; for (let i = 0; i < 6; i++) { const sl = document.getElementById('v3slider'); sl.value = +sl.value + 144; sl.dispatchEvent(new Event('input')); } await new Promise((r) => setTimeout(r, 300)); [document.getElementById('stars').innerText !== before, document.getElementById('stars').innerText.match(/\\d\\d:\\d\\d/) ? 1 : 0, document.getElementById('v3t').innerText]", label: 'the list follows the 3D clock', expect: (v) => v[0] || v },
-  { eval: fit, label: 'still no scroll with the list', expect: (v) => (v[0] && v[1] === 0) || v },
-  { eval: "document.getElementById('v3cap').innerText", label: 'the caption is about the list', expect: (v) => /^Bright enough to see from the city\nat the time shown below\.$/.test(v) || v },
-  { shot: 'list', viewport: true },
   { eval: "document.querySelector('.chip[data-v=sky]').click(); 1" }, { sleep: 200 },
   { shot: 'sky', viewport: true },
   // with a chosen spot the skyline is drawn, and the legend names it
   L.tab('map'), ...L.search, { eval: "__ev.select(Math.floor(__S.cand.n / 2)); 1" }, L.tab('sky'), { sleep: 300 },
-  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend with a spot: the skyline too', expect: (v) => /^path to come hidden daylight skyline 30° · 60° 4 weeks Constellations$/.test(v) || v },
+  { eval: "document.getElementById('v3leg').innerText.replace(/\\s+/g, ' ')", label: 'legend with a spot: the skyline too', expect: (v) => /^path to come hidden daylight skyline Stars$/.test(v) || v },
   { eval: capLines, label: 'caption with a spot: still two lines', expect: (v) => (v.n === 2 && v.fit) || JSON.stringify(v) },
   { eval: fit, label: 'and the tab still fits the screen', expect: (v) => (v[0] && v[1] === 0 && v[2] >= 250) || v },
   // German labels fit on the three chips without wrapping
   { eval: "localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 1000 }, ...L.ready, L.tab('sky'), { sleep: 300 },
   { eval: "[...document.querySelectorAll('#v3chips .chip')].map((b) => b.textContent + ':' + Math.round(b.getBoundingClientRect().height))", label: 'German chips on one line', expect: (v) => v.every((x) => +x.split(':')[1] <= 44) || v },
   { eval: capLines, label: 'German caption: two lines', expect: (v) => (v.n === 2 && v.fit && /^Aufgang \d\d:\d\d \w+ · Untergang \d\d:\d\d \w+$/.test(v.t[0])) || JSON.stringify(v) },
+  { eval: "Math.round(document.getElementById('v3leg').getBoundingClientRect().height)", label: 'German legend: one line too', expect: (v) => v <= 26 || v },
   { eval: fit, label: 'German: fits too', expect: (v) => (v[0] && v[1] === 0 && v[2] >= 260) || v },
   { shot: 'sky-de', viewport: true },
   // back on the map, the page scrolls as before

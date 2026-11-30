@@ -26,36 +26,3 @@ function skyNow(t) {
   };
   return { sun, lim, s: SKYCAT.stars.map((st) => see(st.ra, st.de, st.m)), p: Astro.planets(t).map((q) => Object.assign(see(q.ra, q.dec, q.m), { n: q.n, m: q.m })) };
 }
-// the figures you can actually see, ranked by the light of their visible stars
-function bestConstellations(t) {
-  const sky = skyNow(t), out = [];
-  for (const c of SKYCAT.con) {
-    const seen = c.mem.filter((i) => sky.s[i].margin > 0); if (seen.length < Math.min(2, c.mem.length)) continue;
-    let score = 0, x = 0, y = 0, z = 0;
-    for (const i of seen) { const h = sky.s[i]; score += Math.pow(10, -0.2 * SKYCAT.stars[i].m); /* √brightness: a whole figure counts, not just one bright star */ x += Math.cos(h.alt) * Math.sin(h.az); y += Math.cos(h.alt) * Math.cos(h.az); z += Math.sin(h.alt); }
-    const r = Math.hypot(x, y, z);
-    out.push({ c, score, seen: seen.sort((a, b) => SKYCAT.stars[a].m - SKYCAT.stars[b].m), alt: Math.asin(z / r) / RADc, az: (Math.atan2(x, y) / RADc + 360) % 360 });
-  }
-  return { sky, list: out.sort((a, b) => b.score - a.score).slice(0, 3) };
-}
-// the figure a planet sits in or next to, so it can be found ("near Leo")
-function nearFigure(sky, h) {
-  let best = null, bd = 12 * RADc;
-  for (const c of SKYCAT.con) for (const i of c.mem) {
-    const o = sky.s[i], d = Math.acos(Math.max(-1, Math.min(1, Math.sin(h.alt) * Math.sin(o.alt) + Math.cos(h.alt) * Math.cos(o.alt) * Math.cos(h.az - o.az))));
-    if (d < bd) { bd = d; best = c.name; }
-  }
-  return best;
-}
-// the list at time t (the 3D view's clock), redrawn only when its 10 minutes, the place or the language change
-const STARL = { key: '' };
-function renderStars(t) {
-  const el = $('stars'); if (!el || isSun() || !t) return;
-  t = Math.round(t / 600000) * 600000; const key = t + '|' + S.lat + ',' + S.lon + '|' + GER; if (key === STARL.key) return; STARL.key = key;
-  const { sky, list } = bestConstellations(t), at = TX(' at ', ' um ') + Core.fmtHM(t) + '.';
-  const pl = sky.p.filter((p) => p.margin > 0).sort((a, b) => a.m - b.m);
-  const row = (name, cls, note, az, alt) => '<div class="it" style="cursor:default"><span><b' + cls + '>' + name + '</b> <span class="muted">' + note + '</span></span><span>' + compass(az) + ' · ' + Math.round(alt) + '°</span></div>';
-  const rows = pl.map((p) => { const f = nearFigure(sky, p); return row(plName(p.n), ' class="pl"', (p.m < -3 ? TX('brightest point in the sky', 'hellster Punkt am Himmel') : TX('planet', 'Planet')) + (f ? TX(', near ', ', bei ') + conName(f) : ''), p.az / RADc, p.alt / RADc); })
-    .concat(list.map((r) => row(conName(r.c.name), '', r.seen.slice(0, 2).map((i) => SKYCAT.stars[i].n).join(', '), r.az, r.alt)));
-  el.innerHTML = rows.length ? rows.join('') : '<span class="muted">' + (sky.sun.alt > -6 ? TX('Too bright for stars', 'Zu hell für Sterne') : TX('Nothing bright enough high up', 'Nichts Helles hoch genug am Himmel')) + at + '</span>';
-}

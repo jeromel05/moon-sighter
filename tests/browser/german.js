@@ -21,7 +21,7 @@ module.exports = [
   L.tab('events'),
   { eval: "[...document.querySelectorAll('#events .it')].slice(0,5).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'events', expect: (v) => /\S+, \d+\. \S+ /.test(v) && !/ the | at /.test(v) || v },
   L.tab('sky'),
-  { eval: "document.getElementById('v3cap').innerText.replace(/\\n/g, ' | ') + ' || ' + document.getElementById('v3t').textContent + ' || ' + document.getElementById('v3leg').innerText.replace(/\\n/g,' ')", label: '3D', expect: (v) => /^Aufgang \d\d:\d\d \w+ · Untergang \d\d:\d\d \w+ \| Höchster Stand \d+° um \d\d:\d\d \|\|/.test(v) && /Weg kommt noch verdeckt Tageslicht (Horizont )?30° · 60° 4 Wochen Sternbilder/.test(v) || v },
+  { eval: "document.getElementById('v3cap').innerText.replace(/\\n/g, ' | ') + ' || ' + document.getElementById('v3t').textContent + ' || ' + document.getElementById('v3leg').innerText.replace(/\\n/g,' ')", label: '3D', expect: (v) => /^Aufgang \d\d:\d\d \w+ · Untergang \d\d:\d\d \w+ \| Höchster Stand \d+° um \d\d:\d\d \|\|/.test(v) && /Weg folgt verdeckt Tageslicht (Horizont )?Sterne/.test(v) || v },
   L.tab('map'), { eval: "document.querySelector('#about').open=true; document.getElementById('advanced').open=true; 1" }, { sleep: 300 },
   { eval: engAll, label: 'English words left (moon mode)', expect: (v) => v === 'none' || v },
   { eval: "window.scrollTo(0,0);1" }, { shot: 'a-de', viewport: true },

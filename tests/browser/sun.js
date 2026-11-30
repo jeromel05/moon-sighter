@@ -4,7 +4,7 @@ const L = require('./lib');
 const share = "(() => { const v = __S.vis, n = __S.track.n, k = __S.tIdx; let c = 0; for (let i = 0; i < __S.cand.n; i++) if (v.clr[i * n + k] > 0) c++; return Math.round(100 * c / __S.cand.n); })()";
 module.exports = [
   ...L.ready,
-  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipList').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^☀ Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipOrbit').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^☀ Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
   ...L.search,
   L.setDate('2026-06-21'),
   { eval: "document.getElementById('moonSum').textContent", label: 'midsummer', expect: (v) => /Sunrise 04:4\d · sunset 21:3\d · highest 61°/.test(v) || v },
@@ -38,6 +38,6 @@ module.exports = [
   // Tempelhofer Feld, an open field: the centre gets sun all the time the sun is up
   L.pin(52.4745, 13.4010, true), { wait: "__S.cand && __S.vis && !__S.busy && document.querySelector('#nights .it') && Math.abs(__S.lat - 52.4745) < 1e-6", label: 'Tempelhofer Feld', ms: 120000 },
   { eval: "(() => { const C = __S.cand, v = __S.vis, [x0, y0] = __S.cxy; let best = -1, bd = 1e9; for (let i = 0; i < C.n; i++) { const d = (C.x[i] - x0) ** 2 + (C.y[i] - y0) ** 2; if (d < bd) { bd = d; best = i; } } const tr = __S.track; let up = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > 0) up++; return [v.mins[best], up * 5]; })()", label: 'sun all day in the middle of the field', expect: (v) => v[0] === v[1] || 'minutes in sun / sun up: ' + v },
-  { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); [document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipList').classList.contains('hide'), document.getElementById('v3H').textContent]", label: 'back to the moon', expect: (v) => (v[1] === 'Whole night' && !v[2] && v[3] === 'The moon’s path in 3D') || v },
+  { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); [document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipOrbit').classList.contains('hide'), document.getElementById('v3H').textContent]", label: 'back to the moon', expect: (v) => (v[1] === 'Whole night' && !v[2] && v[3] === 'The moon’s path in 3D') || v },
   L.noErrors
 ];

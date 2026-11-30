@@ -26,7 +26,7 @@ const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
-  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#chipList', 'Planeten & Sterne'], ['#nowBtn', 'Jetzt'],
+  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel'], ['#chipOrbit', 'Erde & Bahn'],
   ['#v3play', '▶ Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
@@ -42,7 +42,7 @@ const DE_TEXT = [
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
-  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#stars', 'Planeten und Sterne zum Entdecken'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
+  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>

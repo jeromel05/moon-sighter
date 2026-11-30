@@ -39,6 +39,7 @@ ul.notes{margin:6px 0 0;padding-left:18px;color:var(--mu);font-size:13px}
 ul.notes li{margin:3px 0}
 /* line swatches for the 3D legend */
 .ln{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--moon);margin-right:5px;vertical-align:3px}.ln.dash{background:repeating-linear-gradient(90deg,var(--moon) 0 4px,transparent 4px 7px)}.ln.ok{background:var(--ok)}.ln.day{background:rgba(255,246,214,.7)}.ln.wall{background:#8c9bd2}.ln.grid{height:2px;vertical-align:4px;background:repeating-linear-gradient(90deg,rgba(170,180,215,.75) 0 2px,transparent 2px 5px)}.ln.dash.ok{background:repeating-linear-gradient(90deg,var(--ok) 0 4px,transparent 4px 7px)}
+.legend#v3leg{gap:3px 8px;margin-top:6px;font-size:11.5px}#v3leg .ln{width:13px;margin-right:4px}
 .legend label{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu);margin:0}.legend input{min-height:0;width:15px;height:15px;padding:0}
 .datenav{flex-wrap:nowrap;gap:6px}.datenav button{flex:0 0 38px;padding:8px 0;min-width:0}.datenav #tonight{flex:1 1 auto;padding:8px 4px}
 @media (max-width:420px){main{padding:0 6px 40px}.card{padding:10px}}
@@ -134,7 +135,6 @@ body.skytab #card3d{flex:1;min-height:0;display:flex;flex-direction:column;margi
 #v3box{position:relative;flex:1;min-height:200px;height:min(85vw,544px)}
 body.skytab #v3box{height:auto}
 #v3{position:absolute;inset:0;display:block;width:100%;height:100%}
-#stars{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
 #v3cap{margin-top:8px;min-height:2.9em;overflow:hidden;flex:none}#v3cap div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v3reset{flex:0 0 46px;padding:0;display:flex;align-items:center;justify-content:center}
 #card3d>*:not(#v3box){flex:none}
 /* too short for all of it (a phone on its side): the tab scrolls again, with a view of fixed height */

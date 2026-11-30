@@ -10,14 +10,14 @@ function bodyTexts() {
   $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
-  ['chipOrbit', 'chipList'].forEach((k) => $(k).classList.toggle('hide', sun));
+  $('chipOrbit').classList.toggle('hide', sun);
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
 function setBody(b) {
   if (b === S.body) return;
   const wasCur = S.date === curDay();
   S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
-  if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit or star list for the sun
+  if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit view for the sun
   bodyTexts(); V3.capKey = '';
   if (wasCur) S.date = curDay();
   $('date').value = S.date; dateLabel();

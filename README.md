@@ -17,7 +17,7 @@
 
 ## How it works
 
-Four tabs at the bottom keep each part on its own screen: **Map** (the map, the timeline, the chosen spot and the best spots and nights), **Sky** (the 3D view, and the planets and stars to look for), **Events** (the coming year in the sky, by month) and **Settings**. The moon or sun switch and the date stay at the top on every tab. Android's back button returns to the map, and tapping the open tab scrolls it back to the top.
+Four tabs at the bottom keep each part on its own screen: **Map** (the map, the timeline, the chosen spot and the best spots and nights), **Sky** (the 3D view of the sky, with the stars and planets if you want them), **Events** (the coming year in the sky, by month) and **Settings**. The moon or sun switch and the date stay at the top on every tab. Android's back button returns to the map, and tapping the open tab scrolls it back to the top.
 
 ### 1. Pick a place
 
@@ -60,16 +60,8 @@ Below that is the skyline from that spot. The mint line is the moon's path acros
 
 The timeline shows the moon's height from 16:00 to 08:00, in the same mint as its light on the map. The mint bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow. A small **Now** button appears beside the time once you have moved away from the current time, and takes you back to tonight at the time it is now.
 
-On the **Sky** tab, **Planets & stars** lists what is bright enough to see through Berlin's light pollution at the time the Sky tab shows (the night and time you chose, or wherever its slider and **Play** take it). That means the naked-eye planets and the three most visible constellations, each with a direction and height. The list accounts for:
-- twilight;
-- the moon's glare;
-- haze low down;
-- rooftops (it only counts things more than 10° up).
-
 <p align="center">
   <img src="docs/screenshots/4-night.png" width="300" alt="Moon timeline with the time set to 06:00">
-  &nbsp;
-  <img src="docs/screenshots/4-stars.png" width="300" alt="Planets and stars to spot at 06:00, each with a direction and height">
 </p>
 
 ### 5. Best spots and coming nights
@@ -88,8 +80,7 @@ The three spots with the longest view of the moon tonight, and the best spot for
 
 | Control | What it does |
 | --- | --- |
-| **4 weeks** | Adds the arcs for the coming month, so you can see them climb and sink. |
-| **Constellations** | Draws the bright constellations and names the planets. |
+| **Stars** | Draws the bright constellations and names the planets, as they stand at the time shown. |
 | **Play** | Runs time forward at up to three days per second. |
 | Drag | Turns and tilts the view (the Sky tab fits the screen and does not scroll, so a finger on the view always moves it). |
 | Pinch | Zooms. |
@@ -108,7 +99,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the map shows spots in the sun and in shade;
 - **Whole day** colours each spot by its hours of sun;
 - the spot card lists when the sun reaches it;
-- the 3D view shows the sun's arc, and with **4 weeks** how it climbs or sinks with the season.
+- the 3D view shows the sun's arc, and, in the fainter arcs, how it climbs or sinks over the coming weeks.
 - **Sunset** shows the spots that keep the low evening sun (under 6°) longest, where you can watch it go down. The timeline jumps to the low-sun moment most spots share, and picking a spot moves it to that spot's last sun.
 
 The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the spot's skyline chart, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
