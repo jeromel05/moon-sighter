@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [], fail = (what) => { fails.push(what); console.log('FAIL', what); };
 function finish(code) { try { chrome.kill(); } catch (e) { /* gone */ } setTimeout(() => { fs.rmSync(PROF, { recursive: true, force: true }); process.exit(code); }, 300); }
 (async () => {
-  let tabs; for (let i = 0; i < 75; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + PORT + '/json')).json(); break; } catch (e) { await sleep(200); } }
+  let tabs; for (let i = 0; i < 300; i++) { try { tabs = await (await fetch('http://127.0.0.1:' + PORT + '/json')).json(); break; } catch (e) { await sleep(200); } }
   if (!tabs) throw new Error('Chrome did not start');
   const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
   let id = 0; const pend = new Map(), logs = [], reqs = [];
