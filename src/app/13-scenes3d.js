@@ -242,7 +242,7 @@ function drawOrbit(c, W, H) {
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = '<div>' + TX('Orbit tilted, 27.3 days. Now ', 'Bahn geneigt, 27,3 Tage. Jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
+    $('v3cap').innerHTML = '<div>' + TX('The moon is now ', 'Der Mond steht jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
   }
 }
 function fit3() { // the canvas fills its box, which takes the height the controls leave on the Sky tab
