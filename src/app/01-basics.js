@@ -23,7 +23,7 @@ const ICO = {
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
 };
 const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
-const MINT = [92, 240, 166]; // the moon's "seen" colour (BODY.moon.seen); --ok in style.css matches it
+const TEAL = [90, 214, 230]; // the moon's "seen" colour, a light teal (BODY.moon.seen; not green, which is trees and parks); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],

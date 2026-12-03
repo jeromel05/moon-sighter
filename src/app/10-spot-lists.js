@@ -24,7 +24,7 @@ function renderSpot() {
 function forecastLine(i, w) {
   if (!w.length) return ''; const tr = S.track, inView = (k) => S.vis.clr[i * tr.n + k] > 0 && S.vis.active[k], a = avgCloud(tr, inView); if (a == null) return '';
   const r = maxRain(tr, inView), m = isSun() ? sunshine(tr, inView) : null, oc = avgThick(tr, inView) >= OVERCAST;
-  return '<div class="' + (oc ? 'warn' : 'muted') + '" id="spotCloud" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
+  return '<div class="' + (oc ? 'ovc' : 'muted') + '" id="spotCloud" style="margin-top:2px">' + ico('cloud') + Math.round(a) + TX('% cloud', '% Wolken') +
     (oc ? TX(': overcast, so ', ': bedeckt, ') + theBody() + TX(' will most likely stay hidden', ' bleibt sehr wahrscheinlich verborgen') : '') +
     (r != null && r >= 30 ? ' · ' + ico('rain') + TX('up to ', 'bis ') + Math.round(r) + '%' : r == null && rainLikely(tr, inView) ? ' · ' + ico('rain') + TX('rain likely', 'Regen wahrscheinlich') : '') +
     (m != null ? ' · ' + ico('sun') + TX('about ', 'etwa ') + fmtMin(Math.round(m / 5) * 5) + TX(' of sun', ' Sonne') : '') + '</div>';
@@ -116,7 +116,7 @@ function renderTop() {
   if (!out.length) { el.innerHTML = '<span class="muted">' + (isSun() ? (S.mode === 'now' ? TX('No spot here is in the sun at this time.', 'Um diese Zeit ist hier kein Platz in der Sonne.') : S.mode === 'sunset' ? TX('No spot here sees the sun go down this day.', 'Von keinem Platz hier sieht man an diesem Tag die Sonne untergehen.') : TX('No spot here gets direct sun this day.', 'An diesem Tag bekommt hier kein Platz direkte Sonne.')) : S.mode === 'now' ? TX('No spot here sees the moon at this time.', 'Um diese Zeit sieht hier kein Platz den Mond.') : TX('No spot here sees the moon this night.', 'In dieser Nacht sieht hier kein Platz den Mond.')) + '</span>'; return; }
   // overcast at the chosen time (or over most of the night or day): the ranking is by line of sight, the clouds are another matter
   const tr = S.track, now = S.mode === 'now', oc = now ? overcast(cloudAt(tr.t[S.tIdx])) : avgThick(tr, matters(tr)) >= OVERCAST;
-  const note = !oc ? '' : '<div class="warn" id="topCloud" style="margin-bottom:6px">' + ico('cloud') + (now ? TX('Overcast at this time', 'Um diese Zeit bedeckt') : isSun() ? TX('Overcast this day', 'An diesem Tag bedeckt') : TX('Overcast this night', 'In dieser Nacht bedeckt')) +
+  const note = !oc ? '' : '<div class="ovc" id="topCloud" style="margin-bottom:6px">' + ico('cloud') + (now ? TX('Overcast at this time', 'Um diese Zeit bedeckt') : isSun() ? TX('Overcast this day', 'An diesem Tag bedeckt') : TX('Overcast this night', 'In dieser Nacht bedeckt')) +
     TX(': these spots have a clear line of sight, but clouds will most likely hide ', ': Diese Plätze haben freie Sicht, aber Wolken verdecken ') + (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'den Mond')) + TX('.', ' sehr wahrscheinlich.') + '</div>';
   el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });

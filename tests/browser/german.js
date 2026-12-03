@@ -27,7 +27,7 @@ module.exports = [
   { eval: "window.scrollTo(0,0);1" }, { shot: 'a-de', viewport: true },
   { eval: "document.getElementById('spotCard').scrollIntoView();1" }, { sleep: 200 }, { shot: 'b-de-spot', viewport: true },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click();1" }, { sleep: 1200 },
-  { eval: "document.getElementById('moonSum').textContent + ' | ' + [...document.querySelectorAll('#events .it')].slice(0,2).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'sun mode', expect: (v) => /^☀ Sonnenaufgang \d\d:\d\d · Untergang \d\d:\d\d/.test(v) || v },
+  { eval: "document.getElementById('moonSum').textContent + ' | ' + [...document.querySelectorAll('#events .it')].slice(0,2).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'sun mode', expect: (v) => /^☀ Aufgang \d\d:\d\d · Untergang \d\d:\d\d/.test(v) || v },
   { eval: engAll, label: 'English words left (sun mode)', expect: (v) => v === 'none' || v },
   { eval: "__ev.list().map(e=>e.title).filter((v,i,a)=>a.indexOf(v)===i).join(' / ')", label: 'event titles', expect: (v) => (/Vollmond/.test(v) && /(Sternschnuppen)/.test(v) && /Kürzester Tag|Längster Tag/.test(v) && !/Full moon|meteor shower/.test(v)) || v },
   { eval: "__ev.list().filter(e=>/Plejaden|trifft|Opposition|Sternschnuppen|Finsternis/.test(e.title)).slice(0,6).map(e=>e.title+': '+e.desc).join('\\n')", label: 'event samples', expect: (v) => !/ the | at | from /.test(v) || v },
@@ -36,5 +36,10 @@ module.exports = [
   { shot: 'c-red', viewport: true },
   { eval: "document.getElementById('tb-sky').click(); document.getElementById('card3d').scrollIntoView();1" }, { sleep: 300 }, { shot: 'd-red-3d', viewport: true },
   { eval: "document.getElementById('redBtn').click(); localStorage.setItem('moonspots-lang','auto'); document.body.classList.contains('red')", label: 'red off again', expect: (v) => v === false },
+  // the moon summary above the timeline stays on one line, whatever the phase and times (it was two on 6 Dec: "max. 6°" wrapped)
+  ...['2026-12-06', '2026-12-10', '2026-12-17', '2026-12-21', '2026-12-28'].map((d) => ({ eval: "document.getElementById('tb-map').click(); document.querySelector('#bodySeg [data-b=moon]').click(); const i = document.getElementById('date'); i.value = '" + d + "'; i.onchange(); await new Promise((r) => setTimeout(r, 100)); const e = document.getElementById('moonSum'); [e.textContent, e.getBoundingClientRect().height < 26, e.clientWidth > 0 && e.scrollWidth <= e.clientWidth + 1, parseFloat(e.style.fontSize)]", label: 'summary on one line, ' + d, expect: (v) => (v[1] && v[2] && v[3] >= 12.5) || v })),
+  // a narrower phone: the line shrinks its type instead of wrapping
+  { cdp: 'Emulation.setDeviceMetricsOverride', params: { width: 320, height: 700, deviceScaleFactor: 3, mobile: true } }, { sleep: 300 },
+  { eval: "document.getElementById('tb-map').click(); const i = document.getElementById('date'); i.value = '2026-12-21'; i.onchange(); await new Promise((r) => setTimeout(r, 100)); const e = document.getElementById('moonSum'); [e.textContent, e.getBoundingClientRect().height < 26, e.clientWidth > 0 && e.scrollWidth <= e.clientWidth + 1, parseFloat(e.style.fontSize)]", label: 'summary on a 320 px phone', expect: (v) => (v[1] && v[2] && v[3] < 15 && v[3] >= 12.5) || v },
   L.noErrors
 ];

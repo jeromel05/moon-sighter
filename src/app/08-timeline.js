@@ -4,12 +4,19 @@ function renderMoonSummary() {
   if (isSun()) {
     const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
     const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
-    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Sonnenaufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
-    return;
+    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · max ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
+    fitLine($('moonSum')); return;
   }
   const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = phaseNm(ph);
   let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
-  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · highest ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
+  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · max ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
+  fitLine($('moonSum'));
+}
+// one line, always: on a narrow phone a long line ("Zunehmender Mond · bis 06:45 · max. 62°") shrinks the type a little, down to 12.5 px
+function fitLine(el) {
+  if (!el || !el.clientWidth) return; // on a hidden tab: fitted when the tab opens
+  let fs = 15; el.style.fontSize = fs + 'px';
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > 12.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
 }
 function drawTimeline() {
   if (!onTab('map')) return; // drawn when the map tab opens

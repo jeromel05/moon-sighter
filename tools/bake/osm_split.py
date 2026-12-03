@@ -1,10 +1,10 @@
 # Splits an OpenStreetMap extract (Geofabrik's brandenburg-latest.osm.pbf, which includes Berlin) into Overpass-style JSON
-# blocks for bake.js, keeping the same features as Core.overpassQuery, plus single trees and the outlines of Berlin, its
+# blocks for bake.js, keeping the same features as Core.overpassQuery, plus single trees, place names and the outlines of Berlin, its
 # districts (Bezirke), the counties (Kreise) and towns (Gemeinden) around it.
 #   pip install osmium
 #   python osm_split.py brandenburg-latest.osm.pbf grid.json raw/
 # Writes raw/osm_<bi>_<bj>.json and raw/osmtrees_<bi>_<bj>.json (one per block of grid.block x grid.block tiles that has
-# data; block numbers can be negative, as the grid reaches west and south of its origin) and raw/districts.json.
+# data; block numbers can be negative, as the grid reaches west and south of its origin), raw/districts.json and raw/places.json.
 import json, os, sys
 import osmium
 
@@ -53,13 +53,18 @@ class Ways(osmium.SimpleHandler):
         if want and inside: self.ways.append((w.id, {k: v for k, v in w.tags}, pts))
 
 # single trees (natural=tree), as the GeoJSON points the tree register gives, for places outside Berlin's register
+# and the names of places (towns, villages, Berlin's neighbourhoods) for the overview map
+PLACES = {'town': 1, 'suburb': 1, 'village': 2, 'quarter': 2, 'neighbourhood': 3}
 class Trees(osmium.SimpleHandler):
     def __init__(self):
-        super().__init__(); self.pts = []
+        super().__init__(); self.pts = []; self.places = []
     def node(self, n):
-        if n.tags.get('natural') != 'tree' or not n.location.valid(): return
+        if not n.location.valid(): return
         la, lo = n.location.lat, n.location.lon
         if not (RECT[0] <= la <= RECT[2] and RECT[1] <= lo <= RECT[3]): return
+        pl = PLACES.get(n.tags.get('place')); nm = n.tags.get('name')
+        if pl and nm: self.places.append([nm, round(la, 5), round(lo, 5), pl])
+        if n.tags.get('natural') != 'tree': return
         num = lambda v: float(v) if v and v.replace('.', '', 1).isdigit() else None
         p = {'baumhoehe': num(n.tags.get('height', '').replace(' m', '')), 'kronedurch': num(n.tags.get('diameter_crown', '').replace(' m', ''))}
         if n.tags.get('leaf_type') == 'needleleaved': p['art_gruppe'] = 'Nadelbäume'
@@ -119,4 +124,5 @@ for (i, j), fs in tblocks.items():
 for (i, j), els in blocks.items():
     with open(os.path.join(out, 'osm_%d_%d.json' % (i, j)), 'w') as f: json.dump({'elements': els}, f, separators=(',', ':'))
 json.dump(districts, open(os.path.join(out, 'districts.json'), 'w'), separators=(',', ':'))
-print('blocks', len(blocks), 'trees', len(th.pts), 'outlines', len(districts), ', '.join(sorted(d['name'] for d in districts if d['level'] <= 6)), file=sys.stderr)
+json.dump(th.places, open(os.path.join(out, 'places.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+print('blocks', len(blocks), 'trees', len(th.pts), 'places', len(th.places), 'outlines', len(districts), ', '.join(sorted(d['name'] for d in districts if d['level'] <= 6)), file=sys.stderr)

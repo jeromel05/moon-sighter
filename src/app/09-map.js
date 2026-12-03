@@ -89,7 +89,7 @@ function drawPoints(c, W, H, V) {
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
 const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
-// the light's colour: the moon's mint; the sun's as it is at the chosen time (redder when low), its sunset red in the
+// the light's colour: the moon's teal; the sun's as it is at the chosen time (redder when low), its sunset red in the
 // sunset view, its amber in the whole-day view (which is about no one moment)
 const lightRGB = () => (!isSun() ? BODY.moon.rgb : S.mode === 'now' ? BODY.sun.rgb : S.mode === 'sunset' ? sunRGB(1) : SUN_HI);
 // Sunset view: per spot, the minutes it has the sun in the evening while the sun is low (under 6°, after its highest
@@ -172,6 +172,76 @@ function drawLight(c, W, H, V) {
   light = { key, cx: V.cx, cy: V.cy, scale: V.scale };
   put(0, 0, W, H);
 }
+// ---------- names on the map: places, then streets along their lines ----------
+// On a layer of their own over the moon's light (so its glow does not wash them out), cached per view like the base map and
+// only moved and scaled during a gesture. Place names come first, then main streets, then side streets as you zoom in. A
+// name that would overlap one already placed, or a button on the map, is left out, and a street is named once per stretch.
+const NAMES = { cv: document.createElement('canvas'), key: '' };
+const PLACE_AT = [0, 0.05, 0.09, 0.2], STREET_AT = [0, 0.06, 0.1, 0.18]; // from how many px per metre a place rank or road class is named
+function drawNames(c, W, H, V) {
+  if (!OV || !OV.places) return;
+  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + OV.roads.length + '|' + $('mapHint').classList.contains('gone');
+  if (N.key === key && N.cx === V.cx && N.cy === V.cy && N.scale === V.scale) { c.drawImage(N.cv, 0, 0, W, H); return; }
+  if (N.key === key && gestureOn) { const k = V.scale / N.scale; c.drawImage(N.cv, W / 2 - W / 2 * k + (N.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (N.cy - V.cy) * V.scale, W * k, H * k); return; }
+  const b = sizeCanvas(N.cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
+  N.n = layoutNames(b, W, H, V);
+  Object.assign(N, { key, cx: V.cx, cy: V.cy, scale: V.scale });
+  c.drawImage(N.cv, 0, 0, W, H);
+}
+function layoutNames(c, W, H, V) {
+  const s = V.scale, sx = (x) => (x - V.cx) * s + W / 2, sy = (y) => H / 2 - (y - V.cy) * s;
+  const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  // overlap of two convex quadrilaterals (separating axes)
+  const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
+  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the hint (top)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 62, W / 2 + 125, H)];
+  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 0, W / 2 + 135, 48)); // "Tap the map to pick a place"
+  const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
+  const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
+  c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';
+  // places: towns and neighbourhoods, level with the screen
+  c.textAlign = 'center'; let nP = 0;
+  if (s >= PLACE_AT[1] && s < 2) for (const rank of [1, 2, 3]) {
+    if (s < PLACE_AT[rank]) break;
+    c.font = (rank === 3 ? '500 11px' : rank === 2 ? '600 12px' : '650 13px') + ' system-ui'; c.fillStyle = rank === 1 ? '#e3e7f7' : '#c9cfe8';
+    for (const p of OV.places) {
+      if (p.rank !== rank) continue; const x = sx(p.x), y = sy(p.y); if (x < 0 || x > W || y < 0 || y > H) continue;
+      const w = c.measureText(p.name).width / 2 + 4, h = rank === 3 ? 8 : 9, q = rect(x - w, y - h, x + w, y + h);
+      if (!free(q)) continue; taken.push(q); halo(p.name, x, y); nP++;
+    }
+  }
+  // streets: the name along the street, on a straight stretch, upright, once per stretch of about 220 px
+  const shown = new Map(); // name -> screen points where it is written
+  let nS = 0;
+  for (const cls of [1, 2, 3]) {
+    if (s < STREET_AT[cls]) break;
+    c.font = (cls === 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls === 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
+    const list = OV.roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
+      .sort((a, b) => (b.bb[2] - b.bb[0]) + (b.bb[3] - b.bb[1]) - (a.bb[2] - a.bb[0]) - (a.bb[3] - a.bb[1]));
+    for (const r of list) {
+      const n = r.pts.length / 2, X = new Float32Array(n), Y = new Float32Array(n), cum = new Float32Array(n);
+      for (let i = 0; i < n; i++) { X[i] = sx(r.pts[2 * i]); Y[i] = sy(r.pts[2 * i + 1]); if (i) cum[i] = cum[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); }
+      const w = c.measureText(r.name).width, L = cum[n - 1]; if (L < w + 24) continue;
+      const at = (d) => { let i = 1; while (i < n - 1 && cum[i] < d) i++; const f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [X[i - 1] + (X[i] - X[i - 1]) * f, Y[i - 1] + (Y[i] - Y[i - 1]) * f]; };
+      for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        const m = L * f, d0 = m - w / 2 - 5, d1 = m + w / 2 + 5; if (d0 < 0 || d1 > L) continue;
+        const [ax, ay] = at(d0), [bx, by] = at(d1), cl = Math.hypot(bx - ax, by - ay) || 1;
+        let bent = false; for (let i = 0; i < n && !bent; i++) if (cum[i] > d0 && cum[i] < d1) bent = Math.abs((bx - ax) * (ay - Y[i]) - (ax - X[i]) * (by - ay)) / cl > 2.5; // curves: try elsewhere
+        if (bent) continue;
+        const cx = (ax + bx) / 2, cy = (ay + by) / 2, near = shown.get(r.name);
+        if (near && near.some(([px, py]) => Math.hypot(px - cx, py - cy) < 220)) break;
+        let ang = Math.atan2(by - ay, bx - ax); if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
+        const ux = Math.cos(ang), uy = Math.sin(ang), hw = w / 2 + 3, hh = 7, q = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([p, o]) => [cx + p * ux - o * uy, cy + p * uy + o * ux]);
+        if (!free(q)) continue;
+        taken.push(q); shown.set(r.name, (near || []).concat([[cx, cy]])); nS++;
+        c.save(); c.translate(cx, cy); c.rotate(ang); halo(r.name, 0, 0.5); c.restore();
+        break;
+      }
+    }
+  }
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  return { places: nP, streets: nS };
+}
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
@@ -183,6 +253,7 @@ function drawMap() {
   if (S.cand && S.vis && S.track) {
     if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
+    drawNames(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
       c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 46;
@@ -201,7 +272,7 @@ function drawMap() {
       }
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
-  }
+  } else drawNames(c, W, H, V);
   // the pin (search centre) and its circle
   { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
     c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]);
@@ -219,7 +290,7 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="warn" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;

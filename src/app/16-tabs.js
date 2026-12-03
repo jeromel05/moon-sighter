@@ -19,7 +19,7 @@ function showTab(t, fromHistory) {
   window.scrollTo(0, TABS.y[t] || 0);
   // the canvases of a hidden tab are not drawn; draw them now that they are visible (reading their width lays the page
   // out, so they get their real size), in the same frame as the switch
-  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); } else if (t === 'sky') draw3D();
+  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); fitLine($('moonSum')); } else if (t === 'sky') draw3D();
 }
 document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 window.addEventListener('popstate', () => { if (TABS.skipPop) { TABS.skipPop = false; return; } showTab((history.state && history.state.tab) || 'map', true); });

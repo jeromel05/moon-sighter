@@ -150,9 +150,9 @@ function upSegments(track) {
 }
 // short form for the summary line
 function upShort(track) {
-  const segs = upSegments(track); if (!segs.length) return TX('not up tonight', 'heute Nacht nicht am Himmel');
+  const segs = upSegments(track); if (!segs.length) return TX('not up tonight', 'heute nicht oben'); // short: the summary line must fit
   const [a, b] = segs[0], last = track.n - 1, hm = (k) => Core.fmtHM(track.t[k]);
-  return a === 0 && b === last ? TX('up all night', 'die ganze Nacht am Himmel') : a === 0 ? TX('up until ', 'Untergang ') + hm(b) : b === last ? TX('rises ', 'Aufgang ') + hm(a) : TX('up ', 'am Himmel ') + hm(a) + '–' + hm(b);
+  return a === 0 && b === last ? TX('up all night', 'ganze Nacht') : a === 0 ? TX('until ', 'bis ') + hm(b) : b === last ? TX('from ', 'ab ') + hm(a) : hm(a) + '–' + hm(b); // up until it sets, from when it rises
 }
 function upText(track) {
   const segs = upSegments(track); if (!segs.length) return 'not up';

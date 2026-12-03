@@ -26,7 +26,7 @@ function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = ad
 function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
-// map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): mint for the moon
+// map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
 // The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon (sunset,
 // and sunrise too). Paths are coloured point by point; everything that means "now" takes the sun's height at the
 // chosen time (BODY.sun.rgb and the CSS colours, see tintSun).
@@ -37,7 +37,7 @@ function sunRGB(alt) {
   return c0.map((v, q) => Math.round(v + (c1[q] - v) * f));
 }
 const sunAltNow = () => (S.track && S.tIdx >= 0 && S.tIdx < S.track.n ? S.track.alt[S.tIdx] : 90);
-const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + MINT + ')', rgb: MINT },
+const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + TEAL + ')', rgb: TEAL },
   sun: { name: 'sun', disc: 0, get rgb() { return sunRGB(sunAltNow()); }, get col() { return 'rgb(' + this.rgb + ')'; }, get seen() { return this.col; }, get fill() { return 'rgba(' + this.rgb + ',.2)'; } } };
 // sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
 function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }

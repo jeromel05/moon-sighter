@@ -7,7 +7,7 @@ module.exports = [
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipOrbit').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^☀ Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
   ...L.search,
   L.setDate('2026-06-21'),
-  { eval: "document.getElementById('moonSum').textContent", label: 'midsummer', expect: (v) => /Sunrise 04:4\d · sunset 21:3\d · highest 61°/.test(v) || v },
+  { eval: "document.getElementById('moonSum').textContent", label: 'midsummer', expect: (v) => /Sunrise 04:4\d · sunset 21:3\d · max 61°/.test(v) || v },
   L.atTime('13:00'), { eval: share + " + '% in the sun'", label: '21 Jun 13:00', expect: (v) => (parseInt(v) >= 40 && parseInt(v) <= 85) || v },
   { eval: 'window.__june = ' + share + '; 1' },
   L.setDate('2026-12-21'), L.atTime('12:00'), { eval: share + " + '% in the sun'", label: '21 Dec 12:00 (sun 14° high)', expect: (v) => (parseInt(v) >= 15 && parseInt(v) < 60) || v },

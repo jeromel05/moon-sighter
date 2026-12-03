@@ -1,15 +1,16 @@
 // ---------- init ----------
-window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); });
+window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
 bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').value = '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
-    const o = await fetchJSON('tiles/overview.json', { cache: 'no-cache' }, 30000); if (!o || !/^moonspots-overview\/[12]$/.test(o.format)) return;
+    const o = await fetchJSON('tiles/overview.json', { cache: 'no-cache' }, 30000); if (!o || !/^moonspots-overview\/[123]$/.test(o.format)) return;
     const dec = (arr) => { const pts = new Float32Array(arr.length); let a = 0, b = 0, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
       for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       return { pts, bb: [x0, y0, x1, y1] }; };
-    OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec),
+    OV = { roads: o.roads.map(([cls, arr, n]) => Object.assign(dec(arr), { cls, name: o.names && n >= 0 ? o.names[n] : '' })),
+      places: (o.places || []).map(([name, la, lo, rank]) => { const [x, y] = MP.toXY(la, lo); return { name, x, y, rank }; }), green: o.green.map(dec), water: o.water.map(dec),
       districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
     markLocalDistricts();
     drawMap();
@@ -50,4 +51,4 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV, skw: SKW }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

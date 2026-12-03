@@ -7,8 +7,8 @@ const sky = (lo, mi, hi) => ({ eval: `for (const p of __S.clouds.pts) { const f 
 const nights = { wait: "document.querySelector('#nights .it')", label: 'coming nights' };
 // what each place says: [spot line, forecast line and its class, legend cloud note, best-spots note, overcast nights, % of the map lit]
 const read = { eval: `const t = (id) => { const e = document.getElementById(id); return e ? e.innerText.replace(/\\s+/g, ' ') : null; }, fc = document.getElementById('spotCloud');
-  const cv = document.getElementById('map'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 150 && d[i + 1] > d[i] + 60 && d[i + 1] > d[i + 2] + 20) lit++;
-  ({ spot: t('spotLine'), fc: fc && fc.innerText, fcWarn: !!fc && fc.classList.contains('warn'), legend: t('lgCloud'), top: t('topCloud'), ocNights: document.querySelectorAll('#nights .nc.oc').length, lit: Math.round(lit / (d.length / 4) * 1000) / 10 })` };
+  const cv = document.getElementById('map'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 150 && d[i + 1] > d[i] + 60 && d[i + 2] > d[i] + 60) lit++;
+  ({ spot: t('spotLine'), fc: fc && fc.innerText, fcWarn: !!fc && fc.classList.contains('ovc'), legend: t('lgCloud'), top: t('topCloud'), ocNights: document.querySelectorAll('#nights .nc.oc').length, lit: Math.round(lit / (d.length / 4) * 1000) / 10 })` };
 const keep = (label, expect) => Object.assign({}, read, { label, expect: (v) => expect(v) === true || JSON.stringify(v) });
 module.exports = [
   ...L.ready,
@@ -28,6 +28,7 @@ module.exports = [
   keep('overcast: forecast line warns', (v) => (v.fcWarn && /100% cloud: overcast, so the moon will most likely stay hidden/.test(v.fc)) || 'forecast line'),
   keep('overcast: legend, best spots, nights', (v) => (/100% cloud: overcast, so the moon will most likely be hidden/.test(v.legend) && /^Overcast at this time: these spots have a clear line of sight, but clouds will most likely hide the moon\.$/.test(v.top) && v.ocNights >= 3) || 'legend / top / nights'),
   keep('overcast: the map light is dimmed', (v) => v.lit < 1),
+  { eval: "window.scrollTo(0, document.getElementById('modes').getBoundingClientRect().top + scrollY - 120); 1" }, { sleep: 300 }, { shot: 'overcast', viewport: true },
   { eval: "const S=__S;let k=0;for(let i=0;i<S.cand.n;i++)if(S.vis.clr[i*S.track.n+S.tIdx]>0)k++;k", label: 'the spots keep their line of sight', expect: (v) => v > 0 },
   // the whole night: the best spots say the night is overcast
   { eval: "document.getElementById('chipTotal').click(); document.getElementById('topCloud') && document.getElementById('topCloud').innerText", label: 'whole night', expect: (v) => /^Overcast this night: /.test(v) || v },

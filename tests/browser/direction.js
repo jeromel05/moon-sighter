@@ -24,11 +24,11 @@ module.exports = [
   { ...face(0), expect: (v) => /^✓ Facing the moon \| About [\d½]+ fists up\. \| Hidden from this spot at 21:00\.$/.test(v) || v },
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 400)); document.getElementById('pointMe').classList.contains('hide')", label: 'another spot: the compass stays on', expect: (v) => v === false },
   { ...face(-40), expect: (v) => v === 'Turn right' || v },
-  { eval: dial, label: 'the dial, turned 40° from the moon', expect: (v) => (v.mid === '→' && v.mid2 === '' && /^M0 -47 A47 47 0 0 1 /.test(v.turn) && v.ring !== 'rgb(92, 240, 166)' && v.gauge === 'how high') || JSON.stringify(v) },
+  { eval: dial, label: 'the dial, turned 40° from the moon', expect: (v) => (v.mid === '→' && v.mid2 === '' && /^M0 -47 A47 47 0 0 1 /.test(v.turn) && v.ring !== 'rgb(90, 214, 230)' && v.gauge === 'how high') || JSON.stringify(v) },
   { shot: 'compass', clipFrom: 'spotCard' },
   { ...face(90), expect: (v) => /^Turn left$/.test(v) || v },
   { ...face(4), expect: (v) => /^✓ Facing the moon \| About [\d½]+ fists up\.$/.test(v) || v },
-  { eval: dial, label: 'the dial, facing the moon', expect: (v) => (v.mid === '✓' && v.mid2 === '' && v.turn === '' && v.ring === 'rgb(92, 240, 166)') || JSON.stringify(v) },
+  { eval: dial, label: 'the dial, facing the moon', expect: (v) => (v.mid === '✓' && v.mid2 === '' && v.turn === '' && v.ring === 'rgb(90, 214, 230)') || JSON.stringify(v) },
   { ...face(0, 0), expect: (v) => /^✓ Facing the moon \|.* Tilt up a little\.$/.test(v) || v },
   { ...face(0, 'alt'), expect: (v) => /^✓ Facing the moon \|.* Right on it\.$/.test(v) || v },
   { ...face(-40, 'alt'), expect: (v) => /^Turn right$/.test(v) || v }, // held up at the sky, the camera still gives the way

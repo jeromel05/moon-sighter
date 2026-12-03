@@ -23,7 +23,7 @@ Four tabs at the bottom keep each part on its own screen: **Map** (the map, the 
 
 Tap the map to drop the pin, or use the location button. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
-Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see Berlin's twelve districts, Potsdam and the towns within about 10 km of them (Falkensee, Teltow, Bernau, Königs Wusterhausen and the rest of the commuter belt). The first time you search in another area, the app offers to download its map data (4 to 14 MB). After that it works offline there too. Areas that are not on the phone yet are shaded darker. In Settings, the areas outside Berlin are listed under *Around Berlin*, named after their biggest towns and their county.
+Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see Berlin's twelve districts, Potsdam and the towns within about 10 km of them (Falkensee, Teltow, Bernau, Königs Wusterhausen and the rest of the commuter belt). The first time you search in another area, the app offers to download its map data (4 to 14 MB). After that it works offline there too. Areas that are not on the phone yet are shaded darker. As you zoom in, the map names the neighbourhoods and towns, then the main streets, then the side streets. In Settings, the areas outside Berlin are listed under *Around Berlin*, named after their biggest towns and their county.
 
 <p align="center">
   <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Berlin with the twelve districts named, the pin in Kreuzberg and the Find moon spots here button">
@@ -35,10 +35,10 @@ Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out t
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
-The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow mint, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead.
+The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead.
 
 <p align="center">
-  <img src="docs/screenshots/2-results.png" width="300" alt="Map with the streets where the moon is visible glowing mint">
+  <img src="docs/screenshots/2-results.png" width="300" alt="Map with the streets where the moon is visible glowing teal">
 </p>
 
 ### 3. Tap a spot
@@ -48,7 +48,7 @@ The map zooms in and draws the line of sight towards the moon, out to the edge o
 - whether it is visible at the chosen time. When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
 - two buttons: **Compass** and **Google Maps** to open the spot there. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
 
-Below that is the skyline from that spot. The mint line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
+Below that is the skyline from that spot. The teal line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
@@ -58,7 +58,7 @@ Below that is the skyline from that spot. The mint line is the moon's path acros
 
 ### 4. Scrub through the night
 
-The timeline shows the moon's height from 16:00 to 08:00, in the same mint as its light on the map. The mint bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow. A small **Now** button appears beside the time once you have moved away from the current time, and takes you back to tonight at the time it is now.
+The timeline shows the moon's height from 16:00 to 08:00, in the same teal as its light on the map. The teal bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow. A small **Now** button appears beside the time once you have moved away from the current time, and takes you back to tonight at the time it is now.
 
 <p align="center">
   <img src="docs/screenshots/4-night.png" width="300" alt="Moon timeline with the time set to 06:00">
@@ -173,7 +173,7 @@ Like any website, these services see the phone's IP address and the browser's st
 
 ## Get it
 
-**Android.** `android-app/build.sh` builds a signed `Moon-spots.apk` in the project root. Copy it to the phone and open it to install. Allow installing from your file manager when Android asks.
+**Android.** `android-app/build.sh` builds a signed `Moon-spots.apk` in the project root, and `Moon-spots.aab`, the bundle for Google Play. Copy the `.apk` to the phone and open it to install. Allow installing from your file manager when Android asks. Everything for the Play Store (listing texts in English and German, screenshots, feature graphic, the answers for Play Console's forms and the release steps) is in [docs/play-store](docs/play-store/README.md).
 
 **Browser.** Serve the folder and open it:
 
