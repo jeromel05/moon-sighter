@@ -16,9 +16,8 @@ async function runAll() {
     S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
-    if (S.baked && S.bakedKey) { // near Berlin's border: buildings beyond it are not in the data
-      const D = OV && OV.districts && OV.districts.length ? OV.districts : null;
-      const inCity = (x, y) => (D ? D.some((d) => d.rings.some((r) => x >= r.bb[0] && x <= r.bb[2] && y >= r.bb[1] && y <= r.bb[3]) && Core.pointInPoly(x, y, d.rings.map((r) => r.pts))) : inBerlin(...MP.toLL(x, y)));
+    if (S.baked && S.bakedKey) { // near the edge of the region: buildings beyond it are not in the data
+      const inCity = (x, y) => inRegion(...MP.toLL(x, y));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over

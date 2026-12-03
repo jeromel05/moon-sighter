@@ -20,3 +20,4 @@ venv/
 tests/chrome-prof*/
 tests/*.png
 tools/bake/failed.txt
+tools/bake/*.log

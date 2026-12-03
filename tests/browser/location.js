@@ -13,8 +13,8 @@ module.exports = [
   { eval: "JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'test-geo'))", label: 'the location is not stored', expect: (v) => !/4930|4250/.test(v) || v },
   ...reload,
   { wait: "document.getElementById('latlon').value === '52.4930, 13.4250'", label: 'starts at my location', ms: 10000 },
-  // outside Berlin: the map stays where it was
-  { eval: "localStorage.setItem('test-geo', JSON.stringify({ lat: 48.1372, lon: 11.5755 })); document.getElementById('loc').click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'in Munich', expect: (v) => (v[1] === '52.4930, 13.4250' && v[3] === 'You are outside Berlin, so the map stays where it was.') || v },
+  // outside the region: the map stays where it was
+  { eval: "localStorage.setItem('test-geo', JSON.stringify({ lat: 48.1372, lon: 11.5755 })); document.getElementById('loc').click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'in Munich', expect: (v) => (v[1] === '52.4930, 13.4250' && v[3] === 'You are outside the area the app covers (Berlin, Potsdam and around), so the map stays where it was.') || v },
   // no access: the option turns itself off again
   { eval: "localStorage.removeItem('test-geo'); const c = document.getElementById('startHere'); c.click(); c.click(); await new Promise((r) => setTimeout(r, 500)); " + state, label: 'access refused', expect: (v) => (!v[0] && v[2] === '0' && /blocked|not get your location/.test(v[3])) || v },
   ...reload,

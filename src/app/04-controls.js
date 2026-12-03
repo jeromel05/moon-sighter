@@ -62,7 +62,7 @@ function findMe(atStart) {
       navigator.geolocation.getCurrentPosition((p) => {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
-        if (S.baked && !inBerlin(la, lo)) { setStatus(TX('You are outside Berlin, so the map stays where it was.', 'Du bist außerhalb von Berlin, daher bleibt die Karte, wo sie war.')); return done(true); }
+        if (S.baked && !inRegion(la, lo)) { setStatus(TX('You are outside the area the app covers (Berlin, Potsdam and around), so the map stays where it was.', 'Du bist außerhalb des Gebiets der App (Berlin, Potsdam und Umgebung), daher bleibt die Karte, wo sie war.')); return done(true); }
         $('preset').value = ''; moveTo(la, lo); done(true);
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }

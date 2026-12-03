@@ -10,7 +10,7 @@ async function loadOverview() {
       for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       return { pts, bb: [x0, y0, x1, y1] }; };
     OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec),
-      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
     markLocalDistricts();
     drawMap();
   } catch (e) { /* the map still works without it */ }

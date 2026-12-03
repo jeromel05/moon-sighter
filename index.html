@@ -147,6 +147,7 @@ body.skytab #v3box{height:auto}
 #card3d>*:not(#v3box){flex:none}
 /* too short for all of it (a phone on its side): the tab scrolls again, with a view of fixed height */
 @media (max-height:560px){body.skytab main{height:auto;overflow:visible;display:block;padding-bottom:calc(86px + env(safe-area-inset-bottom))}body.skytab #v3box{height:300px;flex:none}}
+#packList .pgrp{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 2px}
 </style>
 </head>
 <body>
@@ -289,12 +290,12 @@ body.skytab #v3box{height:auto}
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
-    <li>Buildings come from OpenStreetMap and Berlin’s building register, trees from Berlin’s tree register. Leafy trees only block from late April to early November.</li>
+    <li>The app covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
-    <li>The app goes online for three things, and none of the requests contains your position: a district’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>The app goes online for three things, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
-    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); weather data by Open-Meteo.com (CC BY 4.0).</li>
+    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
 </details>
 </div>
@@ -572,6 +573,11 @@ const Core = (function () {
     if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: rh > 0 || rl > 0 ? lv * 3.2 + (rh > 0 ? rh : rl * 2.8) : levelsToH(lv), tagged: true }; }
     return { h: defH, tagged: false };
   }
+  // A building with no height anywhere (OSM, the registers): small sheds, garages and carports (the 3D model leaves most of
+  // them out) are low; a house gets two storeys and a roof; anything else larger gets the default height (Settings).
+  const LOW = { garage: 3, garages: 3, carport: 3, shed: 3, hut: 3, cabin: 3, greenhouse: 3, allotment_house: 3, kiosk: 3.5, toilets: 3, container: 3, roof: 4, bunker: 3 };
+  const HOUSE = { house: 8.5, detached: 8.5, semidetached_house: 8.5, bungalow: 4.5, terrace: 9 };
+  function guessH(t, area, defH) { const k = t.building || t['building:part'] || ''; return LOW[k] || (area < 40 ? 3.5 : HOUSE[k] || defH); }
   // Height (m, roof included) from a floor count: the median height of Berlin buildings that have both a floor count and a
   // measured height in OpenStreetMap (1,654 of them). Old five-storey blocks with tall ceilings reach 21–22 m (the city's
   // classic eaves height), while six to ten floors are mostly post-war, at about 3.2 m a floor. Beyond 11, 3.2 m a floor.
@@ -791,28 +797,29 @@ const Core = (function () {
     let nTagged = 0;
     const partGrid = new Grid(100);
     parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; if (p.skip) return; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
-    // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
+    // Register heights: Berlin's cadastre (ALKIS) floor counts, used where OSM has no height, and Brandenburg's 3D building
+    // model (LoD2), whose measured heights (h, metres) are better than OSM's and replace them
     let alkisAt = null;
     if (opts.alkis && opts.alkis.length) {
       const ag = new Grid(100), al = [];
       for (const o of opts.alkis) {
         const rings = o.r.map((r, i) => conv({ pts: r }, i > 0)); if (rings.some((r) => r.length < 6)) continue;
-        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, a: o.a });
+        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, h: o.h > 0 ? o.h : o.a > 0 ? levelsToH(o.a) : 0, meas: o.h > 0 });
       }
-      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = 0; if (a) for (const id of a) { const o = al[id]; if (o.a > m && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o.a; } return m; };
+      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = null; if (a) for (const id of a) { const o = al[id]; if ((!m || o.h > m.h) && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o; } return m; };
     }
-    // floors of the tallest cadastre building under a few points just inside the outline (centroids fall into courtyards)
+    // the tallest register building under a few points just inside the outline (centroids fall into courtyards)
     const alkisFloors = (b) => {
       const r = b.rings[0], nn = r.length / 2, es = [];
       for (let i = 0; i < nn; i++) { const j = (i + 1) % nn, L = Math.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); if (L > 2.5) es.push([L, i, j]); }
-      es.sort((p, q) => q[0] - p[0]); let m = 0;
-      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex; m = Math.max(m, alkisAt(x, y)); }
+      es.sort((p, q) => q[0] - p[0]); let m = null;
+      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex, o = alkisAt(x, y); if (o && (!m || o.h > m.h)) m = o; }
       return m;
     };
     let nAlkis = 0;
-    const fill = (b) => { if (b.tagged || !alkisAt) return; const f = alkisFloors(b); if (f > 0) { b.h = levelsToH(f); b.tagged = true; b.alkis = true; } };
+    const fill = (b) => { if (!alkisAt) return; const o = alkisFloors(b); if (o && o.h > 0 && (!b.tagged || o.meas)) { b.h = o.h; b.tagged = true; b.alkis = true; } };
     for (const b of buildings) {
-      const hh = heightOf(b.t, defH); b.h = hh.h; b.tagged = hh.tagged;
+      const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
       if (!b.tagged) { // covered by parts?
         const c = partGrid.cell; let covered = false;
         for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
@@ -823,7 +830,7 @@ const Core = (function () {
       }
       if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
     }
-    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.h; p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
 
     // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
     const tr = opts.trees || [], nT = Math.floor(tr.length / 5);
@@ -1242,12 +1249,12 @@ const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#dat
   ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
-<li>Gebäude stammen aus OpenStreetMap und dem Berliner Gebäudekataster (ALKIS), Bäume aus dem Berliner Baumkataster. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
+<li>Die App deckt Berlin, Potsdam und die Orte bis etwa 10 km darum ab. Gebäude stammen aus OpenStreetMap, ihre Höhen aus dem Berliner Gebäudekataster (ALKIS) und dem 3D-Gebäudemodell Brandenburgs; Bäume aus dem Berliner Baumkataster und außerhalb Berlins aus OpenStreetMap. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
 <li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
-<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Bezirks von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
-<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
+<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D-Gebäudemodell LoD2 (dl-de/by-2-0, Daten geändert); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
 if (GER) {
   document.documentElement.lang = 'de';
   for (const [sel, t] of DE_TEXT) { const el = sel[0] === '@' ? $(sel.slice(1)).closest('label') : document.querySelector(sel); if (!el) continue; /* '@id': the label around that checkbox */ const tn = el.querySelector('input') ? [...el.childNodes].reverse().find((x) => x.nodeType === 3 && x.data.trim()) : null; if (tn) tn.data = ' ' + t; else el.textContent = t; }
@@ -1407,7 +1414,7 @@ function findMe(atStart) {
       navigator.geolocation.getCurrentPosition((p) => {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
-        if (S.baked && !inBerlin(la, lo)) { setStatus(TX('You are outside Berlin, so the map stays where it was.', 'Du bist außerhalb von Berlin, daher bleibt die Karte, wo sie war.')); return done(true); }
+        if (S.baked && !inRegion(la, lo)) { setStatus(TX('You are outside the area the app covers (Berlin, Potsdam and around), so the map stays where it was.', 'Du bist außerhalb des Gebiets der App (Berlin, Potsdam und Umgebung), daher bleibt die Karte, wo sie war.')); return done(true); }
         $('preset').value = ''; moveTo(la, lo); done(true);
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }
@@ -1486,17 +1493,18 @@ async function fetchJSON(url, opts, ms) {
   finally { clearTimeout(to); }
 }
 // ---------- map data: built-in tiles and district packs ----------
-// tiles/index.json describes a Berlin-wide grid of ~1 km tiles; each tile holds OSM features, cadastre outlines and trees
+// tiles/index.json describes a grid of ~1 km tiles over Berlin, Potsdam and the land around them (rows and columns from
+// tile.i0 and tile.j0, negative west and south of the origin); each tile holds OSM features, cadastre outlines and trees
 // touching it. Features crossing tile edges appear in several tiles and are de-duplicated by id. The tiles of the central
 // districts ship next to the page; every district can also be downloaded as one pack (gzip, one "key<TAB>tile JSON" per
 // line) from the data site in index.json, and is kept in IndexedDB. The request names the district file and nothing else.
 const tileKey = (lat, lon) => { const g = S.baked.tile; return Math.floor((lat - g.s0) / g.dlat) + '_' + Math.floor((lon - g.w0) / g.dlon); };
 function inBaked(lat, lon) { return !!S.baked && S.bundled.has(tileKey(lat, lon)); }
-function inBerlin(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); }
+function inRegion(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); } // the app has map data there
 function tilesAround() { // tile keys with data under the search circle plus the 600 m skyline margin
   const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, S.radius), keys = [];
-  const i0 = Math.max(0, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
-  const j0 = Math.max(0, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
+  const gi = g.i0 || 0, gj = g.j0 || 0, i0 = Math.max(gi, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(gi + g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
+  const j0 = Math.max(gj, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(gj + g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (S.haveSet.has(i + '_' + j)) keys.push(i + '_' + j);
   return { keys, i0, i1, j0, j1 };
 }
@@ -1533,7 +1541,7 @@ $('updYes').onclick = async () => {
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
-function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
+function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => (d.pack ? q.id === d.pack : q.name === d.name)); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
 // Downloads in flight, by pack id. Settings and a search can ask for the same district at the same time: the second
 // joins the first download (and follows its progress), so a pack is never fetched and written twice at once.
@@ -1637,7 +1645,7 @@ async function loadBaked(runId) {
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
-    if (!keys.length) { setStatus(TX('Moon spots covers Berlin only. Pick a place inside the city.', 'Moon spots gibt es nur für Berlin. Wähle einen Ort in der Stadt.')); return false; }
+    if (!keys.length) { setStatus(TX('Moon spots covers Berlin, Potsdam and the towns around them. Pick a place there.', 'Moon spots gibt es für Berlin, Potsdam und die Orte darum herum. Wähle dort einen Ort.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
     const packs = packsFor(miss), ask = packs.filter((p) => !DL.has(p.id)); // a district already downloading (from Settings) is just waited for
@@ -1668,17 +1676,17 @@ async function loadBaked(runId) {
   }
   const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
   setStatus('', 0.05); await tick();
-  adoptFeatures(features, TX('map data for Berlin (', 'Kartendaten für Berlin (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
+  adoptFeatures(features, TX('map data (', 'Kartendaten (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
   return true;
 }
 // Settings: every district with its size, and download / remove
 function renderPacks() {
   const el = $('packList'); if (!el || !S.baked) return;
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
-  el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
-    return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
+  el.innerHTML = S.baked.packs.map((p, n) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
+    return (p.group && (!n || S.baked.packs[n - 1].group !== p.group) ? '<div class="pgrp">' + TX('Around Berlin', 'Rund um Berlin') + '</div>' : '') + '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
       '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : S.packErr === p.id ? TX('Retry', 'Nochmal') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
-    '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
+    '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded map data uses about ', 'Geladene Kartendaten belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
   el.querySelectorAll('button[data-p]').forEach((b) => {
     const d = DL.get(b.dataset.p), pct = (f) => { b.textContent = Math.round(f * 100) + '%'; };
     if (d) { b.disabled = true; pct(d.frac); d.fns.add(pct); } // downloading (from here or from a search): its progress
@@ -1708,9 +1716,8 @@ async function runAll() {
     S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
-    if (S.baked && S.bakedKey) { // near Berlin's border: buildings beyond it are not in the data
-      const D = OV && OV.districts && OV.districts.length ? OV.districts : null;
-      const inCity = (x, y) => (D ? D.some((d) => d.rings.some((r) => x >= r.bb[0] && x <= r.bb[2] && y >= r.bb[1] && y <= r.bb[3]) && Core.pointInPoly(x, y, d.rings.map((r) => r.pts))) : inBerlin(...MP.toLL(x, y)));
+    if (S.baked && S.bakedKey) { // near the edge of the region: buildings beyond it are not in the data
+      const inCity = (x, y) => inRegion(...MP.toLL(x, y));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
@@ -3170,7 +3177,7 @@ async function loadOverview() {
       for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       return { pts, bb: [x0, y0, x1, y1] }; };
     OV = { roads: o.roads.map(([cls, arr]) => Object.assign(dec(arr), { cls })), green: o.green.map(dec), water: o.water.map(dec),
-      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
     markLocalDistricts();
     drawMap();
   } catch (e) { /* the map still works without it */ }

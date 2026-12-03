@@ -36,8 +36,8 @@ module.exports = [
   // remove it in Settings: the stored tiles go too
   { eval: "document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
   { eval: tilesStored, label: 'nothing left stored', expect: (v) => v === 0 || v + ' tiles left' },
-  // outside Berlin
+  // outside the region the app covers
   L.pin(52.30, 13.10, true), { sleep: 800 },
-  { eval: "document.getElementById('status').textContent", label: 'outside Berlin', expect: (v) => v === 'Moon spots covers Berlin only. Pick a place inside the city.' || v },
+  { eval: "document.getElementById('status').textContent", label: 'outside the region', expect: (v) => v === 'Moon spots covers Berlin, Potsdam and the towns around them. Pick a place there.' || v },
   L.noErrors
 ];

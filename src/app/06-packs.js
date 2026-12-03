@@ -1,15 +1,16 @@
 // ---------- map data: built-in tiles and district packs ----------
-// tiles/index.json describes a Berlin-wide grid of ~1 km tiles; each tile holds OSM features, cadastre outlines and trees
+// tiles/index.json describes a grid of ~1 km tiles over Berlin, Potsdam and the land around them (rows and columns from
+// tile.i0 and tile.j0, negative west and south of the origin); each tile holds OSM features, cadastre outlines and trees
 // touching it. Features crossing tile edges appear in several tiles and are de-duplicated by id. The tiles of the central
 // districts ship next to the page; every district can also be downloaded as one pack (gzip, one "key<TAB>tile JSON" per
 // line) from the data site in index.json, and is kept in IndexedDB. The request names the district file and nothing else.
 const tileKey = (lat, lon) => { const g = S.baked.tile; return Math.floor((lat - g.s0) / g.dlat) + '_' + Math.floor((lon - g.w0) / g.dlon); };
 function inBaked(lat, lon) { return !!S.baked && S.bundled.has(tileKey(lat, lon)); }
-function inBerlin(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); }
+function inRegion(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); } // the app has map data there
 function tilesAround() { // tile keys with data under the search circle plus the 600 m skyline margin
   const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, S.radius), keys = [];
-  const i0 = Math.max(0, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
-  const j0 = Math.max(0, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
+  const gi = g.i0 || 0, gj = g.j0 || 0, i0 = Math.max(gi, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(gi + g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
+  const j0 = Math.max(gj, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(gj + g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (S.haveSet.has(i + '_' + j)) keys.push(i + '_' + j);
   return { keys, i0, i1, j0, j1 };
 }
@@ -46,7 +47,7 @@ $('updYes').onclick = async () => {
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
-function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => q.name === d.name); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
+function markLocalDistricts() { if (!OV || !OV.districts || !S.baked) return; for (const d of OV.districts) { const p = S.baked.packs.find((q) => (d.pack ? q.id === d.pack : q.name === d.name)); d.local = !!p && p.tiles.every((k) => S.local.has(k)); } S.packVer = (S.packVer || 0) + 1; }
 const mb = (b) => (b / 1e6 < 10 ? nf(b / 1e6, 1) : Math.round(b / 1e6)) + ' MB';
 // Downloads in flight, by pack id. Settings and a search can ask for the same district at the same time: the second
 // joins the first download (and follows its progress), so a pack is never fetched and written twice at once.
@@ -150,7 +151,7 @@ async function loadBaked(runId) {
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
-    if (!keys.length) { setStatus(TX('Moon spots covers Berlin only. Pick a place inside the city.', 'Moon spots gibt es nur für Berlin. Wähle einen Ort in der Stadt.')); return false; }
+    if (!keys.length) { setStatus(TX('Moon spots covers Berlin, Potsdam and the towns around them. Pick a place there.', 'Moon spots gibt es für Berlin, Potsdam und die Orte darum herum. Wähle dort einen Ort.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
     const packs = packsFor(miss), ask = packs.filter((p) => !DL.has(p.id)); // a district already downloading (from Settings) is just waited for
@@ -181,17 +182,17 @@ async function loadBaked(runId) {
   }
   const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
   setStatus('', 0.05); await tick();
-  adoptFeatures(features, TX('map data for Berlin (', 'Kartendaten für Berlin (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
+  adoptFeatures(features, TX('map data (', 'Kartendaten (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
   return true;
 }
 // Settings: every district with its size, and download / remove
 function renderPacks() {
   const el = $('packList'); if (!el || !S.baked) return;
   let used = 0; for (const r of S.packsHave.values()) used += r.bytes || 0;
-  el.innerHTML = S.baked.packs.map((p) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
-    return '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
+  el.innerHTML = S.baked.packs.map((p, n) => { const on = S.packsHave.has(p.id), old = on && S.packsHave.get(p.id).file !== p.file;
+    return (p.group && (!n || S.baked.packs[n - 1].group !== p.group) ? '<div class="pgrp">' + TX('Around Berlin', 'Rund um Berlin') + '</div>' : '') + '<div class="it" style="cursor:default"><span><b>' + esc(p.name) + '</b><span class="sz">' + (on ? (old ? TX('older data', 'ältere Daten') : TX('on this ', 'auf diesem ') + (NATIVE ? TX('phone', 'Handy') : TX('device', 'Gerät'))) : mb(p.bytes)) + '</span></span>' +
       '<button data-p="' + esc(p.id) + '" data-a="' + (on && !old ? 'rm' : 'dl') + '">' + (on && !old ? TX('Remove', 'Entfernen') : old ? TX('Update', 'Aktualisieren') : S.packErr === p.id ? TX('Retry', 'Nochmal') : TX('Download', 'Laden')) + '</button></div>'; }).join('') +
-    '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded districts use about ', 'Geladene Bezirke belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
+    '<div class="muted" style="margin-top:6px">' + (used ? TX('Downloaded map data uses about ', 'Geladene Kartendaten belegen etwa ') + mb(used) + '. ' : '') + TX('Kreuzberg, north Neukölln and Friedrichshain are built in.', 'Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut.') + '</div>';
   el.querySelectorAll('button[data-p]').forEach((b) => {
     const d = DL.get(b.dataset.p), pct = (f) => { b.textContent = Math.round(f * 100) + '%'; };
     if (d) { b.disabled = true; pct(d.frac); d.fns.add(pct); } // downloading (from here or from a search): its progress

@@ -73,6 +73,11 @@ const Core = (function () {
     if (lv > 0) { const rh = parseNum(t['roof:height']), rl = parseNum(t['roof:levels']); return { h: rh > 0 || rl > 0 ? lv * 3.2 + (rh > 0 ? rh : rl * 2.8) : levelsToH(lv), tagged: true }; }
     return { h: defH, tagged: false };
   }
+  // A building with no height anywhere (OSM, the registers): small sheds, garages and carports (the 3D model leaves most of
+  // them out) are low; a house gets two storeys and a roof; anything else larger gets the default height (Settings).
+  const LOW = { garage: 3, garages: 3, carport: 3, shed: 3, hut: 3, cabin: 3, greenhouse: 3, allotment_house: 3, kiosk: 3.5, toilets: 3, container: 3, roof: 4, bunker: 3 };
+  const HOUSE = { house: 8.5, detached: 8.5, semidetached_house: 8.5, bungalow: 4.5, terrace: 9 };
+  function guessH(t, area, defH) { const k = t.building || t['building:part'] || ''; return LOW[k] || (area < 40 ? 3.5 : HOUSE[k] || defH); }
   // Height (m, roof included) from a floor count: the median height of Berlin buildings that have both a floor count and a
   // measured height in OpenStreetMap (1,654 of them). Old five-storey blocks with tall ceilings reach 21–22 m (the city's
   // classic eaves height), while six to ten floors are mostly post-war, at about 3.2 m a floor. Beyond 11, 3.2 m a floor.
@@ -292,28 +297,29 @@ const Core = (function () {
     let nTagged = 0;
     const partGrid = new Grid(100);
     parts.forEach((p, i) => { const mh = parseNum(p.t.min_height); p.skip = mh >= 3; if (p.skip) return; const r = p.rings[0]; let cx = 0, cy = 0; const nn = r.length / 2; for (let k = 0; k < nn; k++) { cx += r[2 * k]; cy += r[2 * k + 1]; } p.cx = cx / nn; p.cy = cy / nn; partGrid.addBox(i, p.cx, p.cy, p.cx, p.cy); });
-    // Berlin cadastre (ALKIS) floor counts, used where OSM has no height
+    // Register heights: Berlin's cadastre (ALKIS) floor counts, used where OSM has no height, and Brandenburg's 3D building
+    // model (LoD2), whose measured heights (h, metres) are better than OSM's and replace them
     let alkisAt = null;
     if (opts.alkis && opts.alkis.length) {
       const ag = new Grid(100), al = [];
       for (const o of opts.alkis) {
         const rings = o.r.map((r, i) => conv({ pts: r }, i > 0)); if (rings.some((r) => r.length < 6)) continue;
-        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, a: o.a });
+        const bb = bbox(rings); ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]); al.push({ rings, bb, h: o.h > 0 ? o.h : o.a > 0 ? levelsToH(o.a) : 0, meas: o.h > 0 });
       }
-      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = 0; if (a) for (const id of a) { const o = al[id]; if (o.a > m && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o.a; } return m; };
+      alkisAt = (x, y) => { const a = ag.get(Math.floor(x / 100), Math.floor(y / 100)); let m = null; if (a) for (const id of a) { const o = al[id]; if ((!m || o.h > m.h) && x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && pointInPoly(x, y, o.rings)) m = o; } return m; };
     }
-    // floors of the tallest cadastre building under a few points just inside the outline (centroids fall into courtyards)
+    // the tallest register building under a few points just inside the outline (centroids fall into courtyards)
     const alkisFloors = (b) => {
       const r = b.rings[0], nn = r.length / 2, es = [];
       for (let i = 0; i < nn; i++) { const j = (i + 1) % nn, L = Math.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); if (L > 2.5) es.push([L, i, j]); }
-      es.sort((p, q) => q[0] - p[0]); let m = 0;
-      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex; m = Math.max(m, alkisAt(x, y)); }
+      es.sort((p, q) => q[0] - p[0]); let m = null;
+      for (const [L, i, j] of es.slice(0, 6)) { const ex = (r[2 * j] - r[2 * i]) / L, ey = (r[2 * j + 1] - r[2 * i + 1]) / L, x = (r[2 * i] + r[2 * j]) / 2 - ey, y = (r[2 * i + 1] + r[2 * j + 1]) / 2 + ex, o = alkisAt(x, y); if (o && (!m || o.h > m.h)) m = o; }
       return m;
     };
     let nAlkis = 0;
-    const fill = (b) => { if (b.tagged || !alkisAt) return; const f = alkisFloors(b); if (f > 0) { b.h = levelsToH(f); b.tagged = true; b.alkis = true; } };
+    const fill = (b) => { if (!alkisAt) return; const o = alkisFloors(b); if (o && o.h > 0 && (!b.tagged || o.meas)) { b.h = o.h; b.tagged = true; b.alkis = true; } };
     for (const b of buildings) {
-      const hh = heightOf(b.t, defH); b.h = hh.h; b.tagged = hh.tagged;
+      const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
       if (!b.tagged) { // covered by parts?
         const c = partGrid.cell; let covered = false;
         for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
@@ -324,7 +330,7 @@ const Core = (function () {
       }
       if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
     }
-    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.h; p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
 
     // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
     const tr = opts.trees || [], nT = Math.floor(tr.length / 5);

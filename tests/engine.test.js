@@ -80,6 +80,30 @@ test('a raised building part (an overhang, min_height 3 m or more) does not hide
   assert.ok(northOf([outline, groundPart]) > alone + 5, 'a part from the ground up replaces the outline (30 m)');
 });
 
+test('register heights: Berlin floor counts fill in where OSM has none; Brandenburg measured heights replace OSM', () => {
+  const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  const rect = (x0, y0, x1, y1) => [ll(x0, y0), ll(x1, y0), ll(x1, y1), ll(x0, y1), ll(x0, y0)];
+  const house = (t) => ({ c: 'building', t: Object.assign({ building: 'yes' }, t), rings: [{ pts: rect(0, 20, 40, 60), inner: false }] });
+  const reg = (o) => [Object.assign({ id: 'r', r: [rect(-1, 19, 41, 61)] }, o)];
+  const hOf = (f, alkis) => Core.buildScene([f], { lat0: 52.5, lon0: 13.4, alkis }).occ[0].h;
+  assert.equal(hOf(house({}), reg({ h: 7.5 })), 7.5, 'a measured height for an untagged house');
+  assert.equal(hOf(house({ 'building:levels': '6' }), reg({ h: 7.5 })), 7.5, 'a measured height beats an OSM floor count');
+  const tagged = hOf(house({ 'building:levels': '6' }), null);
+  assert.equal(hOf(house({ 'building:levels': '6' }), reg({ a: 2 })), tagged, 'a register floor count does not override OSM');
+  assert.ok(hOf(house({}), reg({ a: 2 })) < 10, 'but fills an untagged house');
+  assert.equal(hOf(house({}), reg({ a: 2, h: 0 })), hOf(house({}), reg({ a: 2 })), 'no measured height: the floor count counts');
+});
+
+test('a building with no height at all: sheds and garages are low, a house two storeys, anything bigger the default', () => {
+  const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  const hOf = (t, w) => Core.buildScene([{ c: 'building', t: Object.assign({ building: 'yes' }, t), rings: [{ pts: [ll(0, 20), ll(w, 20), ll(w, 20 + w), ll(0, 20 + w), ll(0, 20)], inner: false }] }], { lat0: 52.5, lon0: 13.4, defaultHeight: 18 }).occ[0].h;
+  assert.equal(hOf({}, 5), 3.5, 'a 25 m² building');
+  assert.equal(hOf({ building: 'garage' }, 8), 3, 'a garage');
+  assert.equal(hOf({ building: 'house' }, 10), 8.5, 'a house');
+  assert.equal(hOf({}, 30), 18, 'a large building of unknown height');
+  assert.equal(hOf({ 'building:levels': '1' }, 5), 4, 'a floor count still wins');
+});
+
 test('the moon track samples the night every 5 minutes', () => {
   const st = Core.berlinToUTC(2026, 11, 24, 16, 0), en = Core.berlinToUTC(2026, 11, 25, 8, 0);
   const tr = Core.makeTrack(Astro, st, en, 5, LAT, LON), sun = Core.makeTrack(Astro, st, en, 5, LAT, LON, 'sun');

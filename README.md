@@ -6,11 +6,11 @@
 
 <p align="center">
   <b>Where in the city can you actually see the moon tonight? And where is it sunny right now?</b><br>
-  For every street, path and park across Berlin, the app works out whether buildings and trees hide the moon or the sun, minute by minute.
+  For every street, path and park across Berlin and Potsdam, and in the towns around them, the app works out whether buildings and trees hide the moon or the sun, minute by minute.
 </p>
 
 <p align="center">
-  Runs on your phone, works offline · all of Berlin, one district at a time · English and German · one HTML file · Android app included
+  Runs on your phone, works offline · all of Berlin and Potsdam, one area at a time · English and German · one HTML file · Android app included
 </p>
 
 ---
@@ -23,7 +23,7 @@ Four tabs at the bottom keep each part on its own screen: **Map** (the map, the 
 
 Tap the map to drop the pin, or use the location button. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
-Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see all twelve districts: the first time you search in another one, the app offers to download that district's map data (6 to 12 MB). After that it works offline there too. Districts that are not on the phone yet are shaded darker.
+Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see Berlin's twelve districts, Potsdam and the towns within about 10 km of them (Falkensee, Teltow, Bernau, Königs Wusterhausen and the rest of the commuter belt). The first time you search in another area, the app offers to download its map data (4 to 14 MB). After that it works offline there too. Areas that are not on the phone yet are shaded darker. In Settings, the areas outside Berlin are listed under *Around Berlin*, named after their biggest towns and their county.
 
 <p align="center">
   <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Berlin with the twelve districts named, the pin in Kreuzberg and the Find moon spots here button">
@@ -154,16 +154,16 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Moon and sun** | Positions from Meeus's lunar theory (*Astronomical Algorithms*), corrected for parallax and refraction. Matches PyEphem to within 0.01°. |
 | **Planets** | Mercury to Saturn from JPL's Keplerian elements, with brightness after Meeus. Checked against PyEphem to within 0.07°. |
 | **Stars** | 79 bright stars and 20 well-known figures, positions from PyEphem for this epoch. |
-| **Buildings** | Shapes from OpenStreetMap (Geofabrik's Berlin extract). Heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Roof shapes are not modelled. |
-| **Trees** | Height and crown width of every street and park tree from Berlin's tree register. Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
+| **Buildings** | Shapes from OpenStreetMap (Geofabrik's Brandenburg extract, which includes Berlin). In Berlin, heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Outside Berlin, heights are measured ones from Brandenburg's 3D building model (LoD2), which covers 80 to 90 % of OpenStreetMap's buildings there and takes precedence over OpenStreetMap's tags. A building with no height anywhere is guessed: sheds, garages and anything under 40 m² 3 to 3.5 m, a house 8.5 m, anything else the default height in Settings (18 m). Roof shapes are not modelled. |
+| **Trees** | In Berlin, height and crown width of every street and park tree from Berlin's tree register. Outside Berlin, OpenStreetMap's single trees (far fewer; forests are not modelled anywhere). Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
 | **Spots** | Along streets, on both pavements: 3 m in front of the buildings (at most 12 m from the middle of the street; 7 m where there are no buildings), so the sunny and the shaded side of a street show separately. Along paths and bridges, in the middle; in parks and squares, on a grid. On the map the results are drawn as one field of light. Along a street or path, each point takes the value of its nearest spot, in an even band about a pavement wide, so a stretch with the same result is one uniform band and the two sides of a street stay apart. In a park, the grid points are blended, the nearest counting most, so a lit area stays lit until a dark point says otherwise. Buildings stay dark and shade is the plain map. |
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
 | **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
 | **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
-| **Map data** | 1,205 tiles of about 1 km covering Berlin, grouped into one pack per district (6 to 12 MB compressed, 109 MB for the whole city). Buildings just over the city boundary in Brandenburg are not included. |
+| **Map data** | 3,274 tiles of about 1 km covering Berlin, Potsdam and everything within 10 km of them, grouped into 21 packs: one per Berlin district, one for Potsdam and one for each county's part of the region (4 to 14 MB compressed, 182 MB in all). Spots near the outer edge of the region are marked as such, as buildings beyond it are not in the data. |
 
 **Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes two kinds of request, and neither contains anything about you:
-- **District packs:** a fixed file per district on a static site. The request names the district and nothing else.
+- **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
 - **Cloud and rain forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 
@@ -191,8 +191,8 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
-| `tools/bake/` | The data pipeline's inputs: `grid.json` (the tile grid and the built-in area), `osm_split.py`, `urls.js`, `dl.sh` |
-| `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the district packs |
+| `tools/bake/` | The data pipeline: `grid.json` (the tile grid, the region and the built-in area), `osm_split.py`, `region.js`, `urls.js`, `dl.sh`, `lod2.js` (with `utm.js`), `areas.js` (the packs and the outlines on the map) |
+| `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the packs |
 | `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/icon.js <outDir>` | Draws the app icons |
@@ -204,18 +204,20 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 
 ```sh
 cd tools/bake
-curl -LO https://download.geofabrik.de/europe/germany/berlin-latest.osm.pbf     # OpenStreetMap, about 100 MB
-python osm_split.py berlin-latest.osm.pbf grid.json raw   # pip install osmium; 4 × 4 km blocks + district outlines
-node urls.js && ./dl.sh                                   # building and tree registers for each block (about 1 GB)
+curl -LO https://download.geofabrik.de/europe/germany/brandenburg/brandenburg-latest.osm.pbf   # OpenStreetMap with Berlin, 300 MB
+python osm_split.py brandenburg-latest.osm.pbf grid.json raw   # pip install osmium; 4 × 4 km blocks, trees, outlines (5 min)
+node region.js                                            # the tiles within 10 km of Berlin and Potsdam
+node urls.js && ./dl.sh                                   # Berlin's building and tree registers for each block (about 1 GB)
+node lod2.js                                              # Brandenburg's 3D building model around them (2,577 squares)
 cd .. && OUT=/tmp/moonspots
 node bake.js $OUT && node overview.js $OUT && node packs.js $OUT
 cp $OUT/app/tiles/* ../android-app/www/tiles/            # built-in tiles, index and base map
-tools/publish-data.sh $OUT                                # district packs to the data site
+tools/publish-data.sh $OUT                                # the packs to the data site
 ```
 
 ### The data site
 
-The district packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet. It also publishes the privacy policy at `…/moon-spots-data/privacy` and the German one at `…/privacy-de`, the addresses to give the Play Store.
+The packs are static files, so any web host that allows cross-origin requests will do. They live in the public repo `jeromel05/moon-spots-data`, served by GitHub Pages at `https://jeromel05.github.io/moon-spots-data/`. That is free and keeps the OpenStreetMap-derived data publicly available, as its licence (ODbL) requires. `packs.js` writes that address into `index.json`; set `HOST=...` to use another host. Each build's file names carry the date, and the publish script keeps the previous build's packs online for copies of the app that have not been updated yet. It also publishes the privacy policy at `…/moon-spots-data/privacy` and the German one at `…/privacy-de`, the addresses to give the Play Store.
 
 ### Building the Android app
 
@@ -261,7 +263,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab, the events dot |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
-| `lists`, `race`, `timeline`, `stars`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, the star list, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
+| `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
 
@@ -270,9 +272,10 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 ## Data and credits
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
-- Building heights and trees: Geoportal Berlin, ALKIS and Baumbestand, [Datenlizenz Deutschland – Zero – 2.0](https://www.govdata.de/dl-de/zero-2-0).
+- Building heights and trees in Berlin: Geoportal Berlin, ALKIS and Baumbestand, [Datenlizenz Deutschland – Zero – 2.0](https://www.govdata.de/dl-de/zero-2-0).
+- Building outlines and heights in Brandenburg: © GeoBasis-DE/LGB, 3D-Gebäudemodelle LoD2, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) (data changed: reduced to each building's ground outline and measured height).
 - Weather data by [Open-Meteo.com](https://open-meteo.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The built-in map tiles (`android-app/www/tiles/`) and the district packs are a derived database of OpenStreetMap and are available under the ODbL: the built-in ones in this repository, the packs at the data site above.
+- The built-in map tiles (`android-app/www/tiles/`) and the packs are a derived database of OpenStreetMap and are available under the ODbL: the built-in ones in this repository, the packs at the data site above.
 - Astronomy: Jean Meeus, *Astronomical Algorithms*; JPL *Approximate Positions of the Planets*; star positions from [PyEphem](https://rhodesmill.org/pyephem/).
 
 ## Licence
