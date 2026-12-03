@@ -1867,22 +1867,26 @@ function upText(track) {
 // ---------- moon summary + timeline ----------
 function renderMoonSummary() {
   const tr = S.track; if (!tr) return;
-  if (isSun()) {
-    const segs = upSegments(tr); let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
-    const a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
-    $('moonSum').innerHTML = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>' + (tr.alt[mx] > 0 ? TX(' · max ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
-    fitLine($('moonSum')); return;
-  }
-  const ph = Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)), nm = phaseNm(ph);
   let mx = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > tr.alt[mx]) mx = k;
-  $('moonSum').innerHTML = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr) + (tr.alt[mx] > 0 ? TX(' · max ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '');
-  fitLine($('moonSum'));
+  const max = tr.alt[mx] > 0 ? TX(' · max ', ' · max. ') + tr.alt[mx].toFixed(0) + '°' : '';
+  let head;
+  if (isSun()) {
+    const segs = upSegments(tr), a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
+    head = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>';
+  } else {
+    const nm = phaseNm(Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)));
+    head = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr);
+  }
+  const el = $('moonSum'); el._full = head + max; el._short = head; fitLine(el);
 }
-// one line, always: on a narrow phone a long line ("Zunehmender Mond · bis 06:45 · max. 62°") shrinks the type a little, down to 12.5 px
+// one line, always: on a narrow phone a long line ("Zunehmender Mond · bis 06:45 · max. 62°") shrinks the type a little, down
+// to 12.5 px; if it still does not fit, it leaves out its least important part, the greatest height
 function fitLine(el) {
-  if (!el || !el.clientWidth) return; // on a hidden tab: fitted when the tab opens
-  let fs = 15; el.style.fontSize = fs + 'px';
-  while (el.scrollWidth > el.clientWidth + 0.5 && fs > 12.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  if (!el || el._full == null) return;
+  el.innerHTML = el._full; el.style.fontSize = '15px';
+  if (!el.clientWidth) return; // on a hidden tab: fitted when the tab opens
+  const shrink = () => { let fs = 15; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 12.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; } };
+  shrink(); if (el.scrollWidth > el.clientWidth + 0.5) { el.innerHTML = el._short; el.style.fontSize = '15px'; shrink(); }
 }
 function drawTimeline() {
   if (!onTab('map')) return; // drawn when the map tab opens
