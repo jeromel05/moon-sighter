@@ -28,12 +28,11 @@
     <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
+    <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   </div>
-  <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
   <div class="ask hide" id="updAsk"><div id="updMsg"></div><div class="row" style="margin-top:8px"><button id="updYes" class="primary">Update</button><button id="updNo">Later</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
   <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
 </section>
@@ -42,6 +41,7 @@
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
   <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">

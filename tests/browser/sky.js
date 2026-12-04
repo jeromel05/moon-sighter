@@ -42,6 +42,9 @@ module.exports = [
   { eval: "[...document.querySelectorAll('#v3chips .chip')].map((b) => b.textContent + ':' + Math.round(b.getBoundingClientRect().height))", label: 'German chips on one line', expect: (v) => v.every((x) => +x.split(':')[1] <= 44) || v },
   { eval: capLines, label: 'German caption: two lines', expect: (v) => (v.n === 2 && v.fit && /^Aufgang \d\d:\d\d \w+ · Untergang \d\d:\d\d \w+$/.test(v.t[0])) || JSON.stringify(v) },
   { eval: "Math.round(document.getElementById('v3leg').getBoundingClientRect().height)", label: 'German legend: one line too', expect: (v) => v <= 26 || v },
+  // the clock line under the slider: one line at one size over the whole 30 days, so the view above never moves
+  { eval: "await (async () => { const sl = document.getElementById('v3slider'), e = document.getElementById('v3t'), out = new Set(); for (let v = 0; v <= +sl.max; v += 37) { sl.value = v; sl.dispatchEvent(new Event('input')); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); out.add(Math.round(e.getBoundingClientRect().height) + '/' + e.style.fontSize + '/' + (e.scrollWidth <= e.clientWidth)); } return [...out]; })()", label: 'German clock line: same height and size all month, never cut off', expect: (v) => (v.length === 1 && /^2\d\/[\d.]+px\/true$/.test(v[0])) || v },
+  { eval: "document.querySelector('.chip[data-v=orbit]').click(); 1" }, { sleep: 200 }, { shot: 'orbit-de', viewport: true }, { eval: "document.querySelector('.chip[data-v=sky]').click(); 1" },
   { eval: fit, label: 'German: fits too', expect: (v) => (v[0] && v[1] === 0 && v[2] >= 260) || v },
   { shot: 'sky-de', viewport: true },
   // back on the map, the page scrolls as before

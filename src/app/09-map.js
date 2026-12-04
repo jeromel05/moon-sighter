@@ -193,8 +193,9 @@ function layoutNames(c, W, H, V) {
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the hint (top)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 62, W / 2 + 125, H)];
+  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the
+  // credit (bottom right), the hint (top)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)];
   if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 0, W / 2 + 135, 48)); // "Tap the map to pick a place"
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
@@ -242,9 +243,13 @@ function layoutNames(c, W, H, V) {
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   return { places: nP, streets: nS };
 }
+const MAP_BELOW = 222;
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
-  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
+  // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
+  // and the chart take MAP_BELOW px)
+  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = window.innerHeight - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
+  const { c, W, H } = fitCanvas(mapCv, Math.max(260, Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = S.scene, V = S.view;
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
@@ -256,7 +261,7 @@ function drawMap() {
     drawNames(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
-      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 46;
+      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
       c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
       c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
     }
@@ -290,7 +295,8 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;

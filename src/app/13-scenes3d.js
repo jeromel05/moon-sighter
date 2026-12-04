@@ -267,8 +267,19 @@ function draw3D() {
     if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
-  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
+  const el = $('v3t'); fitClock3(el);
+  el.innerHTML = clock3(fmtDay(ds, true), two(bp.h) + ':' + two(bp.mi), isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
+}
+const clock3 = (day, hm, what) => '<b>' + day + ' ' + hm + '</b> ' + what;
+// The clock line under the slider stays on one line at one size while it plays (a second line would shrink the view):
+// its size is fitted once, to the longest text the 30 days shown can give
+function fitClock3(el) {
+  const key = el.clientWidth + '|' + GER + '|' + isSun() + '|' + V3.t0; if (!el.clientWidth || el._key === key) return;
+  let day = ''; for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t), d = fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true); if (d.length > day.length) day = d; }
+  el.innerHTML = clock3(day, '22:58', isSun() ? TX('sun ', 'Sonne ') + '58° WNW' : TX('moon ', 'Mond ') + '58° WNW' + TX(' · twilight', ' · Dämmerung'));
+  let fs = 15; el.style.fontSize = fs + 'px'; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 11) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  el._key = key;
 }
 // ---- controls ----
 function setPlaying(on) {

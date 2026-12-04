@@ -60,11 +60,13 @@ ul.notes li{margin:3px 0}
 .datepick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
 .mapwrap{position:relative}
 .fab{position:absolute;left:8px;top:8px;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:rgba(19,26,48,.92);display:flex;align-items:center;justify-content:center}
-.mapgo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap;padding:10px 20px;transition:opacity .2s}
+.mapgo{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);box-shadow:0 4px 18px rgba(0,0,0,.55);white-space:nowrap;padding:10px 20px;transition:opacity .2s}
 .mapgo.gone{opacity:0;pointer-events:none}
 .maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(11,17,38,.88);font-size:13px;padding:6px 12px;border-radius:14px;pointer-events:none;width:max-content;max-width:calc(100% - 132px);text-align:center;transition:opacity .3s} /* between the buttons on both sides */
 .maphint.gone{opacity:0}
-#modes{margin-top:10px}
+#modes{margin-top:8px}
+/* the map's legend: always one line, so the chart below it never moves */
+#legend{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;min-height:17px}#legend>span{flex:none}#legend>span:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}#status{margin-top:6px}
 .moonsum{font-size:15px;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow .t1{padding:0 40px}.nowbtn{position:absolute;right:-6px;top:-3px;min-height:38px;padding:0 8px;font-size:12.5px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
@@ -81,6 +83,7 @@ details[open].card>summary::after{transform:rotate(45deg);margin-top:2px}
 label.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
 label.check input{min-height:0;width:18px;height:18px}
 .spotname{font-size:18px;font-weight:650}
+#spotLine{min-height:2.9em} /* room for two lines, so the skyline below does not move as the time changes */
 .okc{color:var(--ok)}.badc{color:var(--bad)}.cldc{color:#b3bbdf}
 body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
@@ -102,7 +105,7 @@ input.scrub{width:100%;padding:0;min-height:0;height:32px;border:0;background:tr
 .cmpwrap{position:relative;display:flex;justify-content:center}
 #cmpDial{width:min(212px,58vw);height:auto}#cmpAlt{position:absolute;right:0;bottom:2px;width:min(60px,15vw);height:auto}
 #cmpRing,#cmpTurn,#cmpBody,#cmpAltDot{transition:stroke .2s,fill .2s}
-.cmptxt{text-align:center;margin-top:8px;font-size:14px}.cmptxt .go{font-size:17px;font-weight:650}.cmptxt .muted{margin-top:3px}
+.cmptxt{text-align:center;margin-top:8px;font-size:14px;min-height:45px}.cmptxt .go{font-size:17px;font-weight:650}.cmptxt .muted{margin-top:3px}
 .cmphint{text-align:center;margin-top:8px;font-size:12px}
 .acts{display:flex;gap:6px;margin-top:12px}.acts>*{flex:1 1 0;min-width:0;margin:0;padding:9px 4px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px}
 #nights:not(.all) .extra:not(.on){display:none}
@@ -143,15 +146,16 @@ body.skytab #card3d{flex:1;min-height:0;display:flex;flex-direction:column;margi
 #v3box{position:relative;flex:1;min-height:200px;height:min(85vw,544px)}
 body.skytab #v3box{height:auto}
 #v3{position:absolute;inset:0;display:block;width:100%;height:100%}
+#v3t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v3t b{font-size:1.2em}
 #v3cap{margin-top:8px;min-height:2.9em;overflow:hidden;flex:none}#v3cap div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v3reset{flex:0 0 46px;padding:0;display:flex;align-items:center;justify-content:center}
 #card3d>*:not(#v3box){flex:none}
 /* too short for all of it (a phone on its side): the tab scrolls again, with a view of fixed height */
 @media (max-height:560px){body.skytab main{height:auto;overflow:visible;display:block;padding-bottom:calc(86px + env(safe-area-inset-bottom))}body.skytab #v3box{height:300px;flex:none}}
 #packList .pgrp{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 2px}
-/* the map data's credit, under the map (OpenStreetMap asks for it next to the map, not only in Settings) */
-.osmc{text-align:right;font-size:10.5px;line-height:1;margin:3px 2px -4px}.osmc a{color:var(--mu);text-decoration:none}
+/* the map data's credit, in the map's corner (OpenStreetMap asks for it next to the map, not only in Settings) */
+.osmc{position:absolute;right:5px;bottom:4px;font-size:10px;line-height:1;padding:2px 5px;border-radius:6px;background:rgba(11,17,38,.72)}.osmc a{color:var(--mu);text-decoration:none}
 /* overcast: a night sky without a moon (dark blue, pale blue-grey text); never yellow, which is the sun's */
-.ovc{color:#b3bbdf;font-size:13px}.legend .ovc{font-size:12px}div.ovc{background:#161d3a;border:1px solid #2a3360;border-radius:10px;padding:6px 10px}
+.ovc{color:#b3bbdf;font-size:13px}.legend .ovc{font-size:12px;background:#1a2244;border-radius:7px;padding:1px 6px}div.ovc{background:#161d3a;border:1px solid #2a3360;border-radius:10px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -173,12 +177,11 @@ body.skytab #v3box{height:auto}
     <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
+    <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   </div>
-  <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
   <div class="ask hide" id="updAsk"><div id="updMsg"></div><div class="row" style="margin-top:8px"><button id="updYes" class="primary">Update</button><button id="updNo">Later</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
   <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
 </section>
@@ -187,6 +190,7 @@ body.skytab #v3box{height:auto}
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y"></canvas>
   <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">
@@ -1888,6 +1892,7 @@ function fitLine(el) {
   const shrink = () => { let fs = 15; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 12.5) { fs -= 0.5; el.style.fontSize = fs + 'px'; } };
   shrink(); if (el.scrollWidth > el.clientWidth + 0.5) { el.innerHTML = el._short; el.style.fontSize = '15px'; shrink(); }
 }
+const CLOUD_DARK = '#4f5d9c'; // overcast or fog on the timeline's cloud band
 function drawTimeline() {
   if (!onTab('map')) return; // drawn when the map tab opens
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
@@ -1897,14 +1902,17 @@ function drawTimeline() {
   const byAlt = (op) => { if (!isSun()) return 'rgba(' + Bd().rgb + ',' + op + ')'; const g = c.createLinearGradient(0, Y(SUN_STOPS[3][0]), 0, Y(SUN_STOPS[0][0])); SUN_STOPS.slice().reverse().forEach(([a, col]) => g.addColorStop((Y(a) - Y(SUN_STOPS[3][0])) / (Y(SUN_STOPS[0][0]) - Y(SUN_STOPS[3][0])), 'rgba(' + col + ',' + op + ')')); return g; };
   for (let k = 0; k < tr.n - 1; k++) { const s = tr.salt[k]; c.fillStyle = s > 0 ? '#2d3a63' : s > -6 ? '#1f2a52' : s > -12 ? '#151d3c' : '#0b1126'; c.fillRect(X(k), T, X(k + 1) - X(k) + 0.6, ph); }
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
-  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > 12) c.fillText(a + '°', 2, Y(a) + 4); } // the top one would sit under the cloud icon
+  const cloudy = !!(cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1]));
+  for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
-  for (let k = 0; k < tr.n - 1; k++) { // cloud band: thin high cloud on top, thick low and mid cloud below, fog in amber
+  // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
+  // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
+  for (let k = 0; k < tr.n - 1; k++) {
     const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
-    c.fillStyle = foggy(cl) ? 'rgba(226,182,112,.9)' : 'rgba(214,220,240,' + (0.08 + 0.82 * Math.max(cl.lo, cl.mi) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
+    c.fillStyle = overcast(cl) || foggy(cl) ? CLOUD_DARK : 'rgba(214,220,240,' + (0.08 + 0.6 * thickCloud(cl) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
   }
   // rain: short slanted streaks falling from the cloud band, the likelier the stronger
   c.lineWidth = 1.3; c.lineCap = 'round';
@@ -1915,7 +1923,7 @@ function drawTimeline() {
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
   }
   c.lineCap = 'butt';
-  if (cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1])) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
+  if (cloudy) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) { c.fillStyle = isSun() ? 'rgb(' + sunRGB(tr.alt[k]) + ')' : Bd().seen; c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); } }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(kx, Y(Math.max(0, tr.alt[S.tIdx])), 4, 0, 7); c.fill();
@@ -2140,8 +2148,9 @@ function layoutNames(c, W, H, V) {
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the hint (top)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 62, W / 2 + 125, H)];
+  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the
+  // credit (bottom right), the hint (top)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)];
   if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 0, W / 2 + 135, 48)); // "Tap the map to pick a place"
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
@@ -2189,9 +2198,13 @@ function layoutNames(c, W, H, V) {
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   return { places: nP, streets: nS };
 }
+const MAP_BELOW = 222;
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
-  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), { c, W, H } = fitCanvas(mapCv, Math.max(300, Math.round(Math.min(side * 1.05, window.innerHeight * 0.72))));
+  // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
+  // and the chart take MAP_BELOW px)
+  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = window.innerHeight - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
+  const { c, W, H } = fitCanvas(mapCv, Math.max(260, Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = S.scene, V = S.view;
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
@@ -2203,7 +2216,7 @@ function drawMap() {
     drawNames(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
-      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 46;
+      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
       c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
       c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
     }
@@ -2237,7 +2250,8 @@ function drawMap() {
   if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud: overcast, so ', '% Wolken: bedeckt, ') + theBody() + TX(' will most likely be hidden', ' ist sehr wahrscheinlich verborgen') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud forecast', '% Wolken (Vorhersage)') + '</span>'; }
+  // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
 }
 (function () { // pan / zoom / tap
   const ptrs = new Map(); let lastD = 0, moved = false, start = null;
@@ -2865,8 +2879,19 @@ function draw3D() {
     if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   }
   const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
-  $('v3t').innerHTML = '<b>' + fmtDay(ds, true) + ' ' + two(bp.h) + ':' + two(bp.mi) + '</b> ' + (isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
+  const el = $('v3t'); fitClock3(el);
+  el.innerHTML = clock3(fmtDay(ds, true), two(bp.h) + ':' + two(bp.mi), isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
+}
+const clock3 = (day, hm, what) => '<b>' + day + ' ' + hm + '</b> ' + what;
+// The clock line under the slider stays on one line at one size while it plays (a second line would shrink the view):
+// its size is fitted once, to the longest text the 30 days shown can give
+function fitClock3(el) {
+  const key = el.clientWidth + '|' + GER + '|' + isSun() + '|' + V3.t0; if (!el.clientWidth || el._key === key) return;
+  let day = ''; for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t), d = fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true); if (d.length > day.length) day = d; }
+  el.innerHTML = clock3(day, '22:58', isSun() ? TX('sun ', 'Sonne ') + '58° WNW' : TX('moon ', 'Mond ') + '58° WNW' + TX(' · twilight', ' · Dämmerung'));
+  let fs = 15; el.style.fontSize = fs + 'px'; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 11) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  el._key = key;
 }
 // ---- controls ----
 function setPlaying(on) {

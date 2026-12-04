@@ -35,7 +35,7 @@ Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out t
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
-The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead.
+The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend under the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
 
 <p align="center">
   <img src="docs/screenshots/2-results.png" width="300" alt="Map with the streets where the moon is visible glowing teal">
@@ -125,8 +125,8 @@ The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab m
 The rarer ones carry a line on how often they happen and when the last one was, worked out from the past 20 years (eclipses as seen from Berlin): "About every 3 years from Berlin · last one 3 years ago". Those that come about every 1½ years or less often (eclipses, Mars at opposition, two planets passing very close) are highlighted and marked **Rare**; supermoons come about twice a year, so they only get the line.
 
 The cloud and rain forecast for the next 16 days appears in several places:
-- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) on top, thick low cloud below, fog in amber, and rain as short blue streaks below it (the likelier, the stronger);
-- under the timeline, on a second line of its own for the chosen time ("80% overcast · 60% rain (0.8 mm)");
+- as a band along the top of the timeline: thin high cloud (which the moon usually shines through) pale on top, thick low and mid cloud below, paler or stronger with the amount. Overcast and fog, which hide the moon, turn the band solid night blue, like a sky without a moon (never yellow, which is the sun's). Rain shows as short blue streaks below it (the likelier, the stronger);
+- under the timeline, on a second line of its own for the chosen time ("90% overcast · 60% rain (0.8 mm)"), and in short in the map's legend;
 - next to each coming night (a rain icon when rain is likely);
 - on each spot card, in one short line: cloud while the moon is in view there, the highest chance of rain, and in sun mode the real sunshine expected;
 - next to each event.

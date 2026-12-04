@@ -26,9 +26,12 @@ module.exports = [
   sky(100, 20, 0), nights,
   keep('overcast: the spot card says so', (v) => /^At 21:00: clear view, but overcast$/.test(v.spot) || 'spot line'),
   keep('overcast: forecast line warns', (v) => (v.fcWarn && /100% cloud: overcast, so the moon will most likely stay hidden/.test(v.fc)) || 'forecast line'),
-  keep('overcast: legend, best spots, nights', (v) => (/100% cloud: overcast, so the moon will most likely be hidden/.test(v.legend) && /^Overcast at this time: these spots have a clear line of sight, but clouds will most likely hide the moon\.$/.test(v.top) && v.ocNights >= 3) || 'legend / top / nights'),
+  keep('overcast: legend, best spots, nights', (v) => (/^100% overcast$/.test(v.legend) && /^Overcast at this time: these spots have a clear line of sight, but clouds will most likely hide the moon\.$/.test(v.top) && v.ocNights >= 3) || 'legend / top / nights'),
   keep('overcast: the map light is dimmed', (v) => v.lit < 1),
-  { eval: "window.scrollTo(0, document.getElementById('modes').getBoundingClientRect().top + scrollY - 120); 1" }, { sleep: 300 }, { shot: 'overcast', viewport: true },
+  // the timeline's cloud band: overcast in night blue, never the yellow of the sun (it was amber for fog, and pale before)
+  { eval: "const cv = document.getElementById('tl'), d = cv.getContext('2d').getImageData(Math.round(cv.width / 2), Math.round(13 * cv.width / cv.clientWidth), 1, 1).data; [d[0], d[1], d[2]]", label: 'overcast band: night blue', expect: (v) => (v[2] > v[0] + 50 && v[2] > v[1] + 40 && v[0] < 110) || v },
+  { eval: "const l = document.getElementById('legend'); [Math.round(l.getBoundingClientRect().height), l.scrollWidth <= l.clientWidth]", label: 'legend: one line, nothing cut off', expect: (v) => (v[0] <= 22 && v[1]) || v },
+  { eval: "window.scrollTo(0, 0); 1" }, { sleep: 300 }, { shot: 'overcast', viewport: true },
   { eval: "const S=__S;let k=0;for(let i=0;i<S.cand.n;i++)if(S.vis.clr[i*S.track.n+S.tIdx]>0)k++;k", label: 'the spots keep their line of sight', expect: (v) => v > 0 },
   // the whole night: the best spots say the night is overcast
   { eval: "document.getElementById('chipTotal').click(); document.getElementById('topCloud') && document.getElementById('topCloud').innerText", label: 'whole night', expect: (v) => /^Overcast this night: /.test(v) || v },
@@ -36,7 +39,7 @@ module.exports = [
 
   // thin high cloud lets the moon through: no warnings, the plain cloud note in the legend
   sky(0, 0, 100), nights,
-  keep('thin high cloud: still visible', (v) => (/: visible/.test(v.spot) && !v.fcWarn && /^100% cloud forecast$/.test(v.legend) && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'high cloud'),
+  keep('thin high cloud: still visible', (v) => (/: visible/.test(v.spot) && !v.fcWarn && /^100% cloud$/.test(v.legend) && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'high cloud'),
   // mostly cloudy but not overcast: no warnings either
   sky(60, 30, 0), nights,
   keep('60% low cloud: no overcast warning', (v) => (/: visible/.test(v.spot) && !v.fcWarn && v.top === null && v.ocNights === 0) || 'partly'),

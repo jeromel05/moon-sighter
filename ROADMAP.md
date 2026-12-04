@@ -1,16 +1,12 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass, rain and showers, spots on both pavements of a street, building heights calibrated on measured Berlin buildings, and skylines twice as fast. Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass, rain and showers, spots on both pavements of a street, building heights calibrated on measured Berlin buildings, skylines twice as fast, Potsdam and the towns within 10 km of Berlin (with Brandenburg's measured LoD2 building heights), the published data site, street and place names on the map, the App Bundle build and the Play Store kit (`docs/play-store/`: listing texts, graphics, screenshots, the App content and Data safety answers). Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
 | What | Why | Effort |
 | --- | --- | --- |
-| Publish the district packs (`tools/publish-data.sh`) | Districts outside the built-in area can't be downloaded until the data site exists | S |
-| Fill in the contact line in `PRIVACY.md` | GDPR and Play require a name and a way to reach you | S |
-| Build an Android App Bundle (`bundleRelease`) and set up Play App Signing with the existing key | Play only accepts bundles; keeping the key lets sideloaded copies update from Play | S |
-| Store listing: 512 px icon, 1024 × 500 feature graphic, screenshots, short and long description (English and German), content rating | Required for the listing | M |
-| Data safety form: "no data collected", with the three services from `PRIVACY.md` named | Required; the policy already has the answers | S |
+| Add a contact email to `PRIVACY.md`, `PRIVACY.de.md` and the Play listing | GDPR and Play require a way to reach you; the name is there, the email is not | S |
 | Closed test with 12 testers for 14 days | Required for new personal developer accounts | the 14 days |
 | Check Open-Meteo's terms for a free app, or switch to DWD data (e.g. via Bright Sky) | Open-Meteo's free tier is for non-commercial use | S |
 
@@ -33,8 +29,7 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 
 ## Better results
 
-- **Buildings just over the city boundary.** Spots near the Brandenburg border miss the buildings across it. Add a strip of the Brandenburg extract and its building heights (LoD2 data). *M*
-- **Roof shapes and terrain.** Use Berlin's 3D building models (LoD2) for real roof heights, and the terrain model for hills such as the Teufelsberg and Kreuzberg. *L*
+- **Roof shapes and terrain.** Use the 3D building models (LoD2) for real roof shapes, not only their height, and the terrain model for hills such as the Teufelsberg and Kreuzberg. *L*
 - **Tree crowns that let light through.** Count bare deciduous trees as partly transparent instead of solid, and use leaf-out dates by species. *M*
 - **Event positions for the selected spot, not central Berlin.** Under a minute of difference in times, but cleaner. *S*
 - **ΔT and planet light-time.** ΔT is fixed at 69 s, which is fine until about 2030; planet positions skip light-time (under 0.01°). *S*

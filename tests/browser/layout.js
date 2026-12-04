@@ -25,6 +25,8 @@ module.exports = [
   { eval: audit, label: 'English, first screen', expect: clean },
   ...L.search, { eval: "document.querySelector('#top .it').click(); 1" }, { sleep: 400 },
   { eval: audit, label: 'English, with results', expect: clean },
+  // the map and the chart of the night on one screen, without scrolling: the whole map below the date bar, the whole chart above the tab bar
+  { eval: "window.scrollTo(0, 0); const r = (id) => document.getElementById(id).getBoundingClientRect(); [Math.round(r('map').top - r('topbar').bottom), Math.round(r('tabs').top - r('tl').bottom), Math.round(r('map').height)]", label: 'map and chart both in view', expect: (v) => (v[0] >= 0 && v[1] >= 0 && v[2] >= 260) || v },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); 1" }, { sleep: 400 },
   { eval: audit, label: 'English, sun mode', expect: clean },
   { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); localStorage.setItem('moonspots-lang', 'de'); location.reload(); 1" }, { sleep: 1000 }, ...L.ready, openAll,
