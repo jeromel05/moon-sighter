@@ -177,7 +177,7 @@ Like any website, these services see the phone's IP address and the browser's st
 
 **iPhone and iPad.** There is no App Store version (that needs a paid Apple developer account). Instead the app is published as a web app on GitHub Pages: open its address in Safari, tap **Share**, then **Add to Home Screen**. It gets its own icon and opens full screen like an app. It keeps itself and the map data it has used on the phone, so it works offline, and it updates itself the next time it opens online. The page shows iPhone visitors how to install it, once. It needs iOS 16.4 or newer. On Android, Chrome offers an **Install** button for the same web app.
 
-`tools/publish-web.sh` publishes it: the app as built from `src/`, the web app's files in `web/` (the manifest, the icons and `sw.js`, the service worker that keeps the offline copy) and the built-in map tiles. It goes to the public repo `jeromel05/moon-spots`, at `https://jeromel05.github.io/moon-spots/` (or set `REPO`, and `DIR` for a folder in it). Run it again after each change to the app or to the map data. A saved HTML file is not enough on an iPhone: Safari can only install, and keep offline, a page it opened from a web address.
+It is published from this repo by GitHub Pages at `https://jeromel05.github.io/moon-sighter/`: after the tests pass on `main`, `.github/workflows/pages.yml` runs `tools/web-site.sh`, which puts together the app as built from `src/`, the web app's files in `web/` (the manifest, the icons and `sw.js`, the service worker that keeps the offline copy) and the built-in map tiles. So every push updates it, and phones pick up the new version the next time the app opens online. A saved HTML file is not enough on an iPhone: Safari can only install, and keep offline, a page it opened from a web address.
 
 **Browser.** Serve the folder and open it:
 
@@ -199,12 +199,13 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/bake/` | The data pipeline: `grid.json` (the tile grid, the region and the built-in area), `osm_split.py`, `region.js`, `urls.js`, `dl.sh`, `lod2.js` (with `utm.js`), `areas.js` (the packs and the outlines on the map) |
 | `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the packs |
 | `tools/publish-data.sh` | Publishes the packs to the data site |
-| `tools/publish-web.sh` | Publishes the web app (the iPhone version) on GitHub Pages |
+| `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
 | `tests/` | Engine tests, browser tests and their test site (see below) |
 | `.github/workflows/tests.yml` | Runs the tests on GitHub for every push |
+| `.github/workflows/pages.yml` | Publishes the web app on GitHub Pages after the tests pass on `main` |
 
 ### Rebuilding the map data
 
@@ -219,8 +220,9 @@ cd .. && OUT=/tmp/moonspots
 node bake.js $OUT && node overview.js $OUT && node packs.js $OUT
 cp $OUT/app/tiles/* ../android-app/www/tiles/            # built-in tiles, index and base map
 tools/publish-data.sh $OUT                                # the packs to the data site
-tools/publish-web.sh                                      # the web app, with the new built-in tiles
 ```
+
+Commit the new built-in tiles and push: the web app is republished with them once the tests pass.
 
 ### The data site
 

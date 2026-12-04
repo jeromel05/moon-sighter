@@ -1,0 +1,39 @@
+# Publishes the web app (the iPhone version) on GitHub Pages after the tests pass on main:
+# https://jeromel05.github.io/moon-sighter/  (on an iPhone: Safari → Share → Add to Home Screen)
+# Only while the repo is public (Pages needs that on a free plan); Settings → Pages → Source must be "GitHub Actions".
+name: web app
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write      # to deploy to Pages
+  id-token: write   # which the deployment uses to prove where it comes from
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}   # exactly the commit that passed the tests
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Put the site together (the app, the web app's files, the built-in tiles)
+        run: tools/web-site.sh "${{ runner.temp }}/site"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v5

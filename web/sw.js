@@ -1,5 +1,5 @@
 // Moon spots as a web app (on an iPhone: Safari → Share → Add to Home Screen). This service worker keeps the app and the
-// map tiles it has used, so it opens and works offline. tools/publish-web.sh stamps the two versions below: a new app
+// map tiles it has used, so it opens and works offline. tools/web-site.sh stamps the two versions below: a new app
 // replaces the cached app, and new map data the cached tiles. Downloaded area packs are kept by the app itself
 // (IndexedDB), and the cloud forecast always comes from the network, so neither passes through here.
 const APP_V = 'dev', TILES_V = 'dev';
