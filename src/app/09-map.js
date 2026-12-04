@@ -259,7 +259,7 @@ function drawMap() {
     if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     drawNames(c, W, H, V);
-    if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc) { // nothing lit: say why, on the map
+    if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)
       const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
       c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
       c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();

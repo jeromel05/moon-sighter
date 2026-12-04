@@ -41,7 +41,7 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 - **Check the data site for newer packs** without an app update (one small file with the pack list). The app already offers an update when a new app version brings newer data. *S*
 - **Low-memory phones.** Measure the largest search (1.5 km radius in a dense district) on an older phone and limit the radius if needed. *S*
 - **Storage that Android might clear.** Ask for persistent storage at the first download (already done) and handle a district that has disappeared by offering to download it again (already done); test both on a real phone. *S*
-- **The hosted claude.ai page** still has the old map format; republish it with the new tiles or retire it. *S*
+- **The hosted claude.ai page** still has the old map format; retire it, as the web app on GitHub Pages replaces it. *S*
 - **A native iOS app.** The web app (Safari → Add to Home Screen) covers iPhones for now. Capacitor could build an App Store version from the same code, but that needs the paid Apple developer account. *M*
 
 ## Other cities

@@ -9,14 +9,13 @@ self.addEventListener('install', (e) => { e.waitUntil(caches.open(APP).then((c) 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('moonspots-') && k !== APP && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// the app itself: the network first, so an update shows at the next start; the copy kept here when offline or slow (3 s)
+// the app itself: the network first, so an update shows at the next start; the copy kept here when offline or slow (3 s).
+// With no copy kept, it waits for the network however slow; an answer that comes late is still kept for next time.
 async function fresh(req, key) {
-  const c = await caches.open(APP);
-  try {
-    const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000))]);
-    if (r.ok) c.put(key, r.clone());
-    return r;
-  } catch (e) { const hit = await c.match(key); if (hit) return hit; throw e; }
+  const c = await caches.open(APP), net = fetch(req).then((r) => { if (r.ok) c.put(key, r.clone()); return r; });
+  net.catch(() => { /* offline: answered from the copy below */ });
+  try { return await Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000))]); }
+  catch (e) { const hit = await c.match(key); return hit || net; }
 }
 // a map tile: the kept copy, else fetched once and kept
 async function kept(req) {
@@ -29,6 +28,6 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(BASE)) return; // packs and forecasts: straight to the network
   const rel = u.pathname.slice(BASE.length);
   if (/^tiles\/t_[-\d]+_[-\d]+\.json$/.test(rel)) e.respondWith(kept(req));
-  else if (req.mode === 'navigate' || rel === '' || rel === 'index.html') e.respondWith(fresh(req, './')); // any link into the app, with or without ?…
+  else if (rel === '' || rel === 'index.html') e.respondWith(fresh(req, './')); // the app, with or without ?… (other pages are not the app)
   else if (SHELL.includes(rel)) e.respondWith(fresh(req, rel));
 });

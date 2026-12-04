@@ -162,7 +162,8 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 3,274 tiles of about 1 km covering Berlin, Potsdam and everything within 10 km of them, grouped into 21 packs: one per Berlin district, one for Potsdam and one for each county's part of the region (4 to 14 MB compressed, 182 MB in all). Spots near the outer edge of the region are marked as such, as buildings beyond it are not in the data. |
 
-**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes two kinds of request, and neither contains anything about you:
+**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes these requests, and none contains anything about you:
+- **The web app itself** (the iPhone version): the page and its built-in map data from GitHub Pages, checked for a newer version when it opens online.
 - **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
 - **Cloud and rain forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.

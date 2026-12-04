@@ -282,7 +282,7 @@ function fitClock3(el) {
   const fb = fnt(el.querySelector('b')), fn = fnt(el), widest = (arr, f) => { c.font = f; let w = -1, best = ''; for (const t of arr) { const x = c.measureText(t).width; if (x > w) { w = x; best = t; } } return best; };
   const days = [], hms = [], degs = [];
   for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
-  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 10) hms.push(two(h) + ':' + two(m));
+  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) hms.push(two(h) + ':' + two(m)); // every minute: playing shows any, and digits differ in width
   for (let a = 1; a <= 90; a++) degs.push(a + '° ');
   const body = isSun() ? TX('sun ', 'Sonne ') : TX('moon ', 'Mond '), up = body + widest(degs, fn) + widest([...Array(16)].map((_, k) => compass(k * 22.5)), fn);
   const what = widest([up, TX('sun down', 'Sonne unter'), TX('moon down', 'Mond unter')], fn) + (isSun() ? '' : widest([TX(' · twilight', ' · Dämmerung'), TX(' · day', ' · Tag')], fn));
