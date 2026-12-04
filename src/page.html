@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moon spots Berlin</title>
+<!-- the web app (the iPhone version: Safari → Share → Add to Home Screen); these files sit next to the page on the published site -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moon spots">
 <!-- Built from src/ by tools/build.js. Edit the files in src/, not this one. -->
 <style>
 @@include style.css
@@ -21,6 +30,7 @@
 </header>
 
 <div class="tab on" id="tab-map" role="tabpanel" aria-labelledby="tb-map">
+<div class="ask hide" id="installAsk" style="margin:0 0 10px"><div id="installMsg"></div><div class="row" style="margin-top:8px"><button id="installYes" class="primary hide">Install</button><button id="installNo">OK</button></div></div>
 <section class="card" id="mapCard">
   <div class="mapwrap">
     <canvas id="map" style="touch-action:none"></canvas>
@@ -155,6 +165,7 @@
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
     <li>The app goes online for three things, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
+    <li>On an iPhone or iPad, open the app’s web address in Safari and tap Share → Add to Home Screen: it then opens like an app and works offline.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
 </details>
@@ -194,6 +205,7 @@
 @@include app/15-clouds.js
 @@include app/16-tabs.js
 @@include app/17-start.js
+@@include app/18-webapp.js
 })();
 </script>
 </body>

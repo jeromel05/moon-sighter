@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moon spots Berlin</title>
+<!-- the web app (the iPhone version: Safari → Share → Add to Home Screen); these files sit next to the page on the published site -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moon spots">
 <!-- Built from src/ by tools/build.js. Edit the files in src/, not this one. -->
 <style>
 :root{--bg:#0a0f1e;--card:#131a30;--line:#27304e;--tx:#e8ebf7;--mu:#97a0c0;--moon:#f5d36b;--ok:#5ad6e6;--bad:#f0647e}
@@ -170,6 +179,7 @@ body.skytab #v3box{height:auto}
 </header>
 
 <div class="tab on" id="tab-map" role="tabpanel" aria-labelledby="tb-map">
+<div class="ask hide" id="installAsk" style="margin:0 0 10px"><div id="installMsg"></div><div class="row" style="margin-top:8px"><button id="installYes" class="primary hide">Install</button><button id="installNo">OK</button></div></div>
 <section class="card" id="mapCard">
   <div class="mapwrap">
     <canvas id="map" style="touch-action:none"></canvas>
@@ -304,6 +314,7 @@ body.skytab #v3box{height:auto}
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
     <li>The app goes online for three things, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
+    <li>On an iPhone or iPad, open the app’s web address in Safari and tap Share → Add to Home Screen: it then opens like an app and works offline.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0).</li>
   </ul>
 </details>
@@ -1239,7 +1250,7 @@ const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const TEAL = [90, 214, 230]; // the moon's "seen" colour, a light teal (BODY.moon.seen; not green, which is trees and parks); --ok in style.css matches it
 const DE_TEXT = [
   ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
-  ['#packYes', 'Laden'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],
+  ['#packYes', 'Laden'], ['#installYes', 'Installieren'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel'], ['#chipOrbit', 'Erde & Bahn'],
   ['#v3play', '▶ Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
@@ -1263,6 +1274,7 @@ const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung
 <li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
 <li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
+<li>Auf iPhone oder iPad: Öffne die Webadresse der App in Safari und tippe auf Teilen → Zum Home-Bildschirm. Dann öffnet sie sich wie eine App und funktioniert offline.</li>
 <li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D-Gebäudemodell LoD2 (dl-de/by-2-0, Daten geändert); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
 if (GER) {
   document.documentElement.lang = 'de';
@@ -2885,12 +2897,21 @@ function draw3D() {
 }
 const clock3 = (day, hm, what) => '<b>' + day + ' ' + hm + '</b> ' + what;
 // The clock line under the slider stays on one line at one size while it plays (a second line would shrink the view):
-// its size is fitted once, to the longest text the 30 days shown can give
+// its size is fitted once, to the widest text the 30 days shown can give. Each part (day, time, height, direction, dusk)
+// is measured in the page's own font and the widest of each put together, since a font's widths are not known ahead.
 function fitClock3(el) {
   const key = el.clientWidth + '|' + GER + '|' + isSun() + '|' + V3.t0; if (!el.clientWidth || el._key === key) return;
-  let day = ''; for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t), d = fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true); if (d.length > day.length) day = d; }
-  el.innerHTML = clock3(day, '22:58', isSun() ? TX('sun ', 'Sonne ') + '58° WNW' : TX('moon ', 'Mond ') + '58° WNW' + TX(' · twilight', ' · Dämmerung'));
-  let fs = 15; el.style.fontSize = fs + 'px'; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 11) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  el.style.fontSize = '15px'; el.innerHTML = clock3('0', '0', '0');
+  const c = (fitClock3.cv = fitClock3.cv || document.createElement('canvas')).getContext('2d'), fnt = (e) => { const s = getComputedStyle(e); return s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; };
+  const fb = fnt(el.querySelector('b')), fn = fnt(el), widest = (arr, f) => { c.font = f; let w = -1, best = ''; for (const t of arr) { const x = c.measureText(t).width; if (x > w) { w = x; best = t; } } return best; };
+  const days = [], hms = [], degs = [];
+  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
+  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 10) hms.push(two(h) + ':' + two(m));
+  for (let a = 1; a <= 90; a++) degs.push(a + '° ');
+  const body = isSun() ? TX('sun ', 'Sonne ') : TX('moon ', 'Mond '), up = body + widest(degs, fn) + widest([...Array(16)].map((_, k) => compass(k * 22.5)), fn);
+  const what = widest([up, TX('sun down', 'Sonne unter'), TX('moon down', 'Mond unter')], fn) + (isSun() ? '' : widest([TX(' · twilight', ' · Dämmerung'), TX(' · day', ' · Tag')], fn));
+  el.innerHTML = clock3(widest(days, fb), widest(hms, fb), what);
+  let fs = 15; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
   el._key = key;
 }
 // ---- controls ----
@@ -3331,6 +3352,35 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
 })();
 window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+// ---------- the web app ----------
+// On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
+// page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is
+// no App Store version: Safari's Share → "Add to Home Screen" installs it with its own icon, full screen like an app.
+// A note says so once to visitors in Safari; browsers that can install by themselves (Chrome) get an Install button.
+// Neither on a test server (localhost) unless ?sw=1, so the browser tests always run on fresh files and a plain page.
+const WEB = { standalone: !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)), prompt: null };
+// an iPhone, or an iPad (whose Safari says it is a Mac, but a Mac has no touch screen; Chrome on a Mac with touch is not one)
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && !/Chrome|Android/.test(navigator.userAgent));
+const WEB_ON = !NATIVE && (location.protocol === 'https:' || new URLSearchParams(location.search).get('sw') === '1'); // the published site (or a test asking for it)
+if (WEB_ON && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* no offline copy, the app still works */ }); });
+}
+const INSTALL_SEEN = 'moonspots-install-seen';
+function showInstall(how) {
+  try { if (localStorage.getItem(INSTALL_SEEN)) return; } catch (e) { /* show it */ }
+  const share = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  $('installMsg').innerHTML = how === 'ios'
+    ? TX('<b>Install Moon spots:</b> tap ' + share + ' Share in Safari, then <b>Add to Home Screen</b>. It then opens like an app, full screen, and works offline.', '<b>Moon spots installieren:</b> Tippe in Safari auf ' + share + ' Teilen und dann auf <b>Zum Home-Bildschirm</b>. Dann öffnet es sich wie eine App, im Vollbild, und funktioniert offline.')
+    : TX('<b>Install Moon spots</b> as an app: its own icon, full screen, and it works offline.', '<b>Moon spots als App installieren:</b> mit eigenem Symbol, im Vollbild und offline nutzbar.');
+  $('installYes').classList.toggle('hide', how === 'ios');
+  $('installAsk').classList.remove('hide'); drawMap(); // the map makes room, so the chart stays in view
+}
+const installDone = () => { $('installAsk').classList.add('hide'); drawMap(); try { localStorage.setItem(INSTALL_SEEN, '1'); } catch (e) { /* asked again next time */ } };
+$('installNo').onclick = installDone;
+$('installYes').onclick = async () => { const p = WEB.prompt; WEB.prompt = null; installDone(); if (p) { p.prompt(); try { await p.userChoice; } catch (e) { /* closed */ } } };
+window.addEventListener('beforeinstallprompt', (e) => { if (!WEB_ON || WEB.standalone || IOS) return; e.preventDefault(); WEB.prompt = e; showInstall('prompt'); });
+window.addEventListener('appinstalled', installDone);
+if (WEB_ON && !WEB.standalone && IOS) showInstall('ios');
 })();
 </script>
 </body>

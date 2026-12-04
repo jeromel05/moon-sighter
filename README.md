@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Runs on your phone, works offline · all of Berlin and Potsdam, one area at a time · English and German · one HTML file · Android app included
+  Runs on your phone, works offline · all of Berlin and Potsdam, one area at a time · English and German · one HTML file · Android app, and a web app for iPhone
 </p>
 
 ---
@@ -175,6 +175,10 @@ Like any website, these services see the phone's IP address and the browser's st
 
 **Android.** `android-app/build.sh` builds a signed `Moon-spots.apk` in the project root, and `Moon-spots.aab`, the bundle for Google Play. Copy the `.apk` to the phone and open it to install. Allow installing from your file manager when Android asks. Everything for the Play Store (listing texts in English and German, screenshots, feature graphic, the answers for Play Console's forms and the release steps) is in [docs/play-store](docs/play-store/README.md).
 
+**iPhone and iPad.** There is no App Store version (that needs a paid Apple developer account). Instead the app is published as a web app on GitHub Pages: open its address in Safari, tap **Share**, then **Add to Home Screen**. It gets its own icon and opens full screen like an app. It keeps itself and the map data it has used on the phone, so it works offline, and it updates itself the next time it opens online. The page shows iPhone visitors how to install it, once. It needs iOS 16.4 or newer. On Android, Chrome offers an **Install** button for the same web app.
+
+`tools/publish-web.sh` publishes it: the app as built from `src/`, the web app's files in `web/` (the manifest, the icons and `sw.js`, the service worker that keeps the offline copy) and the built-in map tiles. It goes to the public repo `jeromel05/moon-spots`, at `https://jeromel05.github.io/moon-spots/` (or set `REPO`, and `DIR` for a folder in it). Run it again after each change to the app or to the map data. A saved HTML file is not enough on an iPhone: Safari can only install, and keep offline, a page it opened from a web address.
+
 **Browser.** Serve the folder and open it:
 
 ```sh
@@ -188,12 +192,14 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
 | `src/engine/` | `astro.js` (moon, sun and planet positions) and `core.js` (map data, skylines, visibility); also used by the Node tools |
-| `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up |
+| `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
+| `web/` | The web app's files (iPhone version): `manifest.webmanifest`, the icons, and `sw.js`, the service worker that keeps the app and the tiles it used for offline use |
 | `tools/bake/` | The data pipeline: `grid.json` (the tile grid, the region and the built-in area), `osm_split.py`, `region.js`, `urls.js`, `dl.sh`, `lod2.js` (with `utm.js`), `areas.js` (the packs and the outlines on the map) |
 | `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the packs |
 | `tools/publish-data.sh` | Publishes the packs to the data site |
+| `tools/publish-web.sh` | Publishes the web app (the iPhone version) on GitHub Pages |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
@@ -213,6 +219,7 @@ cd .. && OUT=/tmp/moonspots
 node bake.js $OUT && node overview.js $OUT && node packs.js $OUT
 cp $OUT/app/tiles/* ../android-app/www/tiles/            # built-in tiles, index and base map
 tools/publish-data.sh $OUT                                # the packs to the data site
+tools/publish-web.sh                                      # the web app, with the new built-in tiles
 ```
 
 ### The data site
@@ -247,7 +254,7 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy
+tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -259,6 +266,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `packs`, `downloads` | asking before a download, the download, Settings, reloads, removal; the pin moving during the question, a missing district, a download that fails its fingerprint |
 | `sun` | sun mode: midsummer and midwinter shares of sunny spots, Tempelhofer Feld in sun all day, the 3D sun path |
 | `events` | eclipses against published times, the coming year's list, jumping to an event, clouds everywhere they appear |
+| `webapp` | the web app: manifest and icons, the service worker keeping the app and the tiles it used, a search offline, the install note on an iPhone |
 | `direction` | where to look on the spot card, pavement names, the compass, the coming nights list, rain |
 | `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab, the events dot |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop |

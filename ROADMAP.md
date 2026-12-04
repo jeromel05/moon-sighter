@@ -42,7 +42,7 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 - **Low-memory phones.** Measure the largest search (1.5 km radius in a dense district) on an older phone and limit the radius if needed. *S*
 - **Storage that Android might clear.** Ask for persistent storage at the first download (already done) and handle a district that has disappeared by offering to download it again (already done); test both on a real phone. *S*
 - **The hosted claude.ai page** still has the old map format; republish it with the new tiles or retire it. *S*
-- **iOS.** Capacitor can build an iOS app from the same code; needs a Mac with Xcode and an Apple developer account. *M*
+- **A native iOS app.** The web app (Safari → Add to Home Screen) covers iPhones for now. Capacitor could build an App Store version from the same code, but that needs the paid Apple developer account. *M*
 
 ## Other cities
 

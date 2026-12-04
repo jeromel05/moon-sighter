@@ -1,0 +1,34 @@
+// Moon spots as a web app (on an iPhone: Safari → Share → Add to Home Screen). This service worker keeps the app and the
+// map tiles it has used, so it opens and works offline. tools/publish-web.sh stamps the two versions below: a new app
+// replaces the cached app, and new map data the cached tiles. Downloaded area packs are kept by the app itself
+// (IndexedDB), and the cloud forecast always comes from the network, so neither passes through here.
+const APP_V = 'dev', TILES_V = 'dev';
+const APP = 'moonspots-app-' + APP_V, TILES = 'moonspots-tiles-' + TILES_V, BASE = new URL('./', self.location).pathname;
+const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tiles/index.json', 'tiles/overview.json'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('moonspots-') && k !== APP && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// the app itself: the network first, so an update shows at the next start; the copy kept here when offline or slow (3 s)
+async function fresh(req, key) {
+  const c = await caches.open(APP);
+  try {
+    const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 3000))]);
+    if (r.ok) c.put(key, r.clone());
+    return r;
+  } catch (e) { const hit = await c.match(key); if (hit) return hit; throw e; }
+}
+// a map tile: the kept copy, else fetched once and kept
+async function kept(req) {
+  const c = await caches.open(TILES), hit = await c.match(req);
+  if (hit) return hit;
+  const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r;
+}
+self.addEventListener('fetch', (e) => {
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(BASE)) return; // packs and forecasts: straight to the network
+  const rel = u.pathname.slice(BASE.length);
+  if (/^tiles\/t_[-\d]+_[-\d]+\.json$/.test(rel)) e.respondWith(kept(req));
+  else if (req.mode === 'navigate' || rel === '' || rel === 'index.html') e.respondWith(fresh(req, './')); // any link into the app, with or without ?…
+  else if (SHELL.includes(rel)) e.respondWith(fresh(req, rel));
+});

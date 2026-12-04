@@ -1,6 +1,6 @@
 // Builds a self-contained test site from the repo, so browser tests never need the data site or Open-Meteo:
 //   node tests/make-site.js <outDir>
-//   <outDir>/index.html       the app, as built from src/ (run node tools/build.js first)
+//   <outDir>/index.html       the app, as built from src/ (run node tools/build.js first), with the web app's files from web/
 //   <outDir>/tiles/           the built-in tiles (linked, not copied) and base map, with a test index.json
 //   <outDir>/host/packs/      two small test districts, packed from the built-in tiles of the east edge
 //   <outDir>/clouds.json      a cloud forecast for the 3 × 3 grid, starting today (load the app with ?cloudapi=…/clouds.json)
@@ -13,6 +13,7 @@ const idx = JSON.parse(fs.readFileSync(path.join(TILES, 'index.json')));
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'tiles'), { recursive: true }); fs.mkdirSync(path.join(OUT, 'host', 'packs'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(OUT, 'index.html'));
+fs.cpSync(path.join(ROOT, 'web'), OUT, { recursive: true }); // manifest.webmanifest, sw.js, icons/
 for (const f of fs.readdirSync(TILES)) if (f !== 'index.json') fs.symlinkSync(path.join(TILES, f), path.join(OUT, 'tiles', f));
 const ij = (k) => k.split('_').map(Number);
 const east = idx.builtin.have.filter((k) => ij(k)[1] >= 26), north = east.filter((k) => ij(k)[0] >= 18), south = east.filter((k) => ij(k)[0] < 18);

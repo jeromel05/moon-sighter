@@ -273,12 +273,21 @@ function draw3D() {
 }
 const clock3 = (day, hm, what) => '<b>' + day + ' ' + hm + '</b> ' + what;
 // The clock line under the slider stays on one line at one size while it plays (a second line would shrink the view):
-// its size is fitted once, to the longest text the 30 days shown can give
+// its size is fitted once, to the widest text the 30 days shown can give. Each part (day, time, height, direction, dusk)
+// is measured in the page's own font and the widest of each put together, since a font's widths are not known ahead.
 function fitClock3(el) {
   const key = el.clientWidth + '|' + GER + '|' + isSun() + '|' + V3.t0; if (!el.clientWidth || el._key === key) return;
-  let day = ''; for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t), d = fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true); if (d.length > day.length) day = d; }
-  el.innerHTML = clock3(day, '22:58', isSun() ? TX('sun ', 'Sonne ') + '58° WNW' : TX('moon ', 'Mond ') + '58° WNW' + TX(' · twilight', ' · Dämmerung'));
-  let fs = 15; el.style.fontSize = fs + 'px'; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 11) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  el.style.fontSize = '15px'; el.innerHTML = clock3('0', '0', '0');
+  const c = (fitClock3.cv = fitClock3.cv || document.createElement('canvas')).getContext('2d'), fnt = (e) => { const s = getComputedStyle(e); return s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; };
+  const fb = fnt(el.querySelector('b')), fn = fnt(el), widest = (arr, f) => { c.font = f; let w = -1, best = ''; for (const t of arr) { const x = c.measureText(t).width; if (x > w) { w = x; best = t; } } return best; };
+  const days = [], hms = [], degs = [];
+  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
+  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 10) hms.push(two(h) + ':' + two(m));
+  for (let a = 1; a <= 90; a++) degs.push(a + '° ');
+  const body = isSun() ? TX('sun ', 'Sonne ') : TX('moon ', 'Mond '), up = body + widest(degs, fn) + widest([...Array(16)].map((_, k) => compass(k * 22.5)), fn);
+  const what = widest([up, TX('sun down', 'Sonne unter'), TX('moon down', 'Mond unter')], fn) + (isSun() ? '' : widest([TX(' · twilight', ' · Dämmerung'), TX(' · day', ' · Tag')], fn));
+  el.innerHTML = clock3(widest(days, fb), widest(hms, fb), what);
+  let fs = 15; while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
   el._key = key;
 }
 // ---- controls ----
