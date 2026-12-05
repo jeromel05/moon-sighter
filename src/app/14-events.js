@@ -303,7 +303,7 @@ function meteors(e, stay) {
     const rx = RX(), ry = RY(); ms.push({ x: rx + Math.cos(a) * d0, y: ry + Math.sin(a) * d0, ux: Math.cos(a), uy: Math.sin(a), v: fire ? rnd(0.7, 0.9) : rnd(0.8, 1.5), len: fire ? rnd(240, 320) : rnd(70, 200), life: fire ? rnd(900, 1100) : rnd(380, 760), t0: t, w: fire ? 4.2 : rnd(1.3, 2.4), col: fire ? [255, 236, 190] : MCOL[Math.floor(Math.random() * MCOL.length)], fire });
   };
   const close = (now) => { if (done) return; done = true; document.removeEventListener('keydown', esc1); window.removeEventListener('resize', fit);
-    if (now) { box.remove(); return; } box.classList.add('out'); setTimeout(() => box.remove(), 260);
+    if (now) { box.remove(); return; } box.classList.add('out'); setTimeout(() => box.remove(), 620);
     const f = document.activeElement; if (stay && was && was.focus && was.isConnected && (!f || f === document.body || box.contains(f))) was.focus({ preventScroll: true }); };
   const esc1 = (ev) => { if (ev.key === 'Escape') close(); };
   box._close = close; window.addEventListener('resize', fit);
