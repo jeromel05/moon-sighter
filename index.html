@@ -3135,15 +3135,15 @@ $('v3reset').onclick = () => { // ease the camera back to its default angle and 
 legend3();
 
 // ---------- sky events ----------
-// Worked out on the device for central Berlin over the coming year: full moons and supermoons, lunar eclipses and solar
-// eclipses as seen from Berlin, the moon or planets close together, oppositions and elongations, meteor showers,
+// Worked out on the device for the place (PLACE: central Berlin for now) over the coming year: full moons and supermoons,
+// lunar eclipses and solar eclipses as seen from there, the moon or planets close together, oppositions and elongations, meteor showers,
 // solstices and equinoxes. Each event has a moment to jump to, and is shown in moon or sun mode.
-const BER = { lat: 52.52, lon: 13.405 }, HR = 3600000;
+const HR = 3600000;
 const EV = { list: null, gen: 0 };
 const wrap180 = (a) => ((a % 360) + 540) % 360 - 180;
 const sepDeg = (a1, z1, a2, z2) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a1 * RADc) * Math.sin(a2 * RADc) + Math.cos(a1 * RADc) * Math.cos(a2 * RADc) * Math.cos((z1 - z2) * RADc)))) / RADc;
-function altAz(ra, dec, gast) { // true altitude and azimuth (deg) in Berlin
-  const phi = BER.lat * RADc, H = (gast + BER.lon) * RADc - ra, sa = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
+function altAz(ra, dec, gast) { // true altitude and azimuth (deg) at the place
+  const phi = PLACE.lat * RADc, H = (gast + PLACE.lon) * RADc - ra, sa = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
   return { alt: Math.asin(Math.max(-1, Math.min(1, sa))) / RADc, az: (Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.sin(phi) * Math.cos(H)) / RADc + 360) % 360 };
 }
 // moments where fn(t) crosses zero going up (fn may wrap at ±180)
@@ -3171,7 +3171,7 @@ function eclSrc(kind, t) {
 }
 const srcName = (u) => (/wikipedia/.test(u) ? 'Wikipedia' : 'timeanddate.com');
 const hmB = (t) => Core.fmtHM(t), where = (alt, az) => (alt < 12 ? TX('low in the ', 'tief im ') : Math.round(alt) + TX('° high in the ', '° hoch im ')) + compass(az);
-// Lunar eclipse around full moon tF (Meeus ch. 54 shadow radii, 2 % atmosphere enlargement). Times of the umbral phase, visibility from Berlin.
+// Lunar eclipse around full moon tF (Meeus ch. 54 shadow radii, 2 % atmosphere enlargement). Times of the umbral phase, visibility from the place.
 function lunarEclipse(tF) {
   const geo = (t) => { const m = Astro.moonGeo(t), s = Astro.sunGeo(t), ar = s.ra + Math.PI, ad = -s.dec;
     const d = Math.acos(Math.max(-1, Math.min(1, Math.sin(m.dec) * Math.sin(ad) + Math.cos(m.dec) * Math.cos(ad) * Math.cos(m.ra - ar)))) / RADc;
@@ -3186,9 +3186,9 @@ function lunarEclipse(tF) {
     return [root(tm - 5 * HR, tm), root(tm, tm + 5 * HR)]; };
   const part = umag > 0 ? contact(false, 1) : null, tot = umag >= 1 ? contact(false, -1) : null, span = part || contact(true, 1);
   if (!part && pmag < 0.9) return null; // shallow penumbral eclipses cannot be noticed
-  let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, BER.lat, BER.lon); if (p.alt > 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
-  if (!best) return null; // the moon is below Berlin's horizon throughout
-  const a0 = Astro.moonPos(span[0], BER.lat, BER.lon).alt, a1 = Astro.moonPos(span[1], BER.lat, BER.lon).alt;
+  let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, PLACE.lat, PLACE.lon); if (p.alt > 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
+  if (!best) return null; // the moon is below the horizon there throughout
+  const a0 = Astro.moonPos(span[0], PLACE.lat, PLACE.lon).alt, a1 = Astro.moonPos(span[1], PLACE.lat, PLACE.lon).alt;
   const riseSet = a0 < 0 ? TX(' The moon rises during it.', ' Der Mond geht währenddessen auf.') : a1 < 0 ? TX(' The moon sets before it ends.', ' Der Mond geht vor dem Ende unter.') : '';
   const ds = nightOf(best.t);
   if (tot) return { src: eclSrc('lunar', tm), t: best.t, kind: 'lunar-total', body: 'moon', icon: '🌑', title: TX('Total lunar eclipse', 'Totale Mondfinsternis'), desc: TX('The moon turns copper-red in Earth’s shadow. Totality ', 'Der Mond färbt sich im Erdschatten kupferrot. Totalität ') + hmB(tot[0]) + '–' + hmB(tot[1]) + TX(', partial from ', ', partiell von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '; ' + where(best.alt, best.az) + TX(' at ', ' um ') + hmB(best.t) + '.' + riseSet, ds };
@@ -3201,9 +3201,9 @@ function overlap(r1, r2, d) {
   const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)) + r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2)) - 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
   return a / (Math.PI * r1 * r1);
 }
-// Solar eclipse around new moon tN, as seen from Berlin (topocentric moon), while the sun is up
+// Solar eclipse around new moon tN, as seen from the place (topocentric moon), while the sun is up
 function solarEclipse(tN) {
-  const at = (t) => { const s = Astro.sunPos(t, BER.lat, BER.lon), m = Astro.moonPos(t, BER.lat, BER.lon), ss = 0.26656 / s.R, sm = Math.asin(1737.4 / (m.dist - 6378 * Math.sin(m.altTrue * RADc))) / RADc;
+  const at = (t) => { const s = Astro.sunPos(t, PLACE.lat, PLACE.lon), m = Astro.moonPos(t, PLACE.lat, PLACE.lon), ss = 0.26656 / s.R, sm = Math.asin(1737.4 / (m.dist - 6378 * Math.sin(m.altTrue * RADc))) / RADc;
     const d = sepDeg(s.altTrue, s.az, m.altTrue, m.az); return { t, s, d, ss, sm, mag: (ss + sm - d) / (2 * ss), up: s.alt > 0 }; };
   let best = null, first = null, last = null;
   for (let t = tN - 5 * HR; t <= tN + 5 * HR; t += 120000) { const q = at(t); if (!q.up || q.mag <= 0) continue; if (!first) first = q; last = q; if (!best || q.mag > best.mag) best = q; }
@@ -3217,10 +3217,10 @@ function solarEclipse(tN) {
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
 const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];
 function nightScan(ds) {
-  const [st, en] = nightWindow(ds), out = [];
+  const [st, en] = nightWindow(ds, PLACE.lat, PLACE.lon), out = [];
   for (let t = st; t <= en; t += 900000) {
     const sg = Astro.sunGeo(t), sun = altAz(sg.ra, sg.dec, sg.gast); if (sun.alt > -5) continue;
-    const mp = Astro.moonPos(t, BER.lat, BER.lon), objs = [{ n: 'moon', alt: mp.altTrue, az: mp.az, m: -12 }];
+    const mp = Astro.moonPos(t, PLACE.lat, PLACE.lon), objs = [{ n: 'moon', alt: mp.altTrue, az: mp.az, m: -12 }];
     for (const p of Astro.planets(t)) objs.push(Object.assign(altAz(p.ra, p.dec, sg.gast), { n: p.n, m: p.m }));
     for (const nm of PAIRSTARS) { const s = SKYCAT.stars.find((x) => x.n === nm); objs.push(Object.assign(altAz(s.ra, s.de, sg.gast), { n: nm === 'Alcyone' ? 'the Pleiades' : nm, m: s.m, star: true })); }
     out.push({ t, sun: sun.alt, objs });
@@ -3250,11 +3250,15 @@ async function computeEvents() {
   }
   // solstices and equinoxes
   const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
-  const EQS = wiki('Equinox', 'Äquinoktium'), SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX, EQS], [90, TX('Longest day', 'Längster Tag'), '', wiki('Summer_solstice', 'Sommersonnenwende')], [180, TX('Autumn equinox', 'Herbstanfang'), EQX, EQS], [270, TX('Shortest day', 'Kürzester Tag'), '', wiki('Winter_solstice', 'Wintersonnenwende')]];
+  const EQS = wiki('Equinox', 'Äquinoktium'), SPRING = [TX('Spring equinox', 'Frühlingsanfang'), EQX, EQS], AUTUMN = [TX('Autumn equinox', 'Herbstanfang'), EQX, EQS];
+  const LONG = [TX('Longest day', 'Längster Tag'), '', wiki('Summer_solstice', 'Sommersonnenwende')], SHORT = [TX('Shortest day', 'Kürzester Tag'), '', wiki('Winter_solstice', 'Wintersonnenwende')];
+  const SEAS = (south() ? [AUTUMN, SHORT, SPRING, LONG] : [SPRING, LONG, AUTUMN, SHORT]).map((x, i) => [i * 90, ...x]); // the seasons are the other way round in the south
   for (const [L, title, txt, src] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
-    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
-    for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, BER.lat, BER.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } }
-    list.push({ src, t: th, body: 'sun', icon: '☀', title, desc: txt || (TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, lo = 90, th = 0;
+    for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, PLACE.lat, PLACE.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } if (p.alt < lo) lo = p.alt; }
+    list.push({ src, t: th, body: 'sun', icon: '☀', title, desc: txt || (a < 0 ? TX('The sun stays below the horizon all day: the polar night.', 'Die Sonne bleibt den ganzen Tag unter dem Horizont: Polarnacht.')
+      : a === d0 && b === d0 + 288 * 300000 ? TX('The sun does not set: daylight all day and all night, the sun between ', 'Die Sonne geht nicht unter: Tag und Nacht hell, die Sonne zwischen ') + Math.round(lo) + TX('° and ', '° und ') + Math.round(hi) + TX('° high.', '° hoch.')
+      : TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   // planets: oppositions of Mars, Jupiter, Saturn; greatest elongations of Mercury and Venus
@@ -3306,7 +3310,7 @@ async function computeEvents() {
   // meteor showers (SHOWERS, showerRate: below)
   const y0 = +calDay(t0).slice(0, 4);
   for (const y of [y0, y0 + 1]) for (const [name, mo, dd, zhr, ra, de, r] of SHOWERS) {
-    const ds = y + '-' + two(mo) + '-' + two(dd), [st, en] = nightWindow(ds); if (en < t0 || st > t1) continue;
+    const ds = y + '-' + two(mo) + '-' + two(dd), [st, en] = nightWindow(ds, PLACE.lat, PLACE.lon); if (en < t0 || st > t1) continue;
     let best = null;
     for (let t = st; t <= en; t += 1800000) { const q = showerRate([name, mo, dd, zhr, ra, de, r], t); if (q && (!best || q.rate > best.rate)) best = q; }
     if (!best || best.rate < 2) continue;
@@ -3329,7 +3333,7 @@ const showerName = (n) => (GER ? n.replace(/ids$/, 'iden') : n);
 function showerRate(sh, t) {
   const [, , , zhr, ra, de, r] = sh, sg = Astro.sunGeo(t), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt > -12) return null;
   const rad = altAz(ra * RADc, de * RADc, sg.gast); if (rad.alt < 10) return null;
-  const mp = Astro.moonPos(t, BER.lat, BER.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, lm = 4.2 - 1.2 * mf; // moonlight hides the faint ones
+  const mp = Astro.moonPos(t, PLACE.lat, PLACE.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, lm = 4.2 - 1.2 * mf; // moonlight hides the faint ones
   return { t, rate: zhr * Math.sin(rad.alt * RADc) * Math.pow(r, lm - 6.5), rad, mf };
 }
 // The showers active on the night of a track (its peak night, or up to two nights either side, at 40% less per night away),
@@ -3345,9 +3349,9 @@ function meteorsFor(tr, ds) {
   }
   tr._met = { ds, list }; return list;
 }
-// Rarer events: eclipses seen from Berlin, supermoons, Mars at opposition (every 26 months or so) and two planets
+// Rarer events: eclipses seen from the place, supermoons, Mars at opposition (every 26 months or so) and two planets
 // passing very close. Each gets how often it happens and when the last one was, from the same kind of event over the
-// past 20 years (eclipses as seen from Berlin); those that come about every 1½ years or less often are highlighted as
+// past 20 years (eclipses as seen from the place); those that come about every 1½ years or less often are highlighted as
 // rare (supermoons, about twice a year, are not). Close planet pairs have no history and always count as rare.
 const RARE = new Set(['lunar-total', 'lunar-partial', 'lunar-pen', 'solar', 'supermoon', 'opp-Mars', 'pair-close']), HIST_Y = 20;
 async function eventHistory(t0, gen) {
@@ -3367,12 +3371,12 @@ async function eventHistory(t0, gen) {
   }
   return h;
 }
-// "About every 3 years from Berlin · last one 5 years ago"
+// "About every 3 years from here · last one 5 years ago"
 function rareLine(e) {
   const r = e.rare; if (!r || !r.hist) return '';
   const per = r.n ? HIST_Y / r.n : Infinity, yrs = Math.round(per);
-  const often = !r.n ? (r.local ? TX('None seen from Berlin in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren von Berlin aus keine') : TX('None in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren keine'))
-    : (per < 0.75 ? TX('About ' + Math.round(1 / per) + ' a year', 'Etwa ' + Math.round(1 / per) + '-mal im Jahr') : per < 1.5 ? TX('About once a year', 'Etwa einmal im Jahr') : TX('About every ' + yrs + ' years', 'Etwa alle ' + yrs + ' Jahre')) + (r.local ? TX(' from Berlin', ' von Berlin aus') : '');
+  const often = !r.n ? (r.local ? TX('None seen from here in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren von hier aus keine') : TX('None in the past ' + HIST_Y + ' years', 'In den letzten ' + HIST_Y + ' Jahren keine'))
+    : (per < 0.75 ? TX('About ' + Math.round(1 / per) + ' a year', 'Etwa ' + Math.round(1 / per) + '-mal im Jahr') : per < 1.5 ? TX('About once a year', 'Etwa einmal im Jahr') : TX('About every ' + yrs + ' years', 'Etwa alle ' + yrs + ' Jahre')) + (r.local ? TX(' from here', ' von hier aus') : '');
   let last = '';
   if (r.prevDs) last = TX('the one before on ', 'das vorige am ') + fmtDay(r.prevDs);
   else if (r.prev != null) {
@@ -3382,8 +3386,8 @@ function rareLine(e) {
   }
   return often + (last ? ' · ' + last : '');
 }
-// the night's moon track for central Berlin (used before any search)
-function trackFor0(ds) { const [st, en] = nightWindow(ds); return Core.makeTrack(Astro, st, en, 5, BER.lat, BER.lon, 'moon'); }
+// the night's moon track at the place (used before any search)
+function trackFor0(ds) { const [st, en] = nightWindow(ds, PLACE.lat, PLACE.lon); return Core.makeTrack(Astro, st, en, 5, PLACE.lat, PLACE.lon, 'moon'); }
 function renderEvents() {
   const el = $('events'); if (!el) return;
   if (!EV.list) { el.innerHTML = '<span class="muted">' + TX('Working out the coming year …', 'Berechne das kommende Jahr …') + '</span>'; return; }

@@ -17,6 +17,11 @@ module.exports = [
   { eval: `const f = ${hm('Australia/Sydney')}, tr = __S.track; [__ev.place.tz, __S.lat, __S.date, document.getElementById('dateLabel').textContent, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1])]`,
     label: 'Sydney: tonight, the time now and the night from 16:00 to 08:00, in Sydney time',
     expect: (v) => (v[0] === 'Australia/Sydney' && v[1] === -33.8688 && v[2] === '2026-12-24' && v[3] === 'Tonight' && v[4] === '21:05' && v[5] === '16:00' && v[6] === '08:00') || v },
+  // events for Sydney: the seasons the southern way round, sunrise and sunset in Sydney time (timeanddate: 05:42 and 20:05
+  // on 22 December 2027)
+  { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 },
+  { eval: "__ev.list().filter((e) => e.body === 'sun' && e.icon === '☀').map((e) => e.ds.slice(0, 7) + ' ' + e.title + (/Longest/.test(e.title) ? ' | ' + e.desc : ''))", label: 'Sydney: autumn in March, the shortest day in June, the longest in December',
+    expect: (v) => (v.length === 4 && /^2027-03 Autumn equinox$/.test(v[0]) && /^2027-06 Shortest day$/.test(v[1]) && /^2027-09 Spring equinox$/.test(v[2]) && /^2027-12 Longest day \| Sunrise 05:4\d, sunset 20:0\d/.test(v[3])) || v },
   // the same moment just before 09:00 there: still last night
   ...go(SYD, '2026-12-24T21:50:00Z'),
   { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },
@@ -25,6 +30,9 @@ module.exports = [
   ...go('69.6492,18.9553,Europe/Oslo', '2026-12-20T15:00:00Z'),
   { eval: `const f = ${hm('Europe/Oslo')}, w = (ds) => __ev.nightWindow(ds).map(f).join('–'); [w('2026-12-20'), w('2026-11-24'), w('2026-02-10'), w('2026-06-21'), f(__S.track.t[0]), f(__S.track.t[__S.track.n - 1])]`,
     label: 'Tromsø nights: polar night, late autumn, winter, midsummer; tonight\'s timeline', expect: (v) => (v.slice(0, 4).join() === '13:00–10:00,14:00–09:00,16:00–08:00,16:00–08:00' && v[4] === '13:00' && v[5] === '10:00') || v },
+  { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 },
+  { eval: "__ev.list().filter((e) => e.icon === '☀' && /day/.test(e.title)).map((e) => e.ds.slice(0, 7) + ' ' + e.title + ': ' + e.desc)", label: 'Tromsø: no sunrise on the shortest day, no sunset on the longest',
+    expect: (v) => (v.length === 2 && /^2026-12 Shortest day: The sun stays below the horizon all day/.test(v[0]) && /^2027-06 Longest day: The sun does not set: .* between \d+° and 44° high/.test(v[1])) || v },
   { eval: `const f = ${hm('Europe/Oslo')}, w = (ds) => __ev.dayWindow(ds).map(f).join('–'); [w('2026-06-21'), w('2026-12-20')]`, label: 'Tromsø days: the midnight sun, and no sunrise',
     expect: (v) => (v[0] === '00:00–00:00' && v[1] === '08:00–16:00') || v },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); await new Promise((r) => setTimeout(r, 300)); document.getElementById('moonSum').textContent", label: 'sun mode in the polar night', expect: (v) => /does not rise/.test(v) || v },
