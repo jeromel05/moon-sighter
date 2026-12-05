@@ -565,33 +565,45 @@ const Core = (function () {
   const NB = 720;            // azimuth bins (0.5 deg)
   const BIN = 360 / NB;
 
-  // ---------------- time (Berlin) ----------------
-  const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  // Berlin's offset from UTC changes only on whole UTC hours (01:00 UTC at the switch to and from summer time), so it is
-  // looked up once per hour and kept: Intl's formatToParts is slow, and drawing a night asks for hundreds of times.
-  const OFFS = new Map();
-  function berlinParts(ms) {
-    const hk = Math.floor(ms / 3600000); let off = OFFS.get(hk);
+  // ---------------- time (the place's time zone) ----------------
+  // Every clock time and calendar date the app shows is in the place's own time zone (Berlin until told otherwise).
+  // The offset from UTC is looked up once per quarter hour and kept: Intl's formatToParts is slow, and drawing a night
+  // asks for hundreds of times. Zones switch on quarter hours of UTC (Lord Howe moves its clocks by half an hour at
+  // 15:30 UTC, Chatham sits at +12:45), so the offset is the same throughout each quarter hour.
+  const Q = 900000, mkFmt = (tz) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let ZONE = 'Europe/Berlin', dtf = mkFmt(ZONE); const OFFS = new Map();
+  // switch the time zone; false (and nothing changes) if the browser does not know it
+  function setZone(tz) {
+    if (tz === ZONE) return true; let f; try { f = mkFmt(tz); } catch (e) { return false; }
+    ZONE = tz; dtf = f; OFFS.clear(); return true;
+  }
+  const zone = () => ZONE;
+  function offsetMs(ms) { // the zone's offset from UTC at the instant ms
+    const qk = Math.floor(ms / Q); let off = OFFS.get(qk);
     if (off === undefined) {
-      const p = {}; for (const x of dtf.formatToParts(new Date(hk * 3600000))) p[x.type] = x.value;
-      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - hk * 3600000;
-      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(hk, off);
+      const p = {}; for (const x of dtf.formatToParts(new Date(qk * Q))) p[x.type] = x.value;
+      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - qk * Q;
+      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(qk, off);
     }
-    const d = new Date(ms + off);
+    return off;
+  }
+  function localParts(ms) {
+    const d = new Date(ms + offsetMs(ms));
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
   }
-  function berlinOffsetMs(utc) {
-    const p = berlinParts(utc);
-    return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(utc / 1000) * 1000;
-  }
-  function berlinToUTC(y, m, d, h, mi) {
-    const naive = Date.UTC(y, m - 1, d, h, mi);
-    const u = naive - berlinOffsetMs(naive - 3600000);
-    return naive - berlinOffsetMs(u);
+  // The instant a clock in the zone shows y-m-d h:mi. The offsets a day before and a day after are the only candidates
+  // (zones switch at most once in two days). A time shown twice, when the clocks go back, gives the earlier instant; a time
+  // skipped when they go forward gives the instant as far past the switch as the time was (02:30 on the spring switch in
+  // Berlin is 03:30), so the start of a day whose midnight is skipped (Chile, Cuba) is the first moment of that day.
+  function localToUTC(y, m, d, h, mi) {
+    const naive = Date.UTC(y, m - 1, d, h, mi), oa = offsetMs(naive - 86400000), ob = offsetMs(naive + 86400000);
+    const ua = naive - oa, ub = naive - ob, okA = offsetMs(ua) === oa, okB = offsetMs(ub) === ob;
+    if (okA && okB) return Math.min(ua, ub);
+    return okB && !okA ? ub : ua;
   }
   const two = (n) => (n < 10 ? '0' : '') + n;
-  function fmtHM(ms) { const p = berlinParts(ms); return two(p.h) + ':' + two(p.mi); }
-  function fmtDate(ms) { const p = berlinParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+  function fmtHM(ms) { const p = localParts(ms); return two(p.h) + ':' + two(p.mi); }
+  function fmtDate(ms) { const p = localParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 
   // ---------------- tag handling ----------------
   const ROAD_OK = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'footway', 'path', 'cycleway', 'track', 'primary_link', 'secondary_link', 'tertiary_link']);
@@ -1255,7 +1267,7 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
 })();
 
 </script>
@@ -1356,8 +1368,8 @@ const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m %
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
 const compass = (az) => (GER ? ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'] : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'])[(Math.round(az / 22.5) % 16 + 16) % 16];
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
-function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.localToUTC(y, m, d, 16, 0), Core.localToUTC(n[0], n[1], n[2], 8, 0)]; }
+function tonightStr() { const p = Core.localParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
@@ -1376,11 +1388,11 @@ const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18
 // sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
 function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
-function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function todayStr() { const p = Core.localParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }
 // daytime: from an hour before sunrise to an hour after sunset, on whole hours
 function dayWindow(str) {
-  const [y, m, d] = str.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
+  const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
   for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
   return [t0 + Math.floor((a - t0) / H - 1) * H, t0 + Math.ceil((b - t0) / H + 1) * H];
@@ -1912,7 +1924,7 @@ async function computeNights() {
     let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
     const see = best ? v.clr.slice(bi * tr.n, (bi + 1) * tr.n) : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
-    const ph = Astro.phase(Core.berlinToUTC(...ds.split('-').map(Number), 22, 0));
+    const ph = Astro.phase(Core.localToUTC(...ds.split('-').map(Number), 22, 0));
     rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !!S.horLeaf && leafOn(ds) });
     await tick(); if (gen !== S.nightsGen || !S.hor || body !== S.body) return;
   }
@@ -1940,7 +1952,7 @@ function renderMoonSummary() {
     const segs = upSegments(tr), a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
     head = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>';
   } else {
-    const nm = phaseNm(Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)));
+    const nm = phaseNm(Astro.phase(Core.localToUTC(...S.date.split('-').map(Number), 22, 0)));
     head = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr);
   }
   const el = $('moonSum'); el._full = head + max; el._short = head; fitLine(el);
@@ -1966,7 +1978,7 @@ function drawTimeline() {
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   const cloudy = !!(cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1]));
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
-  for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
+  for (let k = 0; k < tr.n; k++) { const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
@@ -1979,7 +1991,7 @@ function drawTimeline() {
   // rain: short slanted streaks falling from the cloud band, the likelier the stronger
   c.lineWidth = 1.3; c.lineCap = 'round';
   for (let k = 0; k < tr.n - 1; k++) {
-    const p = Core.berlinParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
+    const p = Core.localParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
     const cl = cloudAt(tr.t[k]); if (!cl || !((cl.pp != null && cl.pp >= 30) || (cl.pr != null && cl.pr >= 0.1))) continue;
     const x = X(k), y = T + 11 + (p.mi / 20 % 2) * 4; c.strokeStyle = 'rgba(110,175,255,' + Math.min(1, 0.35 + (cl.pp != null ? cl.pp : 60) / 120).toFixed(2) + ')';
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
@@ -2461,7 +2473,7 @@ function streetLine(i) {
       hb = new Float32Array(NB); Core.horizonAt(S.scene, mx, my, S.eye, 600, hb, 0); Core.treesAt(S.scene, mx, my, S.eye, 600, hb, new Float32Array(hb), 0); at = 0; } // bare trees: conifers only
     ALIGN.street = Core.streetAt(S.scene, mx, my, sd >= 0 ? C.name[i] : '');
     const [y, m, d] = todayStr().split('-').map(Number);
-    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(hb, at, az), Core.berlinToUTC(y, m, d, 0, 0), 366) : [];
+    ALIGN.runs = ALIGN.street ? Core.sunAlignments(Astro, S.lat, S.lon, ALIGN.street.bearing, (az) => Core.maxHorizon(hb, at, az), Core.localToUTC(y, m, d, 0, 0), 366) : [];
   }
   // only the next time (the run that starts first; it may be going on now), in one short line
   const r = ALIGN.runs.reduce((a, x) => (!a || x.first < a.first ? x : a), null); if (!r) return '';
@@ -2510,7 +2522,7 @@ function drawPano() {
     if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
     const rgb = isSun() ? sunRGB(tr.alt[k]) : Bd().rgb; c.fillStyle = ok ? 'rgba(' + rgb + ',' + (act ? 1 : 0.4) + ')' : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
-    const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
+    const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees, only while they are in leaf (green), then buildings
   const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor(az / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
@@ -2667,10 +2679,10 @@ const cv3 = $('v3');
 const V3D = { sky: [Math.PI, 0.42], orbit: [-0.6, 0.38] }; // default [yaw, pitch]: sky looks south from a little above
 const DAY = 86400000, SPAN_D = 30, SLIDE_MS = 600000; // scrubber step: 10 min
 const V3 = { view: 'sky', ang: { sky: V3D.sky.slice(), orbit: V3D.orbit.slice() }, zoom: { sky: 1, orbit: 1 }, t: 0, t0: 0, t1: 0, playing: false, passes: new Map(), orbKey: '', orb: null, capAt: 0, capKey: '', stars: false, w: 0, h: 0, dpr: 0, queued: false };
-function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.berlinToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
+function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.localToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
 function cur3Time() {
   if (S.track && S.track.n) return S.track.t[Math.max(0, Math.min(S.track.n - 1, S.tIdx))];
-  const [y, m, d] = S.date.split('-').map(Number); return Core.berlinToUTC(y, m, d, 22, 0);
+  const [y, m, d] = S.date.split('-').map(Number); return Core.localToUTC(y, m, d, 22, 0);
 }
 function setT3(t) { range3(); V3.t = Math.max(V3.t0, Math.min(V3.t1, t)); $('v3slider').value = Math.round((V3.t - V3.t0) / SLIDE_MS); }
 // follows the page's date and timeline, except while playing
@@ -2678,8 +2690,8 @@ function sync3D() { if (!S.date) return; if (V3.playing) range3(); else setT3(cu
 function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requestAnimationFrame(() => { V3.queued = false; draw3D(); }); }
 // the night a moment belongs to: before noon counts as the previous evening's night
 // calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
-function calDay(t) { const p = Core.berlinParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
-function nightOf(t) { const p = Core.berlinParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
+function calDay(t) { const p = Core.localParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function nightOf(t) { const p = Core.localParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
 const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
 // perspective projection: yaw around the vertical axis, then tilt the camera down by pitch
 function camera() {
@@ -2775,7 +2787,7 @@ function shadeSphere(c, kind, x, y, rpx, sun, cam) {
 }
 // One full moon pass (rise to set) for the night starting on date ds: the culmination closest to that midnight.
 function moonPass(ds) {
-  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), step = 600000, n = 48 * 6 + 1, midnight = 24 * 6; // 10-min samples over 48 h from 00:00
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), step = 600000, n = 48 * 6 + 1, midnight = 24 * 6; // 10-min samples over 48 h from 00:00
   const T = [], A = [], Z = [];
   for (let i = 0; i < n; i++) { const ms = t0 + i * step, p = Astro.moonPos(ms, S.lat, S.lon); T.push(ms); A.push(p.alt); Z.push(p.az); }
   let best = -1; for (let i = 1; i < n - 1; i++) if (A[i] > 0 && A[i] >= A[i - 1] && A[i] > A[i + 1] && (best < 0 || Math.abs(i - midnight) < Math.abs(best - midnight))) best = i;
@@ -2786,7 +2798,7 @@ function moonPass(ds) {
 }
 // the sun's pass on calendar day ds (sunrise to sunset); every point counts, so `dark` is always true
 function sunPass(ds) {
-  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), pts = [];
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), pts = [];
   for (let i = 0; i <= 288; i++) { const t = t0 + i * 300000, p = Astro.sunPos(t, S.lat, S.lon); if (p.alt > -0.27) pts.push({ t, alt: p.alt, az: p.az, dark: true }); }
   return pts.length > 1 ? { ds, pts, top: pts.reduce((a, b) => (b.alt > a.alt ? b : a)) } : null;
 }
@@ -2887,7 +2899,7 @@ function drawSky(c, W, H, sun) {
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
     const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
-    pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
+    pts.forEach(({ p, q }) => { const bp = Core.localParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
     const sc = sunRGB(sun.alt); if (isSun()) { c.strokeStyle = 'rgba(' + sc + ',.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(' + sc + ',.75)'); g.addColorStop(1, 'rgba(' + sc + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = 'rgb(' + sc.map((v) => Math.min(255, v + 25)) + ')'; /* the sun itself, reddening as it sets */ c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
@@ -3011,7 +3023,7 @@ function draw3D() {
     c.fillRect(0, 0, W, H);
     if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   }
-  const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
+  const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.localParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
   const el = $('v3t'); fitClock3(el);
   el.innerHTML = clock3(fmtDay(ds, true), two(bp.h) + ':' + two(bp.mi), isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
@@ -3026,7 +3038,7 @@ function fitClock3(el) {
   const c = (fitClock3.cv = fitClock3.cv || document.createElement('canvas')).getContext('2d'), fnt = (e) => { const s = getComputedStyle(e); return s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; };
   const fb = fnt(el.querySelector('b')), fn = fnt(el), widest = (arr, f) => { c.font = f; let w = -1, best = ''; for (const t of arr) { const x = c.measureText(t).width; if (x > w) { w = x; best = t; } } return best; };
   const days = [], hms = [], degs = [];
-  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
+  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.localParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
   for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) hms.push(two(h) + ':' + two(m)); // every minute: playing shows any, and digits differ in width
   for (let a = 1; a <= 90; a++) degs.push(a + '° ');
   const body = isSun() ? TX('sun ', 'Sonne ') : TX('moon ', 'Mond '), up = body + widest(degs, fn) + widest([...Array(16)].map((_, k) => compass(k * 22.5)), fn);
@@ -3208,13 +3220,13 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) {
     const e = solarEclipse(t); if (e) list.push(e);
     const ds = calDay(t), [y, m, d] = ds.split('-').map(Number); // no moonlight for a few nights around new moon
-    list.push({ src: wiki('New_moon', 'Neumond'), t: Core.berlinToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
+    list.push({ src: wiki('New_moon', 'Neumond'), t: Core.localToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
   }
   // solstices and equinoxes
   const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
   const EQS = wiki('Equinox', 'Äquinoktium'), SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX, EQS], [90, TX('Longest day', 'Längster Tag'), '', wiki('Summer_solstice', 'Sommersonnenwende')], [180, TX('Autumn equinox', 'Herbstanfang'), EQX, EQS], [270, TX('Shortest day', 'Kürzester Tag'), '', wiki('Winter_solstice', 'Wintersonnenwende')]];
   for (const [L, title, txt, src] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
-    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
     for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, BER.lat, BER.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } }
     list.push({ src, t: th, body: 'sun', icon: '☀', title, desc: txt || (TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
   }
@@ -3230,7 +3242,7 @@ async function computeEvents() {
     let e0 = el(t0 - 24 * HR), e1 = el(t0);
     for (let t = t0 + 24 * HR; t <= t1; t += 24 * HR) {
       const e2 = el(t);
-      if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0);
+      if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0);
         let when = null; // the planet when the sun is 6° below the horizon (dusk or dawn)
         for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, sg = Astro.sunGeo(tt), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt < -6 && ((east && k > 144) || (!east && k < 144))) { const p = pl(tt, n); when = Object.assign({ t: tt }, altAz(p.ra, p.dec, sg.gast)); if (!east) continue; break; } }
         if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ src: wiki('Elongation_(astronomy)', 'Elongation_(Astronomie)'), t: when.t, body: 'moon', icon: '🪐', title: plName(n) + (east ? TX(' in the evening sky', ' am Abendhimmel') : TX(' in the morning sky', ' am Morgenhimmel')), desc: plName(n) + TX(' is at its farthest from the sun (', ' steht am weitesten von der Sonne entfernt (') + Math.round(e1) + '°): ' + where(when.alt, when.az) + TX(' at ', ' um ') + hmB(when.t) + (east ? TX(', after sunset.', ', nach Sonnenuntergang.') : TX(', before sunrise.', ', vor Sonnenaufgang.')) + (n === 'Mercury' ? TX(' The best chance this season to catch it.', ' Die beste Gelegenheit dieser Saison, ihn zu sehen.') : ''), ds: east ? ds : addDays(ds, -1) });
@@ -3456,7 +3468,7 @@ function meteorsSoon() {
 // but a moment in the morning must not read as the day before ("Moon near Jupiter at 07:15" on Sunday happens on Monday):
 // it is listed under its own date; the small hours (before 05:00) under both days of their night ("Sun 13 – Mon 14 Dec").
 function evDay(e) {
-  const day = calDay(e.t); if (day === e.ds || Core.berlinParts(e.t).h >= 5) return fmtDay(day, true);
+  const day = calDay(e.t); if (day === e.ds || Core.localParts(e.t).h >= 5) return fmtDay(day, true);
   const short = new Date(e.ds + 'T12:00:00Z').toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
   return (e.ds.slice(0, 7) === day.slice(0, 7) ? short : fmtDay(e.ds, true)) + ' – ' + fmtDay(day, true);
 }

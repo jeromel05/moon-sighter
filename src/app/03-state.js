@@ -22,8 +22,8 @@ const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m %
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
 const compass = (az) => (GER ? ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'] : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'])[(Math.round(az / 22.5) % 16 + 16) % 16];
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
-function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.localToUTC(y, m, d, 16, 0), Core.localToUTC(n[0], n[1], n[2], 8, 0)]; }
+function tonightStr() { const p = Core.localParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
@@ -42,11 +42,11 @@ const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18
 // sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
 function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
-function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function todayStr() { const p = Core.localParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }
 // daytime: from an hour before sunrise to an hour after sunset, on whole hours
 function dayWindow(str) {
-  const [y, m, d] = str.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
+  const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
   for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
   return [t0 + Math.floor((a - t0) / H - 1) * H, t0 + Math.ceil((b - t0) / H + 1) * H];

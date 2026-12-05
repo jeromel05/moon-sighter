@@ -138,7 +138,7 @@ async function computeNights() {
     let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
     const see = best ? v.clr.slice(bi * tr.n, (bi + 1) * tr.n) : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
-    const ph = Astro.phase(Core.berlinToUTC(...ds.split('-').map(Number), 22, 0));
+    const ph = Astro.phase(Core.localToUTC(...ds.split('-').map(Number), 22, 0));
     rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !!S.horLeaf && leafOn(ds) });
     await tick(); if (gen !== S.nightsGen || !S.hor || body !== S.body) return;
   }

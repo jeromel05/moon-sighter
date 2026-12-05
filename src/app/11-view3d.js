@@ -5,10 +5,10 @@ const cv3 = $('v3');
 const V3D = { sky: [Math.PI, 0.42], orbit: [-0.6, 0.38] }; // default [yaw, pitch]: sky looks south from a little above
 const DAY = 86400000, SPAN_D = 30, SLIDE_MS = 600000; // scrubber step: 10 min
 const V3 = { view: 'sky', ang: { sky: V3D.sky.slice(), orbit: V3D.orbit.slice() }, zoom: { sky: 1, orbit: 1 }, t: 0, t0: 0, t1: 0, playing: false, passes: new Map(), orbKey: '', orb: null, capAt: 0, capKey: '', stars: false, w: 0, h: 0, dpr: 0, queued: false };
-function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.berlinToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
+function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.localToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
 function cur3Time() {
   if (S.track && S.track.n) return S.track.t[Math.max(0, Math.min(S.track.n - 1, S.tIdx))];
-  const [y, m, d] = S.date.split('-').map(Number); return Core.berlinToUTC(y, m, d, 22, 0);
+  const [y, m, d] = S.date.split('-').map(Number); return Core.localToUTC(y, m, d, 22, 0);
 }
 function setT3(t) { range3(); V3.t = Math.max(V3.t0, Math.min(V3.t1, t)); $('v3slider').value = Math.round((V3.t - V3.t0) / SLIDE_MS); }
 // follows the page's date and timeline, except while playing
@@ -16,8 +16,8 @@ function sync3D() { if (!S.date) return; if (V3.playing) range3(); else setT3(cu
 function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requestAnimationFrame(() => { V3.queued = false; draw3D(); }); }
 // the night a moment belongs to: before noon counts as the previous evening's night
 // calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
-function calDay(t) { const p = Core.berlinParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
-function nightOf(t) { const p = Core.berlinParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
+function calDay(t) { const p = Core.localParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function nightOf(t) { const p = Core.localParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
 const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
 // perspective projection: yaw around the vertical axis, then tilt the camera down by pitch
 function camera() {

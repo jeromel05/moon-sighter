@@ -110,13 +110,13 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t)), t0, t1, 6 * HR)) {
     const e = solarEclipse(t); if (e) list.push(e);
     const ds = calDay(t), [y, m, d] = ds.split('-').map(Number); // no moonlight for a few nights around new moon
-    list.push({ src: wiki('New_moon', 'Neumond'), t: Core.berlinToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
+    list.push({ src: wiki('New_moon', 'Neumond'), t: Core.localToUTC(y, m, d, 22, 0), body: 'moon', icon: '✧', title: TX('New moon: dark nights', 'Neumond: dunkle Nächte'), desc: TX('From ', 'Vom ') + fmtDay(addDays(ds, -2)) + TX(' to ', ' bis ') + fmtDay(addDays(ds, 2)) + TX(' the moon is out of the way: the darkest nights of the month, best for stars and faint meteors.', ' stört der Mond nicht: die dunkelsten Nächte des Monats, am besten für Sterne und schwache Sternschnuppen.'), ds });
   }
   // solstices and equinoxes
   const EQX = TX('Day and night are about equal. The sun rises due east and sets due west, so east–west streets line up with sunrise and sunset.', 'Tag und Nacht sind etwa gleich lang. Die Sonne geht genau im Osten auf und im Westen unter, daher liegen Ost-West-Straßen in einer Linie mit Sonnenauf- und -untergang.');
   const EQS = wiki('Equinox', 'Äquinoktium'), SEAS = [[0, TX('Spring equinox', 'Frühlingsanfang'), EQX, EQS], [90, TX('Longest day', 'Längster Tag'), '', wiki('Summer_solstice', 'Sommersonnenwende')], [180, TX('Autumn equinox', 'Herbstanfang'), EQX, EQS], [270, TX('Shortest day', 'Kürzester Tag'), '', wiki('Winter_solstice', 'Wintersonnenwende')]];
   for (const [L, title, txt, src] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
-    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, th = 0;
     for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, BER.lat, BER.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } }
     list.push({ src, t: th, body: 'sun', icon: '☀', title, desc: txt || (TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
   }
@@ -132,7 +132,7 @@ async function computeEvents() {
     let e0 = el(t0 - 24 * HR), e1 = el(t0);
     for (let t = t0 + 24 * HR; t <= t1; t += 24 * HR) {
       const e2 = el(t);
-      if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.berlinToUTC(y, m, d, 0, 0);
+      if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0);
         let when = null; // the planet when the sun is 6° below the horizon (dusk or dawn)
         for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, sg = Astro.sunGeo(tt), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt < -6 && ((east && k > 144) || (!east && k < 144))) { const p = pl(tt, n); when = Object.assign({ t: tt }, altAz(p.ra, p.dec, sg.gast)); if (!east) continue; break; } }
         if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ src: wiki('Elongation_(astronomy)', 'Elongation_(Astronomie)'), t: when.t, body: 'moon', icon: '🪐', title: plName(n) + (east ? TX(' in the evening sky', ' am Abendhimmel') : TX(' in the morning sky', ' am Morgenhimmel')), desc: plName(n) + TX(' is at its farthest from the sun (', ' steht am weitesten von der Sonne entfernt (') + Math.round(e1) + '°): ' + where(when.alt, when.az) + TX(' at ', ' um ') + hmB(when.t) + (east ? TX(', after sunset.', ', nach Sonnenuntergang.') : TX(', before sunrise.', ', vor Sonnenaufgang.')) + (n === 'Mercury' ? TX(' The best chance this season to catch it.', ' Die beste Gelegenheit dieser Saison, ihn zu sehen.') : ''), ds: east ? ds : addDays(ds, -1) });
@@ -358,7 +358,7 @@ function meteorsSoon() {
 // but a moment in the morning must not read as the day before ("Moon near Jupiter at 07:15" on Sunday happens on Monday):
 // it is listed under its own date; the small hours (before 05:00) under both days of their night ("Sun 13 – Mon 14 Dec").
 function evDay(e) {
-  const day = calDay(e.t); if (day === e.ds || Core.berlinParts(e.t).h >= 5) return fmtDay(day, true);
+  const day = calDay(e.t); if (day === e.ds || Core.localParts(e.t).h >= 5) return fmtDay(day, true);
   const short = new Date(e.ds + 'T12:00:00Z').toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
   return (e.ds.slice(0, 7) === day.slice(0, 7) ? short : fmtDay(e.ds, true)) + ' – ' + fmtDay(day, true);
 }

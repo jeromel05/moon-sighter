@@ -31,12 +31,12 @@ test('planet positions match PyEphem (0.1°)', () => {
 });
 
 test('Berlin time handles daylight saving', () => {
-  const hm = (y, m, d, h, mi) => { const p = Core.berlinParts(Core.berlinToUTC(y, m, d, h, mi)); return [p.y, p.m, p.d, p.h, p.mi]; };
+  const hm = (y, m, d, h, mi) => { const p = Core.localParts(Core.localToUTC(y, m, d, h, mi)); return [p.y, p.m, p.d, p.h, p.mi]; };
   assert.deepEqual(hm(2026, 3, 28, 22, 0), [2026, 3, 28, 22, 0]); // the evening before summer time starts
   assert.deepEqual(hm(2026, 3, 29, 4, 0), [2026, 3, 29, 4, 0]); // after the switch
   assert.deepEqual(hm(2026, 10, 25, 4, 0), [2026, 10, 25, 4, 0]); // after winter time starts
-  assert.equal(Core.berlinToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 10, 0)); // CEST is UTC+2
-  assert.equal(Core.berlinToUTC(2026, 1, 1, 12, 0), Date.UTC(2026, 0, 1, 11, 0)); // CET is UTC+1
+  assert.equal(Core.localToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 10, 0)); // CEST is UTC+2
+  assert.equal(Core.localToUTC(2026, 1, 1, 12, 0), Date.UTC(2026, 0, 1, 11, 0)); // CET is UTC+1
   assert.equal(Core.fmtHM(Date.UTC(2026, 6, 1, 10, 5)), '12:05');
 });
 
@@ -105,7 +105,7 @@ test('a building with no height at all: sheds and garages are low, a house two s
 });
 
 test('the moon track samples the night every 5 minutes', () => {
-  const st = Core.berlinToUTC(2026, 11, 24, 16, 0), en = Core.berlinToUTC(2026, 11, 25, 8, 0);
+  const st = Core.localToUTC(2026, 11, 24, 16, 0), en = Core.localToUTC(2026, 11, 25, 8, 0);
   const tr = Core.makeTrack(Astro, st, en, 5, LAT, LON), sun = Core.makeTrack(Astro, st, en, 5, LAT, LON, 'sun');
   assert.equal(tr.n, 16 * 12 + 1);
   assert.ok(Math.max(...tr.alt) > 55, 'the full moon of 24 Nov 2026 stands high'); // it culminates near 63°
@@ -113,7 +113,7 @@ test('the moon track samples the night every 5 minutes', () => {
 });
 
 test('sun along a street: an east–west street lines up near the equinoxes, a north–south one never', () => {
-  const day0 = Core.berlinToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
+  const day0 = Core.localToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
   const ew = Core.sunAlignments(Astro, 52.5, 13.4, 90, flat, day0, 365);
   assert.deepEqual(ew.map((r) => (r.set ? 'set ' : 'rise ') + month(r.best.j)), ['rise 3', 'set 3', 'rise 9', 'set 9']);
   for (const r of ew) assert.ok(r.best.alt > 1.8 && r.best.alt < 7.5, 'low over the skyline: ' + r.best.alt.toFixed(1) + '°');
@@ -200,11 +200,11 @@ test('Berlin clock time (cached per hour) matches Intl, across the switches to a
     const start = Date.UTC(y, m - 1, 24); for (let k = 0; k < 8 * 24 * 4; k++) times.push(start + k * 900000 + 37000);
   }
   let s = 7; for (let k = 0; k < 5000; k++) { s = (s * 16807) % 2147483647; times.push(Date.UTC(2020, 0, 1) + (s % (30 * 365 * 86400)) * 1000); }
-  for (const ms of times) { const p = Core.berlinParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), new Date(ms).toISOString()); }
+  for (const ms of times) { const p = Core.localParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), new Date(ms).toISOString()); }
 });
 
 test('visibility gives the same clearances as checking each spot with maxHorizon', () => {
-  const NB = Core.NB, N = 40, t0 = Core.berlinToUTC(2026, 11, 24, 16, 0);
+  const NB = Core.NB, N = 40, t0 = Core.localToUTC(2026, 11, 24, 16, 0);
   const tr = Core.makeTrack(Astro, t0, t0 + 16 * 3600000, 5, LAT, LON, 'moon'), hor = new Float32Array(N * NB);
   let s = 3; for (let i = 0; i < hor.length; i++) { s = (s * 16807) % 2147483647; hor[i] = (s % 6000) / 100; }
   for (let k = 0; k < 6; k++) tr.az[k] = [0.1, 359.9, 359.8, 0.27, 180, 359.73][k]; // across north, where the bins wrap
@@ -228,4 +228,60 @@ test('a scene packed for a worker gives exactly the same skylines', () => {
   const [b1, l1] = run(sc), [b2, l2] = run(w);
   assert.deepEqual(b2, b1); assert.deepEqual(l2, l1);
   assert.ok(l1.some((v, i) => v > b1[i]), 'the trees show in the in-leaf skyline');
+});
+
+// ---------- time zones other than Berlin (the place's own time zone) ----------
+// zones with half-hour and 45-minute offsets, half-hour daylight saving (Lord Howe), switches at midnight (Santiago,
+// Havana), a two-hour switch (Troll), the southern hemisphere and zones without daylight saving
+const ZONES = ['Australia/Sydney', 'Australia/Adelaide', 'Asia/Kathmandu', 'Australia/Lord_Howe', 'Pacific/Chatham', 'America/Santiago',
+  'America/Havana', 'Antarctica/Troll', 'America/St_Johns', 'Pacific/Fiji', 'Asia/Singapore', 'Europe/Oslo', 'America/New_York', 'Europe/Berlin'];
+const inZone = (tz, fn) => { assert.ok(Core.setZone(tz), tz); try { fn(); } finally { Core.setZone('Europe/Berlin'); } };
+const intlParts = (tz) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  return (ms) => { const p = {}; for (const x of f.formatToParts(new Date(ms))) p[x.type] = +x.value; return [p.year, p.month, p.day, p.hour % 24, p.minute, p.second]; }; };
+// the moments a zone changes its offset in 2026 and 2027 (found day by day, then to the quarter hour)
+function switches(tz) {
+  const ref = intlParts(tz), off = (ms) => { const p = ref(ms); return Date.UTC(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) - ms; }, out = [];
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2028, 0, 1); t += 86400000) if (off(t) !== off(t + 86400000)) {
+    let a = t; while (off(a + 900000) === off(t)) a += 900000; out.push({ at: a + 900000, before: off(t), after: off(t + 86400000) });
+  }
+  return out;
+}
+
+test('clock time in other zones matches Intl, around every switch and at random moments', () => {
+  for (const tz of ZONES) inZone(tz, () => {
+    const ref = intlParts(tz), times = [], sw = switches(tz);
+    for (const s of sw) for (let k = -2 * 96; k < 2 * 96; k++) times.push(s.at + k * 900000 + 37000);
+    let r = 11; for (let k = 0; k < 600; k++) { r = (r * 16807) % 2147483647; times.push(Date.UTC(2024, 0, 1) + (r % (8 * 365 * 86400)) * 1000); }
+    for (const ms of times) { const p = Core.localParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), tz + ' ' + new Date(ms).toISOString()); }
+  });
+});
+
+test('a clock time in another zone gives the right instant: shown twice, the earlier; skipped, as far past the switch', () => {
+  let checked = 0;
+  for (const tz of ZONES) inZone(tz, () => {
+    for (const s of switches(tz)) {
+      // every instant on the quarter hour within a day of the switch, by the clock time it shows
+      const shown = new Map(), naive = (ms) => { const p = Core.localParts(ms); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi); };
+      for (let t = s.at - 86400000; t <= s.at + 86400000; t += 900000) { const n = naive(t); if (!shown.has(n)) shown.set(n, []); shown.get(n).push(t); }
+      const n0 = naive(s.at - 43200000), n1 = naive(s.at + 43200000);
+      for (let n = n0; n <= n1; n += 900000) {
+        const d = new Date(n), u = Core.localToUTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()), at = shown.get(n);
+        if (at) assert.equal(u, Math.min(...at), tz + ' ' + d.toISOString().slice(0, 16) + ' shown ' + at.length + ' time(s)');
+        else assert.equal(naive(u) - n, s.after - s.before, tz + ' ' + d.toISOString().slice(0, 16) + ' is skipped');
+        checked++;
+      }
+    }
+  });
+  assert.ok(checked > 1500, 'checked ' + checked);
+});
+
+test('the zone can be changed, an unknown one is refused, and Berlin is the default', () => {
+  assert.equal(Core.zone(), 'Europe/Berlin');
+  inZone('Australia/Sydney', () => {
+    assert.equal(Core.fmtHM(Date.UTC(2026, 11, 24, 10, 5)), '21:05'); // AEDT is UTC+11
+    assert.equal(Core.localToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 2, 0)); // AEST is UTC+10
+    assert.equal(Core.setZone('Mars/Olympus_Mons'), false); assert.equal(Core.zone(), 'Australia/Sydney');
+  });
+  inZone('Asia/Kathmandu', () => assert.equal(Core.fmtHM(Date.UTC(2026, 0, 1, 0, 0)), '05:45'));
+  assert.equal(Core.zone(), 'Europe/Berlin'); assert.equal(Core.fmtHM(Date.UTC(2026, 6, 1, 10, 5)), '12:05');
 });

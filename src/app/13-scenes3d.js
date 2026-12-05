@@ -30,7 +30,7 @@ function shadeSphere(c, kind, x, y, rpx, sun, cam) {
 }
 // One full moon pass (rise to set) for the night starting on date ds: the culmination closest to that midnight.
 function moonPass(ds) {
-  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), step = 600000, n = 48 * 6 + 1, midnight = 24 * 6; // 10-min samples over 48 h from 00:00
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), step = 600000, n = 48 * 6 + 1, midnight = 24 * 6; // 10-min samples over 48 h from 00:00
   const T = [], A = [], Z = [];
   for (let i = 0; i < n; i++) { const ms = t0 + i * step, p = Astro.moonPos(ms, S.lat, S.lon); T.push(ms); A.push(p.alt); Z.push(p.az); }
   let best = -1; for (let i = 1; i < n - 1; i++) if (A[i] > 0 && A[i] >= A[i - 1] && A[i] > A[i + 1] && (best < 0 || Math.abs(i - midnight) < Math.abs(best - midnight))) best = i;
@@ -41,7 +41,7 @@ function moonPass(ds) {
 }
 // the sun's pass on calendar day ds (sunrise to sunset); every point counts, so `dark` is always true
 function sunPass(ds) {
-  const [y, m, d] = ds.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), pts = [];
+  const [y, m, d] = ds.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), pts = [];
   for (let i = 0; i <= 288; i++) { const t = t0 + i * 300000, p = Astro.sunPos(t, S.lat, S.lon); if (p.alt > -0.27) pts.push({ t, alt: p.alt, az: p.az, dark: true }); }
   return pts.length > 1 ? { ds, pts, top: pts.reduce((a, b) => (b.alt > a.alt ? b : a)) } : null;
 }
@@ -142,7 +142,7 @@ function drawSky(c, W, H, sun) {
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
     const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
     const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
-    pts.forEach(({ p, q }) => { const bp = Core.berlinParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
+    pts.forEach(({ p, q }) => { const bp = Core.localParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
   if (sun.alt > -1) { const q = P(...dome(Math.max(0, sun.alt), sun.az)), o = P(0, 0, 0); keep.push([q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9]); prims.push({ d: q[2] - 0.04, f: () => {
     const sc = sunRGB(sun.alt); if (isSun()) { c.strokeStyle = 'rgba(' + sc + ',.45)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } const g = c.createRadialGradient(q[0], q[1], 2, q[0], q[1], 26); g.addColorStop(0, 'rgba(' + sc + ',.75)'); g.addColorStop(1, 'rgba(' + sc + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], 26, 0, 7); c.fill(); c.fillStyle = 'rgb(' + sc.map((v) => Math.min(255, v + 25)) + ')'; /* the sun itself, reddening as it sets */ c.beginPath(); c.arc(q[0], q[1], 7.5, 0, 7); c.fill(); } }); }
@@ -266,7 +266,7 @@ function draw3D() {
     c.fillRect(0, 0, W, H);
     if (V3.view === 'sky') drawSky(c, W, H, sun); else drawOrbit(c, W, H);
   }
-  const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.berlinParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
+  const mp = Astro.moonPos(V3.t, S.lat, S.lon), bp = Core.localParts(V3.t), ds = bp.y + '-' + two(bp.m) + '-' + two(bp.d);
   const el = $('v3t'); fitClock3(el);
   el.innerHTML = clock3(fmtDay(ds, true), two(bp.h) + ':' + two(bp.mi), isSun() ? (sun.alt > 0 ? TX('sun ', 'Sonne ') + Math.round(sun.alt) + '° ' + compass(sun.az) : TX('sun down', 'Sonne unter'))
     : (mp.alt > 0 ? TX('moon ', 'Mond ') + Math.round(mp.alt) + '° ' + compass(mp.az) : TX('moon down', 'Mond unter')) + (sun.alt > -6 ? (sun.alt > 0 ? TX(' · day', ' · Tag') : TX(' · twilight', ' · Dämmerung')) : ''));
@@ -281,7 +281,7 @@ function fitClock3(el) {
   const c = (fitClock3.cv = fitClock3.cv || document.createElement('canvas')).getContext('2d'), fnt = (e) => { const s = getComputedStyle(e); return s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; };
   const fb = fnt(el.querySelector('b')), fn = fnt(el), widest = (arr, f) => { c.font = f; let w = -1, best = ''; for (const t of arr) { const x = c.measureText(t).width; if (x > w) { w = x; best = t; } } return best; };
   const days = [], hms = [], degs = [];
-  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.berlinParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
+  for (let t = V3.t0; t <= V3.t1; t += DAY) { const p = Core.localParts(t); days.push(fmtDay(p.y + '-' + two(p.m) + '-' + two(p.d), true)); }
   for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) hms.push(two(h) + ':' + two(m)); // every minute: playing shows any, and digits differ in width
   for (let a = 1; a <= 90; a++) degs.push(a + '° ');
   const body = isSun() ? TX('sun ', 'Sonne ') : TX('moon ', 'Mond '), up = body + widest(degs, fn) + widest([...Array(16)].map((_, k) => compass(k * 22.5)), fn);

@@ -1,0 +1,102 @@
+# Taking Moon spots to the whole world
+
+Written 5 December 2026. Today the app covers Berlin, Potsdam and the towns within 10 km of them. This plan takes it to every location on earth, in steps that each leave a working app.
+
+## Decisions
+
+| Question | Decision |
+| --- | --- |
+| Scope | **The sky everywhere first**: moon and sun times, the timeline, nights, events, stars, clouds and the compass work at any place on earth. Building skylines outside Berlin and Brandenburg go to the backlog. |
+| Budget | **None for now.** Everything must run on the phone or come from a static site (GitHub Pages) or a free public service. No server of our own, no paid API. |
+| Privacy | Sending a **coarse area** (a cell of about 25–50 km) to a public service is acceptable, for example for clouds outside Berlin. The privacy policy and Play's Data safety form must say so before that ships. |
+| Time zone | Times are shown in **the place's own time zone**, not the phone's. |
+| Languages | English and German, as now. |
+
+## What does not scale today
+
+Hardcoded to Berlin:
+
+- **Time zone.** `Europe/Berlin` is fixed in the engine (`berlinParts`, `berlinToUTC`, `fmtHM` in `src/engine/core.js`) and in the event month headers. Every time on screen goes through it. The offset cache assumes offsets change on whole UTC hours, which is false for some zones (Lord Howe changes at 15:30 UTC).
+- **Night window.** Fixed from 16:00 to 08:00 local time (`nightWindow`). That is wrong where darkness starts before 16:00 (polar night, northern Scandinavia in winter).
+- **Day window.** Assumes the sun rises and sets. Midnight sun and polar night need their own handling.
+- **Events.** Computed for one point in central Berlin (`BER` in `14-events.js`): eclipse visibility, close pairs, meteor rates, sunrise times on solstices, and "None seen from Berlin in the past N years".
+- **Seasons.** "Spring equinox" and "Longest day" in March and June are northern; in the south they are autumn and the shortest day. The leaf calendar (trees in leaf from 20 April to 10 November, `Core.inLeaf`) is backwards in the south and meaningless in the tropics.
+- **Moon phase glyphs.** 🌒 shows a waxing crescent lit on the right, as seen from the north. From the southern hemisphere it is lit on the left.
+- **Star catalogue.** 75 stars, none south of −40°: no Southern Cross, Canopus, Alpha Centauri or Achernar. The constellation figures are northern ones.
+- **Compass.** Magnetic declination is a constant 5° (`DECL`). It varies from about −20° to +20° across inhabited places, and more near the poles.
+- **Clouds.** A fixed 3×3 grid of points around Berlin.
+- **Map projection.** One flat projection centred at 52.5°N 13.4°E (`MP`). Far from Berlin it distorts distances, and it breaks across the 180° meridian.
+- **Tile grid.** Fixed steps of 0.009° × 0.0145°, about 1 km square only at Berlin's latitude.
+- **Light pollution.** The star visibility model and the meteor rates assume a city centre (faintest star about magnitude 3). Rural places would be undersold.
+- **Online search.** Limited to Germany and to the region's box (`countrycodes=de`, `bounded=1`).
+- **Texts.** "Berlin" in the About text, the 3D scene labels, the out-of-area messages and the presets.
+
+Missing from the engine:
+
+- **Terrain.** The ground is flat and the skyline reaches only 600 m. Mountains 50 km away decide moonrise in Innsbruck, Lisbon or Vancouver.
+- **Tall buildings far away.** A 300 m tower 3 km away stands 6° above the horizon and is ignored.
+- **Default building height.** One value (18 m), calibrated on Berlin's housing blocks.
+
+Data and infrastructure:
+
+- **Building data volume.** Berlin, Potsdam and surroundings are 3,274 tiles and 182 MB compressed. The whole world would be roughly 200–500 GB, far beyond GitHub Pages (1 GB per site, about 100 GB of traffic a month).
+- **Building heights and trees** come from Berlin's and Brandenburg's cadastres, which most places do not have.
+- **The bake pipeline** runs on a laptop from regional extracts.
+- **Nominatim** allows at most 1 request per second for the whole app. Fine at the current scale; it would not hold for a large user base.
+- **Open-Meteo's** free tier is for non-commercial use and up to 10,000 calls a day.
+
+## Free and static sources for the world
+
+| Need | Source | Notes |
+| --- | --- | --- |
+| Time zone of a place | tz-lookup data (CC0, about 70 KB), or timezone-boundary-builder (ODbL) baked to a small grid | In the app or as a file on the static site |
+| Magnetic declination | World Magnetic Model 2025 (public domain, NOAA/BGS) | A few KB of coefficients, computed on the phone |
+| Stars | Bright-star catalogue from PyEphem / Hipparcos | Already used for the northern sky; extend to the whole sky |
+| World base map | Natural Earth coastlines and countries (public domain) | A few MB, on the static site |
+| Finding a city offline | GeoNames `cities15000` (CC BY 4.0) | About 25,000 cities, about 1–2 MB compressed |
+| Clouds | Open-Meteo, queried for a coarse cell around the place | Same request for everyone in the cell |
+| Terrain | AWS Terrain Tiles (`elevation-tiles-prod`, Terrarium PNG, public bucket, built from SRTM and others) | Fetched by the phone per area; check terms and CORS before relying on it |
+| Light pollution | World Atlas of artificial sky brightness (Falchi et al. 2016), or VIIRS night lights | Check the licence; bake to a coarse grid on the static site |
+| Buildings (backlog) | Overture Maps buildings (ODbL), GHSL GHS-BUILT-H heights (CC BY 4.0), national 3D models | Needs hosting beyond GitHub Pages for anything past a few cities |
+
+## Phases
+
+### Phase 0: make the code location-independent
+
+No new data, no change for Berlin users. Every Berlin result stays the same; the work is to stop assuming Berlin.
+
+1. **Time zone in the engine.** `Core.setZone(tz)`; `localParts` and `localToUTC` replace `berlinParts` and `berlinToUTC`. The offset cache works in 15-minute steps, so half-hour and 45-minute zones and their switches are exact. Tests: Berlin unchanged; Sydney, Adelaide (+9:30/+10:30), Kathmandu (+5:45), Lord Howe (30-minute daylight saving), Chatham (+12:45/+13:45), and round trips through every switch.
+2. **The place.** One `PLACE` object (latitude, longitude, time zone, hemisphere) that every sky calculation reads, set from the region's data. A test-only `?place=lat,lon,zone` (on localhost, like `?cloudapi=`) puts the observer anywhere for tests.
+3. **Night and day windows.** The night runs from 16:00, or from dusk if that comes earlier (not before noon), to 08:00, or to dawn if that comes later (not after noon). Berlin's windows stay 16:00–08:00. Polar night and midnight sun handled. Tests at Tromsø in December and June.
+4. **Events for the place.** Computed for `PLACE` and recomputed when it moves; "from Berlin" becomes "from here". Equinox and solstice names follow the hemisphere.
+5. **Hemisphere.** Phase glyphs mirrored in the south. Leaf calendar: shifted six months in the south, always in leaf in the tropics.
+6. **Southern sky.** The star catalogue covers the whole sky (down to the same magnitude), with southern figures: the Southern Cross, Centaurus' pointers, Scorpius' tail, and others.
+7. **Compass.** Declination from the World Magnetic Model for the place and date, checked against NOAA's published test values.
+8. **Clouds.** The grid follows the place: Berlin keeps its grid; elsewhere a 3×3 grid on a coarse cell. Only reachable through the test override until Phase 1, so the privacy policy changes with Phase 1.
+9. **Tests.** Engine tests and browser tests at Sydney, Singapore, Tromsø, Fiji (next to the 180° meridian) and Adelaide.
+
+### Phase 1: the sky everywhere
+
+- The pin can go anywhere on earth. Where there is no building data, the app works as a moon and sun planner: timeline, nights, events, stars, clouds, compass. Spot search stays for areas with data.
+- Time zone looked up offline for any place.
+- A map projection centred on the place (re-centred when it moves far), with longitudes wrapped across the 180° meridian.
+- A world base map (Natural Earth) and offline city search (GeoNames) on the static site.
+- Online search worldwide (Nominatim without the country limit, still only on an explicit tap).
+- Light pollution class per place, so stars and meteor rates fit dark places too.
+- Privacy policy and Data safety form: clouds outside Berlin send a coarse cell.
+- Store listing and texts no longer say only Berlin.
+
+### Phase 2: terrain
+
+- Skyline of hills and mountains from free elevation tiles, out to about 100 km, with the earth's curvature and refraction, computed on the phone for the place.
+- Ground height of each spot, so buildings on slopes are measured correctly.
+- Works everywhere, with or without building data.
+
+### Backlog: buildings beyond Berlin
+
+- A tile grid in latitude bands, so tiles stay about 1 km wide everywhere, keeping Berlin's keys.
+- A bake pipeline from Overture buildings, GHSL heights and canopy height maps, run per region.
+- Delta-encoded tiles (about half the size).
+- A "tall buildings within 5 km" layer.
+- Hosting beyond GitHub Pages, which caps out after a few cities. Needs a budget decision.
+- National 3D building models where they exist (the rest of Germany first).

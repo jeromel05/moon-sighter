@@ -5,33 +5,45 @@ const Core = (function () {
   const NB = 720;            // azimuth bins (0.5 deg)
   const BIN = 360 / NB;
 
-  // ---------------- time (Berlin) ----------------
-  const dtf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  // Berlin's offset from UTC changes only on whole UTC hours (01:00 UTC at the switch to and from summer time), so it is
-  // looked up once per hour and kept: Intl's formatToParts is slow, and drawing a night asks for hundreds of times.
-  const OFFS = new Map();
-  function berlinParts(ms) {
-    const hk = Math.floor(ms / 3600000); let off = OFFS.get(hk);
+  // ---------------- time (the place's time zone) ----------------
+  // Every clock time and calendar date the app shows is in the place's own time zone (Berlin until told otherwise).
+  // The offset from UTC is looked up once per quarter hour and kept: Intl's formatToParts is slow, and drawing a night
+  // asks for hundreds of times. Zones switch on quarter hours of UTC (Lord Howe moves its clocks by half an hour at
+  // 15:30 UTC, Chatham sits at +12:45), so the offset is the same throughout each quarter hour.
+  const Q = 900000, mkFmt = (tz) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let ZONE = 'Europe/Berlin', dtf = mkFmt(ZONE); const OFFS = new Map();
+  // switch the time zone; false (and nothing changes) if the browser does not know it
+  function setZone(tz) {
+    if (tz === ZONE) return true; let f; try { f = mkFmt(tz); } catch (e) { return false; }
+    ZONE = tz; dtf = f; OFFS.clear(); return true;
+  }
+  const zone = () => ZONE;
+  function offsetMs(ms) { // the zone's offset from UTC at the instant ms
+    const qk = Math.floor(ms / Q); let off = OFFS.get(qk);
     if (off === undefined) {
-      const p = {}; for (const x of dtf.formatToParts(new Date(hk * 3600000))) p[x.type] = x.value;
-      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - hk * 3600000;
-      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(hk, off);
+      const p = {}; for (const x of dtf.formatToParts(new Date(qk * Q))) p[x.type] = x.value;
+      off = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second) - qk * Q;
+      if (OFFS.size > 50000) OFFS.clear(); OFFS.set(qk, off);
     }
-    const d = new Date(ms + off);
+    return off;
+  }
+  function localParts(ms) {
+    const d = new Date(ms + offsetMs(ms));
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
   }
-  function berlinOffsetMs(utc) {
-    const p = berlinParts(utc);
-    return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(utc / 1000) * 1000;
-  }
-  function berlinToUTC(y, m, d, h, mi) {
-    const naive = Date.UTC(y, m - 1, d, h, mi);
-    const u = naive - berlinOffsetMs(naive - 3600000);
-    return naive - berlinOffsetMs(u);
+  // The instant a clock in the zone shows y-m-d h:mi. The offsets a day before and a day after are the only candidates
+  // (zones switch at most once in two days). A time shown twice, when the clocks go back, gives the earlier instant; a time
+  // skipped when they go forward gives the instant as far past the switch as the time was (02:30 on the spring switch in
+  // Berlin is 03:30), so the start of a day whose midnight is skipped (Chile, Cuba) is the first moment of that day.
+  function localToUTC(y, m, d, h, mi) {
+    const naive = Date.UTC(y, m - 1, d, h, mi), oa = offsetMs(naive - 86400000), ob = offsetMs(naive + 86400000);
+    const ua = naive - oa, ub = naive - ob, okA = offsetMs(ua) === oa, okB = offsetMs(ub) === ob;
+    if (okA && okB) return Math.min(ua, ub);
+    return okB && !okA ? ub : ua;
   }
   const two = (n) => (n < 10 ? '0' : '') + n;
-  function fmtHM(ms) { const p = berlinParts(ms); return two(p.h) + ':' + two(p.mi); }
-  function fmtDate(ms) { const p = berlinParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+  function fmtHM(ms) { const p = localParts(ms); return two(p.h) + ':' + two(p.mi); }
+  function fmtDate(ms) { const p = localParts(ms); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 
   // ---------------- tag handling ----------------
   const ROAD_OK = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian', 'footway', 'path', 'cycleway', 'track', 'primary_link', 'secondary_link', 'tertiary_link']);
@@ -695,6 +707,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, berlinParts, berlinToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
 })();
 

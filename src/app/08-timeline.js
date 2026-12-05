@@ -8,7 +8,7 @@ function renderMoonSummary() {
     const segs = upSegments(tr), a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
     head = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>';
   } else {
-    const nm = phaseNm(Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)));
+    const nm = phaseNm(Astro.phase(Core.localToUTC(...S.date.split('-').map(Number), 22, 0)));
     head = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr);
   }
   const el = $('moonSum'); el._full = head + max; el._short = head; fitLine(el);
@@ -34,7 +34,7 @@ function drawTimeline() {
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   const cloudy = !!(cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1]));
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
-  for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
+  for (let k = 0; k < tr.n; k++) { const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
   c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
@@ -47,7 +47,7 @@ function drawTimeline() {
   // rain: short slanted streaks falling from the cloud band, the likelier the stronger
   c.lineWidth = 1.3; c.lineCap = 'round';
   for (let k = 0; k < tr.n - 1; k++) {
-    const p = Core.berlinParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
+    const p = Core.localParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
     const cl = cloudAt(tr.t[k]); if (!cl || !((cl.pp != null && cl.pp >= 30) || (cl.pr != null && cl.pr >= 0.1))) continue;
     const x = X(k), y = T + 11 + (p.mi / 20 % 2) * 4; c.strokeStyle = 'rgba(110,175,255,' + Math.min(1, 0.35 + (cl.pp != null ? cl.pp : 60) / 120).toFixed(2) + ')';
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
