@@ -70,6 +70,21 @@ module.exports = [
   // Singapore (1.3°N): the moon culminates north on some nights and south on others
   ...go('1.3521,103.8198,Asia/Singapore', '2026-12-24T14:00:00Z'),
   { eval: centres(1), label: 'Singapore: the spot chart faces either way through the year', expect: (v) => (v.length === 2) || v },
+  // Adelaide: half an hour off the hour (summer time +10:30); the night still runs 16:00–08:00 on whole local hours
+  ...go('-34.9285,138.6007,Australia/Adelaide', '2026-12-24T10:35:00Z'),
+  { eval: `const f = ${hm('Australia/Adelaide')}, tr = __S.track; [__S.date, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1]), [...document.querySelectorAll('#tl')].length]`, label: 'Adelaide: tonight at 21:05, the night 16:00–08:00',
+    expect: (v) => (v[0] === '2026-12-24' && v[1] === '21:05' && v[2] === '16:00' && v[3] === '08:00') || v },
+  { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 }, L.noErrors,
+  // Fiji, by the 180° meridian: Suva (178.4°E) and Taveuni's east coast (179.9°W) share a forecast cell; the sky is the same
+  ...go('-18.1416,178.4419,Pacific/Fiji', '2026-12-24T09:05:00Z'),
+  { eval: "[__S.date, document.querySelector('#tNow b').textContent, __ev.place.lon]", label: 'Suva: tonight at 21:05', expect: (v) => (v[0] === '2026-12-24' && v[1] === '21:05') || v },
+  { wait: '__S.clouds && __S.clouds.cell', label: 'forecast loaded', ms: 20000 },
+  { eval: "__S.clouds.cell", label: "Suva's cell", expect: (v) => v === '-18,178.5' || v },
+  ...go('-16.83,-179.93,Pacific/Fiji', '2026-12-24T09:05:00Z'),
+  { wait: '__S.clouds && __S.clouds.cell', label: 'forecast loaded', ms: 20000 },
+  { eval: "[__S.clouds.cell, __S.clouds.pts.map((p) => p.lon).join(), Math.round(__S.track.alt[__S.tIdx])]", label: "Taveuni (179.9°W): its cell straddles the meridian, and the moon is up",
+    expect: (v) => (v[0] === '-17,-180' && v[1] === '179.8333,-180,-179.8333,179.8333,-180,-179.8333,179.8333,-180,-179.8333' && v[2] > 0) || v },
+  { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 }, L.noErrors,
   // midsummer in Tromsø: the sun never sets, so "only after dusk" finds nothing; the summary says why
   ...go('69.6492,18.9553,Europe/Oslo', '2026-06-21T20:00:00Z'),
   { eval: "document.querySelector('#tNow').textContent", label: 'Tromsø midsummer: the sky stays light all night', expect: (v) => /no dark sky tonight/.test(v) || v },

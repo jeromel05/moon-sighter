@@ -2,6 +2,21 @@
 
 Written 5 December 2026. Today the app covers Berlin, Potsdam and the towns within 10 km of them. This plan takes it to every location on earth, in steps that each leave a working app.
 
+## Status
+
+**Phase 0 is done** (branch `global-phase0`). The sky calculations no longer assume Berlin; Berlin's results are unchanged, and the browser test `place` checks them away from Berlin through a test-only `?place=lat,lon,zone`. What was built, and the choices made on the way:
+
+- **Time zone.** `Core.setZone`, `localParts`, `localToUTC`. A clock time shown twice (clocks going back) gives the earlier instant; a skipped one (clocks going forward) moves past the switch, so a day whose midnight is skipped starts at its first moment.
+- **The place.** `PLACE` (latitude, longitude, time zone, name); `south()` for the hemisphere. It is Berlin until phase 1 lets the pin go anywhere.
+- **Nights and days.** The night starts at 16:00 or at the hour before dusk, ends at 08:00 or the hour after dawn, never past noon. The time line says "not dark yet", "light again" or "no dark sky tonight". The sun mode's day is the whole day under the midnight sun.
+- **Events** at the place, with "from here"; seasons the other way round in the south; no sunrise or sunset times where there are none.
+- **Hemisphere.** Phase glyphs mirrored in the south; leaves six months later in the south, all year in the tropics. The spot chart faces the side where the moon or sun culminates (from its declination: always south from Berlin); the 3D sky looks toward the equator.
+- **Southern sky.** 94 stars and 25 figures; the stars PyEphem lacks come from the Yale Bright Star Catalogue.
+- **Compass.** `src/engine/magnetic.js`, the World Magnetic Model 2025, checked against NOAA's 100 test values.
+- **Clouds.** Berlin keeps its fixed grid; elsewhere a 3 × 3 grid on a half-degree cell, wrapping across the 180° meridian.
+
+Left for phase 1, as planned: looking up the time zone of any place, the map projection centred on the place, the world map, light pollution, and the privacy policy for the forecast cell.
+
 ## Decisions
 
 | Question | Decision |

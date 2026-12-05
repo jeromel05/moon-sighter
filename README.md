@@ -153,9 +153,9 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | --- | --- |
 | **Moon and sun** | Positions from Meeus's lunar theory (*Astronomical Algorithms*), corrected for parallax and refraction. Matches PyEphem to within 0.01°. |
 | **Planets** | Mercury to Saturn from JPL's Keplerian elements, with brightness after Meeus. Checked against PyEphem to within 0.07°. |
-| **Stars** | 79 bright stars and 20 well-known figures, positions from PyEphem for this epoch. |
+| **Stars** | 94 bright stars over the whole sky and 25 well-known figures, northern and southern (the Southern Cross, the Pointers), positions from PyEphem and the Yale Bright Star Catalogue for this epoch. |
 | **Buildings** | Shapes from OpenStreetMap (Geofabrik's Brandenburg extract, which includes Berlin). In Berlin, heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Outside Berlin, heights are measured ones from Brandenburg's 3D building model (LoD2), which covers 80 to 90 % of OpenStreetMap's buildings there and takes precedence over OpenStreetMap's tags. A building with no height anywhere is guessed: sheds, garages and anything under 40 m² 3 to 3.5 m, a house 8.5 m, anything else the default height in Settings (18 m). Roof shapes are not modelled. |
-| **Trees** | In Berlin, height and crown width of every street and park tree from Berlin's tree register. Outside Berlin, OpenStreetMap's single trees (far fewer; forests are not modelled anywhere). Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
+| **Trees** | In Berlin, height and crown width of every street and park tree from Berlin's tree register. Outside Berlin, OpenStreetMap's single trees (far fewer; forests are not modelled anywhere). Deciduous trees count as in leaf from 20 April to 10 November (six months later in the southern hemisphere, all year in the tropics); conifers count all year. |
 | **Spots** | Along streets, on both pavements: 3 m in front of the buildings (at most 12 m from the middle of the street; 7 m where there are no buildings), so the sunny and the shaded side of a street show separately. Along paths and bridges, in the middle; in parks and squares, on a grid. On the map the results are drawn as one field of light. Along a street or path, each point takes the value of its nearest spot, in an even band about a pavement wide, so a stretch with the same result is one uniform band and the two sides of a street stay apart. In a park, the grid points are blended, the nearest counting most, so a lit area stays lit until a dark point says otherwise. Buildings stay dark and shade is the plain map. |
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
 | **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
@@ -192,7 +192,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | --- | --- |
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
-| `src/engine/` | `astro.js` (moon, sun and planet positions) and `core.js` (map data, skylines, visibility); also used by the Node tools |
+| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone) and `magnetic.js` (the World Magnetic Model, for the compass); also used by the Node tools |
 | `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
@@ -202,6 +202,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
+| `docs/global-plan.md` | The plan for taking the app to the whole world, and how far it has got |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
 | `tests/` | Engine tests, browser tests and their test site (see below) |
@@ -252,12 +253,12 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 
 ### Tests
 
-**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, the leaf season, skylines and visibility.
+**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, 14 other time zones around every switch (half-hour and 45-minute zones, switches at midnight, Lord Howe's half-hour summer time), the leaf season in both hemispheres, the World Magnetic Model against NOAA's 100 test values, skylines and visibility.
 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app
+tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -278,6 +279,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `gestures` | pinch and wheel zoom about the fingers and pointer, a two-finger tap, the timeline and the lists from the keyboard |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop; a small phone (320 × 568) and a browser toolbar hiding |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
+| `place` | places away from Berlin (a test-only `?place=lat,lon,zone`): Sydney, Adelaide, Singapore, Tromsø and Fiji in their own time zones; nights from dusk in the polar night and under the midnight sun; seasons, phase glyphs, the spot chart and the 3D sky the southern way round; the Southern Cross; the compass's declination; the forecast cell; Berlin unchanged |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
