@@ -1,0 +1,36 @@
+// Places away from Berlin (phase 0 of docs/global-plan.md): the sky is worked out for the place, in its own time zone.
+// The test-only ?place=lat,lon,zone puts the observer there; the map data stays Berlin's.
+const L = require('./lib');
+const go = (place, iso) => [{ eval: `location.href = location.href.split('#')[0].replace(/&(now|place)=[^&]*/g, '') + '&place=${place}&now=${iso}'; 1` }, { sleep: 1000 }, ...L.ready];
+const hm = (tz) => `(t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: '${tz}', hour: '2-digit', minute: '2-digit' })`;
+const SYD = '-33.8688,151.2093,Australia/Sydney';
+module.exports = [
+  ...L.ready,
+  { eval: "[__ev.place.test, __ev.place.tz]", label: 'without ?place: Berlin, in its time zone', expect: (v) => (v[0] === false && v[1] === 'Europe/Berlin') || v },
+  // Berlin: every night of 2026 is still 16:00 to 08:00, at the default pin and at Potsdam's edge
+  { eval: `const f = ${hm('Europe/Berlin')}, bad = []; for (let d = 0; d < 365; d++) { const ds = new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10); for (const [la, lo] of [[52.499, 13.4177], [52.39, 13.06]]) { const [a, b] = __ev.nightWindow(ds, la, lo); if (f(a) !== '16:00' || f(b) !== '08:00') bad.push(ds + ' ' + f(a) + '–' + f(b)); } } bad.length ? bad.slice(0, 5) : 'all 16:00–08:00'`,
+    label: 'Berlin nights unchanged: 16:00 to 08:00 all year', expect: (v) => v === 'all 16:00–08:00' || v },
+  // a light sky in Berlin: before dusk, and after dawn
+  L.atTime('16:30', (v) => /not dark yet/.test(v) || v), L.atTime('07:55', (v) => /light again/.test(v) || v),
+  // Christmas Eve in Sydney, 21:05 summer time (10:05 UTC): tonight is the 24th, and every time is Sydney's
+  ...go(SYD, '2026-12-24T10:05:00Z'),
+  { eval: `const f = ${hm('Australia/Sydney')}, tr = __S.track; [__ev.place.tz, __S.lat, __S.date, document.getElementById('dateLabel').textContent, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1])]`,
+    label: 'Sydney: tonight, the time now and the night from 16:00 to 08:00, in Sydney time',
+    expect: (v) => (v[0] === 'Australia/Sydney' && v[1] === -33.8688 && v[2] === '2026-12-24' && v[3] === 'Tonight' && v[4] === '21:05' && v[5] === '16:00' && v[6] === '08:00') || v },
+  // the same moment just before 09:00 there: still last night
+  ...go(SYD, '2026-12-24T21:50:00Z'),
+  { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },
+  // Tromsø (69.6°N): the night starts after lunch in late November, runs noon to noon-ish in the polar night, and stays
+  // 16:00–08:00 under the midnight sun; the sun mode's day is the whole day at midsummer and absent in December
+  ...go('69.6492,18.9553,Europe/Oslo', '2026-12-20T15:00:00Z'),
+  { eval: `const f = ${hm('Europe/Oslo')}, w = (ds) => __ev.nightWindow(ds).map(f).join('–'); [w('2026-12-20'), w('2026-11-24'), w('2026-02-10'), w('2026-06-21'), f(__S.track.t[0]), f(__S.track.t[__S.track.n - 1])]`,
+    label: 'Tromsø nights: polar night, late autumn, winter, midsummer; tonight\'s timeline', expect: (v) => (v.slice(0, 4).join() === '13:00–10:00,14:00–09:00,16:00–08:00,16:00–08:00' && v[4] === '13:00' && v[5] === '10:00') || v },
+  { eval: `const f = ${hm('Europe/Oslo')}, w = (ds) => __ev.dayWindow(ds).map(f).join('–'); [w('2026-06-21'), w('2026-12-20')]`, label: 'Tromsø days: the midnight sun, and no sunrise',
+    expect: (v) => (v[0] === '00:00–00:00' && v[1] === '08:00–16:00') || v },
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); await new Promise((r) => setTimeout(r, 300)); document.getElementById('moonSum').textContent", label: 'sun mode in the polar night', expect: (v) => /does not rise/.test(v) || v },
+  { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); 1" },
+  // midsummer in Tromsø: the sun never sets, so "only after dusk" finds nothing; the summary says why
+  ...go('69.6492,18.9553,Europe/Oslo', '2026-06-21T20:00:00Z'),
+  { eval: "document.querySelector('#tNow').textContent", label: 'Tromsø midsummer: the sky stays light all night', expect: (v) => /no dark sky tonight/.test(v) || v },
+  L.noErrors,
+];

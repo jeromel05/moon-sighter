@@ -14,6 +14,15 @@ const S = {
   body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
   view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, nightsAll: false, pending: true, runId: 0, nights: null, busy: false
 };
+// The place the sky is worked out for: where the observer is (events, clouds, the compass), its time zone (every clock
+// time and date on screen) and its hemisphere. The map data is Berlin's, so for now that is Berlin, in Berlin's time
+// zone. On a test server, ?place=lat,lon,zone puts the observer and the pin anywhere (the map data stays Berlin's).
+const PLACE = (() => {
+  const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('place'), m = q && q.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),([\w/+-]+)$/);
+  return m && Core.setZone(m[3]) ? { test: true, lat: +m[1], lon: +m[2], tz: m[3] } : { test: false, lat: 52.52, lon: 13.405, tz: Core.zone() };
+})();
+if (PLACE.test) { S.lat = PLACE.lat; S.lon = PLACE.lon; }
+const south = () => PLACE.lat < 0; // seasons, the moon's lit side and the leaves follow the hemisphere
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
 const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
 let OV = null; // overview base map of the built-in region (main streets, parks, water)
@@ -22,7 +31,19 @@ const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m %
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
 const compass = (az) => (GER ? ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'] : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'])[(Math.round(az / 22.5) % 16 + 16) % 16];
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.localToUTC(y, m, d, 16, 0), Core.localToUTC(n[0], n[1], n[2], 8, 0)]; }
+// The night: from 16:00, or from dusk (the sun 6° down) on the hour before it if that is earlier, to 08:00, or to the
+// hour after dawn if that is later, never past noon on either side. Berlin's nights are always 16:00–08:00 (dusk comes
+// after 16:30, dawn before 07:45); in the far north in winter the night starts after lunch, and in the polar night it is
+// noon to noon. Where the sun stays up (or never sinks 6°), the night is still 16:00–08:00: the moon may show in a light sky.
+function nightWindow(str, lat = S.lat, lon = S.lon) {
+  const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number), H = 3600000, STEP = 600000;
+  const noon0 = Core.localToUTC(y, m, d, 12, 0), noon1 = Core.localToUTC(n[0], n[1], n[2], 12, 0), dark = (t) => Astro.sunPos(t, lat, lon).alt < -6;
+  let a = Core.localToUTC(y, m, d, 16, 0), b = Core.localToUTC(n[0], n[1], n[2], 8, 0);
+  // dusk falls between the last light sample and the first dark one: the hour before the light one; dawn likewise
+  for (let t = noon0; t < a; t += STEP) if (dark(t)) { a = noon0 + Math.floor(Math.max(0, t - STEP - noon0) / H) * H; break; }
+  for (let t = noon1; t > b; t -= STEP) if (dark(t)) { b = noon1 - Math.floor(Math.max(0, noon1 - t - STEP) / H) * H; break; }
+  return [a, b];
+}
 function tonightStr() { const p = Core.localParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
@@ -49,7 +70,7 @@ function dayWindow(str) {
   const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
   for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
-  return [t0 + Math.floor((a - t0) / H - 1) * H, t0 + Math.ceil((b - t0) / H + 1) * H];
+  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t0 + 24 * H, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }

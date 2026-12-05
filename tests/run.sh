@@ -7,7 +7,7 @@
 # default 24 Nov 2026 21:00 Berlin time: full moon, dark; the same every run, so results do not depend on the clock).
 # Exits 1 if any test fails.
 cd "$(dirname "$0")" || exit 2
-QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp gestures calendar live find"
+QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp gestures calendar live find place"
 FULL="$QUICK lists race timeline dates playback captions perf"
 case "${1:-quick}" in quick) LIST=$QUICK;; full) LIST=$FULL;; *) LIST="$*";; esac
 JOBS=${JOBS:-4}; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"; rm -f "$OUT/failed"; start=$(date +%s)

@@ -254,7 +254,7 @@ function renderEvents() {
   const all = EV.list.filter((e) => e.body === S.body);
   const now = Date.now(), soon = all.some((e) => e.rare && e.rare.badge && e.t > now - 6 * HR && e.t < now + 7 * 24 * HR); // a dot on the Events tab: a rare event (highlighted in the list) within a week
   $('evDot').classList.toggle('hide', !soon); if (soon) $('tb-events').setAttribute('aria-label', TX('Events: a rare one coming up', 'Ereignisse: bald ein seltenes')); else $('tb-events').removeAttribute('aria-label');
-  const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }); let last = '';
+  const month = (e) => new Date(e.t).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: Core.zone() }); let last = '';
   el.innerHTML = all.length ? all.map((e) => { const c = cloudAt(e.t), m = month(e), head = m !== last ? '<div class="evm">' + m + '</div>' : ''; last = m; // the whole year, by month
     // the row: its icon on the left, then a link to a page about the event (Wikipedia, or timeanddate for an eclipse), opened
     // in the browser, with the cloud forecast and a small ↗ on the right. The icon is not part of the link: a meteor
