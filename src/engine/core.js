@@ -240,7 +240,6 @@ const Core = (function () {
     }
     return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
   }
-  // Deciduous trees count as in leaf from late April to early November (Berlin).
   // Deciduous trees are in leaf from 20 April to 10 November in the north (Berlin's season), six months later in the
   // south, and all year in the tropics (between the tropics of Cancer and Capricorn).
   function inLeaf(y, m, d, lat = 52.5) {

@@ -114,7 +114,7 @@ function renderTime() {
 }
 
 // Live: while the timeline shows the current time (nobody has moved it), it moves on with the clock, a 5-minute step at
-// a time, and at the end of the night (09:00; midnight for the sun) it goes on to the next one. Once moved, it stays
+// a time, and at the end of the night (09:00, or later where the night runs later: see tonightStr; midnight for the sun) it goes on to the next one. Once moved, it stays
 // where it was put; "Now" brings it back and it follows the clock again.
 function liveTick() {
   if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay

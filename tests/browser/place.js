@@ -85,6 +85,12 @@ module.exports = [
   { eval: "[__S.clouds.cell, __S.clouds.pts.map((p) => p.lon).join(), Math.round(__S.track.alt[__S.tIdx])]", label: "Taveuni (179.9°W): its cell straddles the meridian, and the moon is up",
     expect: (v) => (v[0] === '-17,-180' && v[1] === '179.8333,-180,-179.8333,179.8333,-180,-179.8333,179.8333,-180,-179.8333' && v[2] > 0) || v },
   { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 }, L.noErrors,
+  // a Tromsø morning in December: at 09:30 last night is still on (it runs to 10:00); at 10:30 tonight's comes up
+  ...go('69.6492,18.9553,Europe/Oslo', '2026-12-21T08:30:00Z'),
+  { eval: "[__S.date, document.getElementById('dateLabel').textContent, document.querySelector('#tNow b').textContent]", label: 'Tromsø 09:30: still the night of the 20th, at the current time',
+    expect: (v) => (v[0] === '2026-12-20' && v[1] === 'Tonight' && v[2] === '09:30') || v },
+  ...go('69.6492,18.9553,Europe/Oslo', '2026-12-21T09:30:00Z'),
+  { eval: "__S.date", label: 'Tromsø 10:30: the night of the 21st', expect: (v) => v === '2026-12-21' || v },
   // midsummer in Tromsø: the sun never sets, so "only after dusk" finds nothing; the summary says why
   ...go('69.6492,18.9553,Europe/Oslo', '2026-06-21T20:00:00Z'),
   { eval: "document.querySelector('#tNow').textContent", label: 'Tromsø midsummer: the sky stays light all night', expect: (v) => /no dark sky tonight/.test(v) || v },

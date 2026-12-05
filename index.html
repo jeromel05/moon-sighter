@@ -800,7 +800,6 @@ const Core = (function () {
     }
     return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
   }
-  // Deciduous trees count as in leaf from late April to early November (Berlin).
   // Deciduous trees are in leaf from 20 April to 10 November in the north (Berlin's season), six months later in the
   // south, and all year in the tropics (between the tropics of Cancer and Capricorn).
   function inLeaf(y, m, d, lat = 52.5) {
@@ -1476,7 +1475,12 @@ function nightWindow(str, lat = S.lat, lon = S.lon) {
   for (let t = noon1; t > b; t -= STEP) if (dark(t)) { b = noon1 - Math.floor(Math.max(0, noon1 - t - STEP) / H) * H; break; }
   return [a, b];
 }
-function tonightStr() { const p = Core.localParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+// the night under way or coming: last night's until 09:00 (an hour after Berlin's nights end), or until last night's window
+// ends if that is later (the far north in winter, where it can run to noon); then tonight's
+function tonightStr() {
+  const now = Date.now(), p = Core.localParts(now), s = p.y + '-' + two(p.m) + '-' + two(p.d), y = addDays(s, -1);
+  return p.h < 9 || (p.h < 12 && now < nightWindow(y)[1]) ? y : s;
+}
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
@@ -1500,9 +1504,10 @@ function curDay() { return isSun() ? todayStr() : tonightStr(); }
 // daytime: from an hour before sunrise to an hour after sunset, on whole hours
 function dayWindow(str) {
   const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
-  for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
+  const t1 = Core.localToUTC(...addDays(str, 1).split('-').map(Number), 0, 0); // the next midnight (23 or 25 hours away on a clock-change day)
+  for (let t = t0; t <= t1; t += 600000) if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
-  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t0 + 24 * H, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
+  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t1, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
@@ -2165,7 +2170,7 @@ function renderTime() {
 }
 
 // Live: while the timeline shows the current time (nobody has moved it), it moves on with the clock, a 5-minute step at
-// a time, and at the end of the night (09:00; midnight for the sun) it goes on to the next one. Once moved, it stays
+// a time, and at the end of the night (09:00, or later where the night runs later: see tonightStr; midnight for the sun) it goes on to the next one. Once moved, it stays
 // where it was put; "Now" brings it back and it follows the clock again.
 function liveTick() {
   if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay
@@ -2816,7 +2821,7 @@ function setT3(t) { range3(); V3.t = Math.max(V3.t0, Math.min(V3.t1, t)); $('v3s
 function sync3D() { if (!S.date) return; if (V3.playing) range3(); else setT3(cur3Time()); draw3D(); }
 function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requestAnimationFrame(() => { V3.queued = false; draw3D(); }); }
 // the night a moment belongs to: before noon counts as the previous evening's night
-// calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
+// calendar date (in the place's time zone) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
 function calDay(t) { const p = Core.localParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function nightOf(t) { const p = Core.localParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
 const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));

@@ -15,7 +15,7 @@ function setT3(t) { range3(); V3.t = Math.max(V3.t0, Math.min(V3.t1, t)); $('v3s
 function sync3D() { if (!S.date) return; if (V3.playing) range3(); else setT3(cur3Time()); draw3D(); }
 function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requestAnimationFrame(() => { V3.queued = false; draw3D(); }); }
 // the night a moment belongs to: before noon counts as the previous evening's night
-// calendar date (Berlin) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
+// calendar date (in the place's time zone) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
 function calDay(t) { const p = Core.localParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function nightOf(t) { const p = Core.localParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
 const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));

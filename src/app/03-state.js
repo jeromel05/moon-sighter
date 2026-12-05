@@ -45,7 +45,12 @@ function nightWindow(str, lat = S.lat, lon = S.lon) {
   for (let t = noon1; t > b; t -= STEP) if (dark(t)) { b = noon1 - Math.floor(Math.max(0, noon1 - t - STEP) / H) * H; break; }
   return [a, b];
 }
-function tonightStr() { const p = Core.localParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+// the night under way or coming: last night's until 09:00 (an hour after Berlin's nights end), or until last night's window
+// ends if that is later (the far north in winter, where it can run to noon); then tonight's
+function tonightStr() {
+  const now = Date.now(), p = Core.localParts(now), s = p.y + '-' + two(p.m) + '-' + two(p.d), y = addDays(s, -1);
+  return p.h < 9 || (p.h < 12 && now < nightWindow(y)[1]) ? y : s;
+}
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
@@ -69,9 +74,10 @@ function curDay() { return isSun() ? todayStr() : tonightStr(); }
 // daytime: from an hour before sunrise to an hour after sunset, on whole hours
 function dayWindow(str) {
   const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
-  for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
+  const t1 = Core.localToUTC(...addDays(str, 1).split('-').map(Number), 0, 0); // the next midnight (23 or 25 hours away on a clock-change day)
+  for (let t = t0; t <= t1; t += 600000) if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
-  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t0 + 24 * H, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
+  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t1, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
