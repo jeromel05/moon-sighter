@@ -8,7 +8,7 @@ const nights = { wait: "document.querySelector('#nights .it')", label: 'coming n
 // what each place says: [spot line, forecast line and its class, legend cloud note, best-spots note, overcast nights, % of the map lit]
 const read = { eval: `const t = (id) => { const e = document.getElementById(id); return e ? e.innerText.replace(/\\s+/g, ' ') : null; }, fc = document.getElementById('spotCloud');
   const cv = document.getElementById('map'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 150 && d[i + 1] > d[i] + 60 && d[i + 2] > d[i] + 60) lit++;
-  ({ spot: t('spotLine'), fc: fc && fc.innerText, fcWarn: !!fc && fc.classList.contains('ovc'), legend: t('lgCloud'), top: t('topCloud'), ocNights: document.querySelectorAll('#nights .nc.oc').length, lit: Math.round(lit / (d.length / 4) * 1000) / 10 })` };
+  ({ now: t('tNow'), spot: t('spotLine'), fc: fc && fc.innerText, fcWarn: !!fc && fc.classList.contains('ovc'), legend: t('lgCloud'), top: t('topCloud'), ocNights: document.querySelectorAll('#nights .nc.oc').length, best: document.querySelectorAll('#nights .nb').length, lit: Math.round(lit / (d.length / 4) * 1000) / 10 })` };
 const keep = (label, expect) => Object.assign({}, read, { label, expect: (v) => expect(v) === true || JSON.stringify(v) });
 module.exports = [
   ...L.ready,
@@ -21,13 +21,15 @@ module.exports = [
   { sleep: 300 },
 
   sky(0, 0, 0), nights,
-  keep('clear sky: visible, no cloud warnings', (v) => (/: visible/.test(v.spot) && !/overcast|Clouds/.test(v.spot) && !v.fcWarn && v.legend === null && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'clear'),
+  keep('clear sky: visible, no cloud warnings, best times', (v) => (v.best >= 5 && /: visible/.test(v.spot) && !/overcast|Clouds/.test(v.spot) && !v.fcWarn && v.legend === null && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'clear'),
 
   sky(100, 20, 0), nights,
   keep('overcast: the spot card says so', (v) => /^At 21:00: clear view, but overcast$/.test(v.spot) || 'spot line'),
   keep('overcast: forecast line warns', (v) => (v.fcWarn && /100% cloud: overcast, so the moon will most likely stay hidden/.test(v.fc)) || 'forecast line'),
   keep('overcast: legend, best spots, nights', (v) => (/^100% overcast$/.test(v.legend) && /^Overcast at this time: these spots have a clear line of sight, but clouds will most likely hide the moon\.$/.test(v.top) && v.ocNights >= 3) || 'legend / top / nights'),
   keep('overcast: the map light is dimmed', (v) => v.lit < 1),
+  keep('overcast: no best time on any night', (v) => v.best === 0),
+  keep('overcast: the line under the timeline agrees', (v) => / 100% overcast/.test(v.now) || 'time line'),
   // the timeline's cloud band: overcast in night blue, never the yellow of the sun (it was amber for fog, and pale before)
   { eval: "const cv = document.getElementById('tl'), d = cv.getContext('2d').getImageData(Math.round(cv.width / 2), Math.round(13 * cv.width / cv.clientWidth), 1, 1).data; [d[0], d[1], d[2]]", label: 'overcast band: night blue', expect: (v) => (v[2] > v[0] + 50 && v[2] > v[1] + 40 && v[0] < 110) || v },
   { eval: "const l = document.getElementById('legend'); [Math.round(l.getBoundingClientRect().height), l.scrollWidth <= l.clientWidth]", label: 'legend: one line, nothing cut off', expect: (v) => (v[0] <= 22 && v[1]) || v },
@@ -40,6 +42,10 @@ module.exports = [
   // thin high cloud lets the moon through: no warnings, the plain cloud note in the legend
   sky(0, 0, 100), nights,
   keep('thin high cloud: still visible', (v) => (/: visible/.test(v.spot) && !v.fcWarn && /^100% cloud$/.test(v.legend) && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'high cloud'),
+  // 90% cover, but the thick layers stay under the overcast mark: "mostly cloudy" under the timeline, as the legend says
+  // "cloud" (it once said "90% overcast" there, with "90% cloud" in the legend and the map not dimmed)
+  sky(70, 40, 90), nights,
+  keep('90% cloud, not thick: nobody says overcast', (v) => (/ 90% mostly cloudy/.test(v.now) && /^90% cloud$/.test(v.legend) && !v.fcWarn && v.top === null && v.lit >= 3) || 'mostly cloudy'),
   // mostly cloudy but not overcast: no warnings either
   sky(60, 30, 0), nights,
   keep('60% low cloud: no overcast warning', (v) => (/: visible/.test(v.spot) && !v.fcWarn && v.top === null && v.ocNights === 0) || 'partly'),

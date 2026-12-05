@@ -13,7 +13,7 @@ async function loadOverview() {
       places: (o.places || []).map(([name, la, lo, rank]) => { const [x, y] = MP.toXY(la, lo); return { name, x, y, rank }; }), green: o.green.map(dec), water: o.water.map(dec),
       districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
     markLocalDistricts();
-    drawMap();
+    drawMap(); if (FIND.refresh) FIND.refresh(); // a search typed before the street list arrived
   } catch (e) { /* the map still works without it */ }
 }
 setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
@@ -46,9 +46,9 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   if (S.baked && !S.features) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
-    if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || 'bundled OpenStreetMap data', false, d); centreOnData(); setStatus('Data ready. Tap “Find moon spots”.'); return; }
+    if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || TX('bundled OpenStreetMap data', 'mitgelieferte OpenStreetMap-Daten'), false, d); centreOnData(); setStatus(TX('Data ready. Tap “Find moon spots here”.', 'Daten bereit. Tippe auf „Hier Mondplätze finden“.')); return; }
   } catch (e) { /* none */ }
   const saved = await race(idb('get', 'features'), 3000);
-  if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + ' (saved ' + new Date(saved.saved).toLocaleDateString('en-GB') + ')', false, saved); centreOnData(); setStatus('Using the data saved from last time.'); } catch (e) { /* ignore */ } }
+  if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

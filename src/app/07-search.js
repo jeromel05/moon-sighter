@@ -136,9 +136,10 @@ async function computeNights() {
   for (let j = 0; j < 14; j++) {
     const ds = addDays(date0, j), tr = trackFor(ds), v = visFor(tr, horFor(ds));
     let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
+    const see = best ? v.clr.slice(bi * tr.n, (bi + 1) * tr.n) : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
     const ph = Astro.phase(Core.berlinToUTC(...ds.split('-').map(Number), 22, 0));
-    rows.push({ ds, tr, mins: v.mins, best, bi, mx, up: upText(tr), ph, leaf: !!S.horLeaf && leafOn(ds) });
+    rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !!S.horLeaf && leafOn(ds) });
     await tick(); if (gen !== S.nightsGen || !S.hor || body !== S.body) return;
   }
   S.nights = rows; renderNights();
@@ -153,9 +154,5 @@ function upShort(track) {
   const segs = upSegments(track); if (!segs.length) return TX('not up tonight', 'heute nicht oben'); // short: the summary line must fit
   const [a, b] = segs[0], last = track.n - 1, hm = (k) => Core.fmtHM(track.t[k]);
   return a === 0 && b === last ? TX('up all night', 'ganze Nacht') : a === 0 ? TX('until ', 'bis ') + hm(b) : b === last ? TX('from ', 'ab ') + hm(a) : hm(a) + '–' + hm(b); // up until it sets, from when it rises
-}
-function upText(track) {
-  const segs = upSegments(track); if (!segs.length) return 'not up';
-  return segs.map(([a, b]) => (a === 0 ? '≤16:00' : Core.fmtHM(track.t[a])) + '–' + (b === track.n - 1 ? '≥08:00' : Core.fmtHM(track.t[b]))).join(', ');
 }
 

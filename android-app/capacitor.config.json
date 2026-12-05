@@ -12,5 +12,6 @@
     "SystemBars": {
       "style": "DARK"
     }
-  }
+  },
+  "appendUserAgent": "MoonSpots"
 }

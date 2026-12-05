@@ -193,10 +193,10 @@ function layoutNames(c, W, H, V) {
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass (right), the search button or message (bottom), the
-  // credit (bottom right), the hint (top)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)];
-  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 0, W / 2 + 135, 48)); // "Tap the map to pick a place"
+  // the buttons on the map: location and red mode (left), the compass (right), the search field (top), the search button or
+  // message (bottom), the credit (bottom right), the hint (under the search field)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
+  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 50, W / 2 + 135, 96)); // "Tap the map to pick a place""
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
   c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';
@@ -244,12 +244,19 @@ function layoutNames(c, W, H, V) {
   return { places: nP, streets: nS };
 }
 const MAP_BELOW = 222;
+// The screen's height for sizing the map: the small viewport height (100svh, the screen with a browser's toolbars shown).
+// innerHeight grows and shrinks as Safari or Chrome hide their toolbars on scrolling, and the map would jump with it,
+// pushing the page about under the finger. Browsers without svh fall back to innerHeight.
+const VH = document.createElement('div'); VH.setAttribute('aria-hidden', 'true');
+VH.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+document.body.appendChild(VH);
+const screenH = () => VH.offsetHeight || window.innerHeight;
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
   // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
-  // and the chart take MAP_BELOW px)
-  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = window.innerHeight - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
-  const { c, W, H } = fitCanvas(mapCv, Math.max(260, Math.round(Math.min(side * 1.05, room))));
+  // and the chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
+  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
+  const { c, W, H } = fitCanvas(mapCv, Math.max(200, Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = S.scene, V = S.view;
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
@@ -299,18 +306,28 @@ function drawMap() {
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
 }
 (function () { // pan / zoom / tap
-  const ptrs = new Map(); let lastD = 0, moved = false, start = null;
+  // multi: a second finger came down during this touch, so lifting the fingers is no tap (a two-finger tap must not move the pin)
+  const ptrs = new Map(); let moved = false, start = null, multi = false;
   const pos = (e) => { const r = mapCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  mapCv.addEventListener('pointerdown', (e) => { capture(mapCv, e.pointerId); ptrs.set(e.pointerId, pos(e)); start = pos(e); moved = false; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastD = Math.hypot(a.x - b.x, a.y - b.y); } });
+  // zoom by k so that the place under screen point a ends up under screen point b (the fingers' middle, or the mouse)
+  const zoomAt = (a, b, k) => {
+    const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight, s = Math.max(0.006, Math.min(8, V.scale * k));
+    const wx = V.cx + (a.x - W / 2) / V.scale, wy = V.cy - (a.y - H / 2) / V.scale;
+    V.scale = s; V.cx = wx - (b.x - W / 2) / s; V.cy = wy + (b.y - H / 2) / s; gesture(); scheduleMap();
+  };
+  mapCv.addEventListener('pointerdown', (e) => { capture(mapCv, e.pointerId); ptrs.set(e.pointerId, pos(e)); start = pos(e); moved = false; if (ptrs.size > 1) multi = true; });
   mapCv.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; const p = pos(e), old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
     if (Math.hypot(p.x - start.x, p.y - start.y) > 6) moved = true;
     if (ptrs.size === 1 && moved) { S.view.cx -= (p.x - old.x) / S.view.scale; S.view.cy += (p.y - old.y) / S.view.scale; gesture(); scheduleMap(); }
-    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastD) { S.view.scale = Math.max(0.006, Math.min(8, S.view.scale * d / lastD)); gesture(); scheduleMap(); } lastD = d; moved = true; }
+    else if (ptrs.size === 2) { // pinch: zoom about the fingers, and follow them as they move together
+      const o = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(old.x - o.x, old.y - o.y), d1 = Math.hypot(p.x - o.x, p.y - o.y);
+      zoomAt({ x: (old.x + o.x) / 2, y: (old.y + o.y) / 2 }, { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 }, d0 > 0 ? d1 / d0 : 1); moved = true;
+    }
   });
-  const up = (e) => { if (ptrs.size === 1 && !moved) tap(pos(e)); ptrs.delete(e.pointerId); lastD = 0; };
-  mapCv.addEventListener('pointerup', up); mapCv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
-  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015); S.view.scale = Math.max(0.006, Math.min(8, S.view.scale * f)); gesture(); scheduleMap(); }, { passive: false });
+  const up = (e) => { if (ptrs.size === 1 && !moved && !multi) tap(pos(e)); ptrs.delete(e.pointerId); if (!ptrs.size) multi = false; };
+  mapCv.addEventListener('pointerup', up); mapCv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) multi = false; });
+  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e); zoomAt(p, p, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   // tap a dot to inspect it; tap anywhere else to move the pin there
   function tap(p) {
     const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight;

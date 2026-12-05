@@ -62,12 +62,13 @@ const onTab = (t) => TABS.cur === t;
 // that happens only when the size changes (on every frame of a pan or a scrub it would be wasted work).
 function sizeCanvas(cv, w, h) { const c = cv.getContext('2d'); if (cv.width !== w || cv.height !== h || !c.reset) { cv.width = w; cv.height = h; } else c.reset(); return c; }
 function fitCanvas(cv, cssH) { const dpr = Math.min(window.devicePixelRatio || 1, 3), w = cv.clientWidth || 320, c = sizeCanvas(cv, Math.round(w * dpr), Math.round(cssH * dpr)); if (cv.style.height !== cssH + 'px') cv.style.height = cssH + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: cssH }; }
-// messages go under the map; progress shows on the search button and the bar
+// messages go under the map; progress shows on the bar, and on the search button while a search runs (a map-data
+// update from the banner shows its progress too, but must not make the button say it is searching)
 function setStatus(msg, pct) {
   const w = $('barWrap');
   if (pct == null) { $('status').textContent = msg || ''; w.classList.add('hide'); return; }
   $('status').textContent = msg || ''; w.classList.remove('hide'); $('bar').style.width = Math.round(pct * 100) + '%';
-  $('go').textContent = TX('Searching … ', 'Suche … ') + Math.round(pct * 100) + '%';
+  if (S.busy) $('go').textContent = TX('Searching … ', 'Suche … ') + Math.round(pct * 100) + '%';
 }
 // the floating search button shows while the pin has no results yet
 function updateGo() {

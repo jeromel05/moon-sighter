@@ -4,6 +4,7 @@
 //   <outDir>/tiles/           the built-in tiles (linked, not copied) and base map, with a test index.json
 //   <outDir>/host/packs/      two small test districts, packed from the built-in tiles of the east edge
 //   <outDir>/clouds.json      a cloud forecast for the 3 × 3 grid, starting today (load the app with ?cloudapi=…/clouds.json)
+//   <outDir>/geo.json         a stand-in for the online address search (?geoapi=…/geo.json)
 // The east edge of the built-in area (tile columns 26–27: Friedrichshain east, Plänterwald) is taken out of the
 // built-in set and offered as two downloads instead, "Test north" and "Test south". Kreuzberg, Neukölln, Tempelhofer
 // Feld and the rest stay built in, so searches there need no download.
@@ -46,4 +47,11 @@ const clouds = grid.map(([la, lo], g) => {
   return { latitude: la, longitude: lo, hourly: { time, cloud_cover: c, cloud_cover_low: low, cloud_cover_mid: mid, cloud_cover_high: high, visibility: vis, sunshine_duration: sun, precipitation: pr, precipitation_probability: pp } };
 });
 fs.writeFileSync(path.join(OUT, 'clouds.json'), JSON.stringify(clouds));
+// a stand-in for OpenStreetMap's Nominatim (load the app with ?geoapi=…/geo.json): whatever is asked, a park, an address,
+// and a place far outside the app's area, which the app must leave out
+fs.writeFileSync(path.join(OUT, 'geo.json'), JSON.stringify([
+  { lat: '52.4966', lon: '13.4374', category: 'leisure', type: 'park', name: 'Görlitzer Park', display_name: 'Görlitzer Park, Kreuzberg, Berlin', address: { park: 'Görlitzer Park', suburb: 'Kreuzberg', city: 'Berlin' } },
+  { lat: '52.5011', lon: '13.4196', category: 'place', type: 'house', name: '', display_name: '25, Oranienstraße, Kreuzberg, Berlin', address: { house_number: '25', road: 'Oranienstraße', suburb: 'Kreuzberg', city: 'Berlin' } },
+  { lat: '48.1372', lon: '11.5755', category: 'leisure', type: 'park', name: 'Görlitzer Park', display_name: 'Somewhere far away', address: { city: 'München' } }
+]));
 console.log('test site in', OUT, '·', test.builtin.have.length, 'built-in tiles · packs', test.packs.map((p) => p.name + ' (' + p.tiles.length + ' tiles, ' + (p.bytes / 1e6).toFixed(1) + ' MB)').join(', '));

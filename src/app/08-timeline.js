@@ -53,6 +53,14 @@ function drawTimeline() {
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
   }
   c.lineCap = 'butt';
+  // meteor showers: a pale violet band along the bottom where meteors are expected (brighter where more are), and a
+  // shooting star over the best hour
+  for (const m of meteorsFor(tr, S.date)) {
+    for (let k = 0; k < tr.n - 1; k++) if (m.rates[k] >= 1) { c.fillStyle = 'rgba(201,184,255,' + (0.18 + 0.6 * m.rates[k] / m.max).toFixed(2) + ')'; c.fillRect(X(k), T + ph - 10, X(k + 1) - X(k) + 0.6, 3); }
+    const x = X(m.kBest), y = T + ph - 17, g = c.createLinearGradient(x - 13, y - 9, x, y); g.addColorStop(0, 'rgba(201,184,255,0)'); g.addColorStop(1, 'rgba(230,222,255,.95)');
+    c.strokeStyle = g; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 13, y - 9); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt';
+    c.fillStyle = '#efe9ff'; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill();
+  }
   if (cloudy) { c.save(); c.translate(11, T - 3); c.scale(0.55, 0.55); c.strokeStyle = '#97a0c0'; c.lineWidth = 1.7 / 0.55; c.lineJoin = 'round'; c.stroke(new Path2D(ICO.cloud)); c.restore(); } // the cloud icon, as in the texts
   if (S.sel >= 0 && S.vis) { const row = S.vis.clr, n = tr.n; for (let k = 0; k < n; k++) if (row[S.sel * n + k] > 0 && S.vis.active[k]) { c.fillStyle = isSun() ? 'rgb(' + sunRGB(tr.alt[k]) + ')' : Bd().seen; c.fillRect(X(k) - 1, T + ph - 5, X(1) - X(0) + 1, 5); } }
   const kx = X(S.tIdx); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(kx, T); c.lineTo(kx, T + ph); c.stroke();
@@ -68,18 +76,46 @@ const sideways = (s, e) => { const dx = Math.abs(e.clientX - s.x), dy = Math.abs
   cv.addEventListener('pointermove', (e) => { if (!down) return; if (!down.on && sideways(down, e)) down.on = true; if (down.on) at(e); });
   cv.addEventListener('pointerup', (e) => { if (down && (down.on || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8)) at(e); down = null; });
   cv.addEventListener('pointercancel', () => { down = null; });
+  // the keyboard (it is a slider): arrows 5 minutes, Page Up / Down an hour, Home / End the ends of the night
+  cv.addEventListener('keydown', (e) => {
+    if (!S.track || e.altKey || e.ctrlKey || e.metaKey) return; const st = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -12, PageUp: 12 }[e.key];
+    let k = S.tIdx; if (st) k += st; else if (e.key === 'Home') k = 0; else if (e.key === 'End') k = S.track.n - 1; else return;
+    e.preventDefault(); S.tIdx = Math.max(0, Math.min(S.track.n - 1, k)); renderTime();
+  });
 })();
+// the timeline as a slider for screen readers: its position and what the line under it says
+function timeAria() {
+  const cv = $('tl'), tr = S.track; if (!tr) return;
+  cv.setAttribute('aria-label', isSun() ? TX('Time of day', 'Uhrzeit am Tag') : TX('Time of night', 'Uhrzeit in der Nacht'));
+  cv.setAttribute('aria-valuemin', '0'); cv.setAttribute('aria-valuemax', String(tr.n - 1)); cv.setAttribute('aria-valuenow', String(S.tIdx));
+  const part = (sel) => { const e = $('tNow').querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+  cv.setAttribute('aria-valuetext', [part('.t1').replace(/^(\d\d:\d\d)/, '$1,'), part('.t2')].filter(Boolean).join(', '));
+}
 // back to the current time: tonight (or today, for the sun) at the time it is now, or the nearest end of the window
 $('nowBtn').onclick = () => { if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); } else if (S.track) { S.tIdx = defaultTimeIdx(S.track, S.vis); renderTime(); } };
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
-  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, rainNote(cl)].filter(Boolean).join(' · ');
+  const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
+  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
   $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
-  $('nowBtn').classList.toggle('hide', S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis)); // "Now" shows once the time line has moved off the current time
+  timeAria();
+  S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
+  $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time
   drawTimeline(); drawMap(); drawPano(); renderSpotLine(); sync3D(); // sync3D also brings the star list to this time
   if (S.mode === 'now') renderTop(); // "at this time" ranks by what each spot sees now
   tintSun();
 }
 
+// Live: while the timeline shows the current time (nobody has moved it), it moves on with the clock, a 5-minute step at
+// a time, and at the end of the night (09:00; midnight for the sun) it goes on to the next one. Once moved, it stays
+// where it was put; "Now" brings it back and it follows the clock again.
+function liveTick() {
+  if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay
+  if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); return true; }
+  const k = defaultTimeIdx(S.track, S.vis); if (k === S.tIdx) return false;
+  S.tIdx = k; renderTime(); return true;
+}
+setInterval(liveTick, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });

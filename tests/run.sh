@@ -1,13 +1,13 @@
 #!/bin/bash
 # Runs the browser tests on a test site built from the repo (tests/make-site.js), several at a time.
-#   tests/run.sh             quick set (about 30 s): the main flows, German, downloads, sun mode, events, clouds, the Sky tab, skylines, layout, privacy
+#   tests/run.sh             quick set (about 30 s): the main flows, German, downloads, sun mode, events, clouds, the Sky tab, skylines, layout, privacy, map gestures and the keyboard, the events calendar, live "now", finding a street
 #   tests/run.sh full        everything (about a minute): adds lists, races, dates, playback, captions and speed
 #   tests/run.sh sun events  just these (names of files in tests/browser/)
 # Env: JOBS (browsers at once, default 4), OUT (keep logs and screenshots there), FAKE_NOW (the moment the tests run at,
 # default 24 Nov 2026 21:00 Berlin time: full moon, dark; the same every run, so results do not depend on the clock).
 # Exits 1 if any test fails.
 cd "$(dirname "$0")" || exit 2
-QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp"
+QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp gestures calendar live find"
 FULL="$QUICK lists race timeline dates playback captions perf"
 case "${1:-quick}" in quick) LIST=$QUICK;; full) LIST=$FULL;; *) LIST="$*";; esac
 JOBS=${JOBS:-4}; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"; rm -f "$OUT/failed"; start=$(date +%s)
@@ -18,7 +18,7 @@ SITE=$(mktemp -d); NOW=$FAKE_NOW node make-site.js "$SITE" > /dev/null || exit 1
 HTTP=$((8800 + RANDOM % 900)); python3 serve.py $HTTP "$SITE" & SRV=$!; disown $SRV
 trap 'kill $SRV 2>/dev/null; rm -rf "$SITE"' EXIT
 for i in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$HTTP/tiles/index.json" && break; sleep 0.2; done
-URL="http://127.0.0.1:$HTTP/?cloudapi=http://127.0.0.1:$HTTP/clouds.json"
+URL="http://127.0.0.1:$HTTP/?cloudapi=http://127.0.0.1:$HTTP/clouds.json&geoapi=http://127.0.0.1:$HTTP/geo.json"
 
 port=$((9400 + RANDOM % 400))
 for t in $LIST; do

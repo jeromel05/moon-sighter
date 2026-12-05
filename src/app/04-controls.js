@@ -52,9 +52,11 @@ document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
 // atStart: at start-up, quietly (only a refused permission is reported), and not if the pin was moved meanwhile.
 function findMe(atStart) {
   return new Promise((done) => {
-    const fail = (e) => { if (!atStart || (e && e.code === 1)) setStatus(NATIVE
-    ? TX('Could not get your location', 'Standort nicht verfügbar') + (e && e.code === 1 ? TX(': allow it under Settings → Apps → Moon spots → Permissions.', ': erlaube ihn unter Einstellungen → Apps → Moon spots → Berechtigungen.') : TX('. Is location switched on?', '. Ist der Standort eingeschaltet?'))
-    : TX('Location is blocked in this viewer. Tap the map instead.', 'Der Standort ist hier gesperrt. Tippe stattdessen auf die Karte.')); else unfind(); done(false); };
+    // code 1: access refused; anything else (no fix in time, location off): could not get it
+    const fail = (e) => { const refused = !!e && e.code === 1; if (!atStart || refused) setStatus(NATIVE
+    ? TX('Could not get your location', 'Standort nicht verfügbar') + (refused ? TX(': allow it under Settings → Apps → Moon spots → Permissions.', ': erlaube ihn unter Einstellungen → Apps → Moon spots → Berechtigungen.') : TX('. Is location switched on?', '. Ist der Standort eingeschaltet?'))
+    : refused ? TX('Location access was refused. Allow it in the browser’s settings for this site, or tap the map instead.', 'Der Zugriff auf den Standort wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen für diese Seite, oder tippe stattdessen auf die Karte.')
+    : TX('Could not get your location. Is location switched on? You can also tap the map.', 'Standort nicht verfügbar. Ist der Standort eingeschaltet? Du kannst auch auf die Karte tippen.')); else unfind(); done(false); };
     const pin0 = S.lat + ',' + S.lon, finding = TX('Finding your location …', 'Standort wird gesucht …');
     const unfind = () => { if ($('status').textContent === finding) setStatus(''); }; // a search may have started meanwhile: keep its progress
     try {

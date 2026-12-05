@@ -33,9 +33,14 @@
 <div class="ask hide" id="installAsk" style="margin:0 0 10px"><div id="installMsg"></div><div class="row" style="margin-top:8px"><button id="installYes" class="primary hide">Install</button><button id="installNo">OK</button></div></div>
 <section class="card" id="mapCard">
   <div class="mapwrap">
-    <canvas id="map" style="touch-action:none"></canvas>
+    <canvas id="map" style="touch-action:none" role="img" aria-label="Map. Tap to move the pin, or tap a lit street to choose a spot."></canvas>
     <button id="loc" class="fab" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+    <div class="msearch" id="msearch" role="search">
+      <svg class="msico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" placeholder="Street or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for a street or place" role="combobox" aria-expanded="false" aria-controls="qres" aria-autocomplete="list">
+      <div id="qres" class="qres hide" role="listbox" aria-label="Streets and places"></div>
+    </div>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
     <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
@@ -49,7 +54,7 @@
 
 <section class="card" id="moonCard">
   <div id="moonSum" class="moonsum"></div>
-  <canvas id="tl" style="touch-action:pan-y"></canvas>
+  <canvas id="tl" style="touch-action:pan-y" tabindex="0" role="slider" aria-label="Time of night"></canvas>
   <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
   <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
 </section>
@@ -117,7 +122,7 @@
 <div class="tab" id="tab-events" role="tabpanel" aria-labelledby="tb-events">
 <section class="card" id="eventsCard">
   <h2>Coming up in the sky</h2>
-  <div class="muted" id="evHint" style="margin:-4px 0 4px">The next twelve months. Tap one to see it on the map.</div>
+  <div class="muted" id="evHint" style="margin:-4px 0 4px">The next twelve months. Tap one to read more about it.</div>
   <div id="events" class="list"></div>
 </section>
 </div>
@@ -163,7 +168,7 @@
     <li>The app covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
     <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
-    <li>The app goes online for three things, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); and Google Maps, only when you tap <i>Google Maps</i> on a spot. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>The app goes online only for these, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); Google Maps, only when you tap <i>Google Maps</i> on a spot; Wikipedia or timeanddate.com, only when you tap an event; and OpenStreetMap’s Nominatim, only when you tap <i>Search online</i> in the search field, with what you typed (never your position). Finding a street or place by name as you type happens on your device. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
     <li>On an iPhone or iPad, open <a href="https://jeromel05.github.io/moon-sighter/" target="_blank" rel="noopener">jeromel05.github.io/moon-sighter</a> in Safari and tap Share → Add to Home Screen: it then opens like an app and works offline.</li>
     <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0).</li>
@@ -206,6 +211,7 @@
 @@include app/16-tabs.js
 @@include app/17-start.js
 @@include app/18-webapp.js
+@@include app/19-find.js
 })();
 </script>
 </body>

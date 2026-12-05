@@ -28,6 +28,7 @@ module.exports = [
   { shot: 'compass', clipFrom: 'spotCard' },
   { ...face(90), expect: (v) => /^Turn left$/.test(v) || v },
   { ...face(4), expect: (v) => /^✓ Facing the moon \| About [\d½]+ fists up\.$/.test(v) || v },
+  { sleep: 300 }, // the ring's colour eases over 0.2 s (style.css): read it once it has settled
   { eval: dial, label: 'the dial, facing the moon', expect: (v) => (v.mid === '✓' && v.mid2 === '' && v.turn === '' && v.ring === 'rgb(90, 214, 230)') || JSON.stringify(v) },
   { ...face(0, 0), expect: (v) => /^✓ Facing the moon \|.* Tilt up a little\.$/.test(v) || v },
   { ...face(0, 'alt'), expect: (v) => /^✓ Facing the moon \|.* Right on it\.$/.test(v) || v },

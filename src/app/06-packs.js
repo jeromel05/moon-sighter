@@ -132,7 +132,7 @@ async function fetchPacks(packs, runId) {
   const total = packs.reduce((a, p) => a + p.bytes, 0); let before = 0;
   $('updAsk').classList.add('hide');
   for (const p of packs) {
-    await downloadPack(p, (f) => { if (runId == null || runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
+    await downloadPack(p, (f) => { if (runId == null ? !S.busy : runId === S.runId) setStatus(TX('Downloading ', 'Lade ') + p.name + ' … ' + mb(before + f * p.bytes) + TX(' of ', ' von ') + mb(total), (before + f * p.bytes) / total); });
     before += p.bytes;
   }
   packsChanged();
@@ -162,7 +162,14 @@ async function loadBaked(runId) {
     if (runId !== S.runId) return false;
   }
   const { i0, i1, j0, j1 } = around, key = keys.join(',');
-  if (S.bakedKey === key && S.features) return true;
+  // a district being downloaded or updated (from Settings or the update banner) is waited for: its tiles are being
+  // rewritten, and reading them now could mix old and new
+  const busy = [...DL.entries()].map(([id, d]) => [B.packs.find((q) => q.id === id), d]).filter(([p]) => p && p.tiles.some((k) => keys.includes(k)));
+  if (busy.length) {
+    for (const [p, d] of busy) { const show = (f) => { if (runId === S.runId) setStatus(TX('Waiting for the download of ', 'Warte auf den Download von ') + p.name + ' … ' + Math.round(f * 100) + '%', f); }; show(d.frac); d.fns.add(show); }
+    await Promise.all(busy.map(([, d]) => d.p.catch(() => {}))); if (runId !== S.runId) return false;
+  }
+  if (S.bakedKey === key && S.features && !busy.length) return true;
   let done = 0, tiles;
   setStatus('', 0.02);
   let failed = false;

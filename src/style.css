@@ -128,12 +128,14 @@ body.red #tabs{filter:grayscale(1) brightness(.8)}
 .ev.rare{box-shadow:inset 3px 0 0 var(--moon);background:linear-gradient(90deg,color-mix(in srgb,var(--moon) 9%,transparent),transparent 70%);padding-left:10px}
 .rb{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--moon);border:1px solid color-mix(in srgb,var(--moon) 55%,transparent);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:2px}
 .evf{color:var(--moon);opacity:.85;font-size:13px;margin-top:3px}
-/* The Sky tab fills the screen between the date bar and the tab bar and does not scroll, so every finger on the 3D view
-   turns it (a page that scrolls would take the vertical swipes). The view takes the height the controls leave. */
+/* The Sky tab fills the screen between the date bar and the tab bar, so the page does not scroll and every finger on the
+   3D view turns it (a page that scrolls would take the vertical swipes). The view takes the height the controls leave.
+   On a screen too short for the view's least height and all the controls (under about 620 px), the tab scrolls inside
+   itself, so nothing ends up hidden behind the tab bar; the view itself still only turns (touch-action: none). */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body.skytab main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
-body.skytab #tab-sky{flex:1;min-height:0;display:flex;flex-direction:column}
-body.skytab #card3d{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+body.skytab main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+body.skytab #tab-sky{flex:1 0 auto;display:flex;flex-direction:column} /* they grow into the room, but never shrink below the view's least height and the controls: then the tab scrolls */
+body.skytab #card3d{flex:1 0 auto;display:flex;flex-direction:column;margin:0}
 #v3chips .chip{flex:1 1 auto;padding:8px 6px}
 #v3box{position:relative;flex:1;min-height:200px;height:min(85vw,544px)}
 body.skytab #v3box{height:auto}
@@ -148,3 +150,35 @@ body.skytab #v3box{height:auto}
 .osmc{position:absolute;right:5px;bottom:4px;font-size:10px;line-height:1;padding:2px 5px;border-radius:6px;background:rgba(11,17,38,.72)}.osmc a{color:var(--mu);text-decoration:none}
 /* overcast: a night sky without a moon (dark blue, pale blue-grey text); never yellow, which is the sun's */
 .ovc{color:#b3bbdf;font-size:13px}.legend .ovc{font-size:12px;background:#1a2244;border-radius:7px;padding:1px 6px}div.ovc{background:#161d3a;border:1px solid #2a3360;border-radius:10px;padding:6px 10px}
+.list .it:focus-visible,.list [role=button]:focus-visible,.list a:focus-visible,canvas:focus-visible{outline:2px solid var(--moon);outline-offset:2px} /* keyboard focus on the lists and the timeline */
+/* events: the link to read more, and the shooting stars of a meteor shower (over everything but the red veil) */
+.list .it.ev{cursor:default;gap:0}.evl{display:flex;gap:10px;flex:1;min-width:0;color:inherit;text-decoration:none;cursor:pointer;border-radius:8px}
+.evi{flex:0 0 34px;align-self:stretch;margin:-4px 0;padding-top:4px;font-size:16px;cursor:default;border-radius:8px;user-select:none;-webkit-user-select:none} /* a wide target: the row's own link starts right of it */
+.evi.play{cursor:pointer}
+.evi.pop{animation:evpop .35s ease-out}@keyframes evpop{40%{transform:scale(1.35) rotate(-8deg)}}
+.evr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.evgo{color:var(--mu);font-size:14px;line-height:1;opacity:.8} /* the row opens a page: a small arrow says so */
+/* shooting stars over the whole app (under the red veil, which tints them too): a short burst lets everything through; the
+   overlay that stays dims the app, takes the taps and holds a card */
+#meteors{position:fixed;inset:0;z-index:40;pointer-events:none;animation:mtrin .25s ease-out}#meteors canvas{position:absolute;inset:0;width:100%;height:100%;background:none;border-radius:0}
+#meteors.stay{pointer-events:auto;touch-action:none;background:radial-gradient(ellipse at 50% 10%,rgba(24,20,58,.82),rgba(3,5,14,.9) 70%)}
+#meteors.out{opacity:0;transition:opacity .25s}
+@keyframes mtrin{from{opacity:0}to{opacity:1}}
+.mtrcard{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:rgba(19,26,48,.94);border:1px solid #3a3570;border-radius:16px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 30px rgba(160,140,255,.15);animation:rise .4s ease-out}
+.mtrh{display:flex;gap:10px;align-items:center}.mtri{font-size:26px;line-height:1}.mtrh b{font-size:16px}
+.mtrd{margin-top:8px;font-size:14px;color:var(--tx)}.mtrb{display:flex;gap:8px;margin-top:12px}
+.mtrgo{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;background:#c9b8ff;color:#1a1630;font-weight:650;text-decoration:none;font-size:14px}.mtrx{flex:0 0 auto}
+.mtrnote{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(19,26,48,.9);border:1px solid #3a3570;font-size:14px;font-weight:600;color:#e6dcff;white-space:nowrap;animation:rise .35s ease-out}
+/* coming nights: the moon's phase and how much is lit under the date, the best time under the viewing time */
+.nt .nl,.nt .nb{display:block;color:var(--mu);font-size:12.5px;margin-top:1px;white-space:nowrap}
+/* finding a street or place: a field over the top of the map, between its buttons; wider while typing, with the results under it */
+.msearch{position:absolute;top:8px;left:58px;right:66px;z-index:3;transition:left .15s,right .15s}.msearch.open{left:8px;right:8px}
+.msico{position:absolute;left:12px;top:12px;color:var(--mu);pointer-events:none}
+#q{width:100%;min-height:42px;padding:8px 12px 8px 36px;border-radius:21px;background:rgba(19,26,48,.94);border-color:#2c375c;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#q::-webkit-search-cancel-button{filter:invert(.7)}
+.qres{position:absolute;top:48px;left:0;right:0;max-height:min(300px,60vh);overflow-y:auto;background:#131a30;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px}
+.qres button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:8px 10px;min-height:44px;line-height:1.25}
+.qres button.on,.qres button:hover{background:#1b2543}.qres small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
+.qres .none{padding:10px;color:var(--mu);font-size:13px}
+.maphint{top:58px}
+.qres button.online{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.qres button.online .ico{margin-right:.35em}

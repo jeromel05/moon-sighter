@@ -118,17 +118,27 @@ function renderTop() {
   const tr = S.track, now = S.mode === 'now', oc = now ? overcast(cloudAt(tr.t[S.tIdx])) : avgThick(tr, matters(tr)) >= OVERCAST;
   const note = !oc ? '' : '<div class="ovc" id="topCloud" style="margin-bottom:6px">' + ico('cloud') + (now ? TX('Overcast at this time', 'Um diese Zeit bedeckt') : isSun() ? TX('Overcast this day', 'An diesem Tag bedeckt') : TX('Overcast this night', 'In dieser Nacht bedeckt')) +
     TX(': these spots have a clear line of sight, but clouds will most likely hide ', ': Diese Plätze haben freie Sicht, aber Wolken verdecken ') + (isSun() ? TX('the sun', 'die Sonne') : TX('the moon', 'den Mond')) + TX('.', ' sehr wahrscheinlich.') + '</div>';
-  el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join('');
+  keepFocus(el, 'data-i', () => { el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '" tabindex="0" role="button"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join(''); });
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 // the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
 const NIGHTS_SHOWN = 3;
+// A night's best time: when the moon stands highest while the night's best spot sees it, in a dark sky (the sun 12° or
+// more below the horizon, whatever "only count after dusk" says: in twilight the sky is still light) and with no overcast
+// forecast at that hour. -1 when there is no such moment: then the row shows none. Sun mode: the highest sun the
+// sunniest spot gets, out of overcast. Worked out as the row is drawn, so a forecast that comes in later counts.
+function bestTime(r) {
+  if (!r.see) return -1; const tr = r.tr; let bk = -1;
+  for (let k = 0; k < tr.n; k++) if (r.see[k] > 0 && (isSun() || tr.salt[k] <= -12) && !overcast(cloudAt(tr.t[k])) && (bk < 0 || tr.alt[k] > tr.alt[bk])) bk = k;
+  return bk;
+}
 function renderNights() {
   const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
-  el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '">' +
-    '<span><b>' + fmtDate(r.ds) + '</b> ' + (isSun() ? '' : Astro.phaseName(r.ph).glyph) + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') + '</span>' +
+  el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '" tabindex="0" role="button">' +
+    '<span><b>' + fmtDate(r.ds) + '</b>' + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') +
+    (isSun() ? '' : '<span class="nl" title="' + TX('of the moon lit', 'des Mondes beleuchtet') + '">' + Astro.phaseName(r.ph).glyph + ' ' + Math.round(r.ph.frac * 100) + '%</span>') + '</span>' + // the phase, and how much of the moon is lit
     '<span class="nc' + (avgThick(r.tr, matters(r.tr)) >= OVERCAST ? ' oc" title="' + TX('overcast', 'bedeckt') : '') + '">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
-    '<span class="nv">' + (r.best ? fmtMin(r.best) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
+    '<span class="nv">' + (r.best ? fmtMin(r.best) + ((k) => (k >= 0 ? '<span class="nb">' + TX('best ', 'ideal ') + Core.fmtHM(r.tr.t[k]) + '</span>' : ''))(bestTime(r)) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.classList.toggle('all', S.nightsAll);
   const n = S.nights.length, unit = isSun() ? TX(' days', ' Tage') : TX(' nights', ' Nächte');
   more.classList.toggle('hide', n <= NIGHTS_SHOWN); more.setAttribute('aria-expanded', String(S.nightsAll));
@@ -136,5 +146,13 @@ function renderNights() {
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { S.tIdx = -1; setDate(d.dataset.d); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
 $('nightsMore').onclick = () => { S.nightsAll = !S.nightsAll; renderNights(); };
+// the rows of the lists (best spots, coming nights, events) are buttons: Enter or Space opens one, as a tap does
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.list [role=button]')) { e.preventDefault(); e.target.click(); } });
+// a list redrawn while one of its rows has the keyboard focus (the best spots move on with the live time): the same row keeps it
+function keepFocus(el, attr, draw) {
+  const a = document.activeElement, v = a && el.contains(a) && a.closest('[' + attr + ']') ? a.closest('[' + attr + ']').getAttribute(attr) : null;
+  const at = v != null ? [...el.querySelectorAll('[' + attr + ']')].findIndex((x) => x.getAttribute(attr) === v) : -1;
+  draw(); if (v != null) { const rows = el.querySelectorAll('[' + attr + ']'), r = el.querySelector('[' + attr + '="' + v + '"]') || rows[Math.min(at, rows.length - 1)]; if (r) r.focus({ preventScroll: true }); } // the row gone (out of the top three): the one in its place
+}
 const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
 

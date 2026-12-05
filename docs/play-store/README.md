@@ -82,9 +82,10 @@ Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Gebäudehöhen und Bäume: Geop
 | Data safety | see below |
 | Government app, financial features, health | No / none |
 
-**Data safety.** The app collects no user data and shares none.
+**Data safety.** The app collects one kind of user data, only when asked: what someone types into **Search online** (*App activity → In-app search history*). It shares none.
 
-- *Does your app collect or share any of the required user data types?* **No.** Play counts data as "collected" only when it leaves the device. The location is used on the phone only, to move the map, and is never sent anywhere.
+- *Does your app collect or share any of the required user data types?* **Yes.** Play counts data as "collected" when it leaves the device. The location does not: it is used on the phone only, to move the map, and is never sent anywhere.
+- **App activity → In-app search history:** *Collected*, **yes**. *Shared*, **no** (it goes, at the user's request, to the service they asked to search). *Processed ephemerally*, **no** (Nominatim keeps server logs). *Required or optional*: **optional**, users choose to tap **Search online**. *Purpose*: **App functionality**.
 - The app's requests (map data from GitHub Pages, the forecast from Open-Meteo) contain no user data: fixed files and a fixed grid of nine points, the same for everyone.
 - *Is all user data encrypted in transit?* All requests use HTTPS.
 - *Can users request deletion?* Nothing is stored off the phone. Uninstalling, or clearing the app's storage, removes everything.

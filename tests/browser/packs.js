@@ -32,6 +32,8 @@ module.exports = [
   { eval: "document.getElementById('updYes').click(); 1" },
   { wait: "__S.packsHave.get('test-north').file === 'packs/test-north.ndjson.gz' && /updated/.test(document.getElementById('status').textContent)", label: 'updated', ms: 60000 },
   { eval: "[document.getElementById('updAsk').classList.contains('hide'), document.getElementById('status').textContent]", label: 'offer gone', expect: (v) => (v[0] && v[1] === 'Map data updated.') || v },
+  // the update's progress went to the bar, not onto the search button (it once said "Searching … 100%" with no search running)
+  { eval: "const g = document.getElementById('go'); [g.textContent, g.classList.contains('gone')]", label: 'search button after the update', expect: (v) => (v[0] === 'Find moon spots here' && !v[1]) || v },
   { eval: tilesStored, label: 'still 10 tiles stored', expect: (v) => v === 10 || v + ' tiles' },
   // remove it in Settings: the stored tiles go too
   { eval: "document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },

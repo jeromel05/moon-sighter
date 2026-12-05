@@ -21,7 +21,7 @@ Four tabs at the bottom keep each part on its own screen: **Map** (the map, the 
 
 ### 1. Pick a place
 
-Tap the map to drop the pin, or use the location button. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
+Type a street, neighbourhood or town in the field at the top of the map, or tap the map to drop the pin, or use the location button. As you type, the search runs on the phone, over the street and place names of the app's own map, and sends nothing: "Oranienstraße 25" finds Oranienstraße (house numbers are not in the map data), and of several streets with one name the nearest comes first. For more, **Search online** (the last line of the results, or Enter when nothing matched) asks OpenStreetMap's Nominatim, which also knows parks, house numbers, stations and cafés. Only then does what you typed leave the phone, with the outline of the app's whole area, never your position. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
 Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see Berlin's twelve districts, Potsdam and the towns within about 10 km of them (Falkensee, Teltow, Bernau, Königs Wusterhausen and the rest of the commuter belt). The first time you search in another area, the app offers to download its map data (4 to 14 MB). After that it works offline there too. Areas that are not on the phone yet are shaded darker. As you zoom in, the map names the neighbourhoods and towns, then the main streets, then the side streets. In Settings, the areas outside Berlin are listed under *Around Berlin*, named after their biggest towns and their county.
 
@@ -58,7 +58,7 @@ Below that is the skyline from that spot. The teal line is the moon's path acros
 
 ### 4. Scrub through the night
 
-The timeline shows the moon's height from 16:00 to 08:00, in the same teal as its light on the map. The teal bar along the bottom marks when the selected spot can see it. Drag it to any time: the map, the skyline and the 3D view all follow. A small **Now** button appears beside the time once you have moved away from the current time, and takes you back to tonight at the time it is now.
+The timeline shows the moon's height from 16:00 to 08:00, in the same teal as its light on the map. The teal bar along the bottom marks when the selected spot can see it. On the nights around a meteor shower's peak, a pale violet band above it shows when meteors are expected (brighter where there are more), with a small shooting star at the best hour; the line under the chart says how many an hour at the chosen time ("☄ Geminids ~16/h"). Drag it to any time: the map, the skyline and the 3D view all follow. While it shows the current time it moves on with the clock, and in the morning goes on to the coming night. Once you move it, it stays put: a small **Now** button then appears beside the time and takes you back to tonight at the time it is now, following the clock again.
 
 <p align="center">
   <img src="docs/screenshots/4-night.png" width="300" alt="Moon timeline with the time set to 06:00">
@@ -66,7 +66,7 @@ The timeline shows the moon's height from 16:00 to 08:00, in the same teal as it
 
 ### 5. Best spots and coming nights
 
-The three spots with the longest view of the moon tonight, and the best spot for each of the next 14 nights, with the moon's phase, clouds and rain. The next three show at first; **Show all 14 nights** opens the rest. Tap a night to jump to it.
+The three spots with the longest view of the moon tonight, and the best spot for each of the next 14 nights, with the moon's phase and how much of it is lit, clouds and rain, how long the best spot sees the moon and the best time to go: when the moon stands highest while that spot sees it, in a dark sky (the sun at least 12° below the horizon) and with no overcast forecast at that hour. A night with no such moment shows no best time. The next three show at first; **Show all 14 nights** opens the rest. Tap a night to jump to it.
 
 <p align="center">
   <img src="docs/screenshots/5-best.png" width="300" alt="Best spots: the top three with their viewing time">
@@ -114,10 +114,10 @@ Trees in leaf count as shade from late April to early November. With the forecas
 
 ### 8. Sky events and clouds
 
-The **Events** tab lists the year ahead for Berlin, by month; a dot on the tab marks one in the next two days. Tap an event to jump to that night and time on the map.
+The **Events** tab lists the year ahead for Berlin, by month, each under the day it happens (a moment in the small hours under both days of its night: "Sun 13 – Mon 14 Dec"); a dot on the tab marks a rare one (see below) within the next week. Tap an event to read more about it: its Wikipedia article, or for an eclipse its page on timeanddate.com, with the times and an animation for Berlin. The icon on the left is not part of the link: a meteor shower's (☄) plays its shooting stars over the whole app: the screen dims and meteors stream from the shower's radiant, now and then a fireball, with a card saying when and how many to expect, a link to its article and **Close**. The first time you open the tab each day in the three days before a peak, a short burst plays with a note ("☄ Geminids in 2 nights").
 - full moons and supermoons, and the dark nights around each new moon;
 - lunar eclipses, and solar eclipses as seen from Berlin, with how much of the sun is covered;
-- the moon passing close to a planet or a bright star, and planets meeting each other;
+- the moon passing close to a planet or a bright star, planets meeting each other, and a planet by a bright star (Mars near Regulus) or among the Pleiades;
 - oppositions of Mars, Jupiter and Saturn, and the best evenings or mornings for Mercury and Venus;
 - meteor showers, with an honest estimate of how many you might catch from a city park, given the moon;
 - in sun mode: solstices, equinoxes and solar eclipses.
@@ -271,8 +271,12 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `events` | eclipses against published times, the coming year's list, jumping to an event, clouds everywhere they appear |
 | `webapp` | the web app: manifest and icons, the service worker keeping the app and the tiles it used, a search offline, the install note on an iPhone |
 | `direction` | where to look on the spot card, pavement names, the compass, the coming nights list, rain |
-| `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab, the events dot |
-| `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop |
+| `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab |
+| `calendar` | the Events tab: each row a link to a page about the event, a planet by a bright star, the dot only for a rare event within a week, shooting stars for a meteor shower (with reduced motion too) |
+| `live` | the timeline following the clock until moved, "Now", the next night in the morning; the coming nights' lit share and best time |
+| `find` | finding a street or place by name: abbreviations, umlauts, house numbers, the nearest of several streets of one name, the keyboard, no request while typing; online when asked (a stand-in for Nominatim): parks and addresses, one request with what was typed and the whole area but never the pin, places outside the area left out |
+| `gestures` | pinch and wheel zoom about the fingers and pointer, a two-finger tap, the timeline and the lists from the keyboard |
+| `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop; a small phone (320 × 568) and a browser toolbar hiding |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 

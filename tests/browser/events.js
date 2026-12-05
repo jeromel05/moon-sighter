@@ -1,4 +1,4 @@
-// Sky events and clouds: past eclipses against published times, the coming year's list, the Pleiades, jumping to an
+// Sky events and clouds: past eclipses against published times, the coming year's list, the Pleiades, a link on each
 // event, and the cloud forecast (from the test site) in the summary, the time line, the nights, a spot and Settings.
 const L = require('./lib');
 const ecl = (fn, iso, label, expect) => ({ eval: `__ev.${fn}(Date.parse('${iso}'))`, label, expect });
@@ -18,10 +18,14 @@ module.exports = [
   { eval: "__ev.list().filter((e) => /Pleiades/.test(e.title)).length", label: 'the moon by the Pleiades', expect: (v) => v >= 1 || 'none' },
   L.tab('events'),
   { eval: "[...document.querySelectorAll('#events .it')].length + ' rows in ' + document.querySelectorAll('#events .evm').length + ' months; first: ' + document.querySelector('#events .evm').textContent", label: 'events tab', expect: (v) => /^\d\d+ rows in 1[23] months; first: November 2026$/.test(v) || v },
+  // the date a row is listed under is the day it happens: a morning moment under its own date (it once read "Sun 29 Nov ·
+  // Moon near Jupiter … at 07:15", which is Monday morning), the small hours under both days of their night
+  { eval: "const day = (t) => +new Date(t).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin', day: 'numeric' }); [...document.querySelectorAll('#events .it')].map((d) => { const e = __ev.list()[+d.dataset.k], b = d.querySelector('.evt b').textContent; return new RegExp('\\\\b' + day(e.t) + '\\\\b').test(b) ? '' : b + ' / ' + new Date(e.t).toISOString() + ' ' + e.title; }).filter(Boolean)", label: 'every row under the day it happens', expect: (v) => v.length === 0 || v },
+  { eval: "const h = (re) => { const d = [...document.querySelectorAll('#events .it')].find((x) => re.test(x.textContent)); return d && d.querySelector('.evt b').textContent; }; [h(/Moon near Jupiter.*07:15/), h(/Geminids/)]", label: 'a morning event and a small-hours one', expect: (v) => (v[0] === 'Mon 30 Nov' && v[1] === 'Sun 13 – Mon 14 Dec') || v },
   // rarer events: how often and when the last one was, from the past 20 years; the rare ones highlighted
   { eval: "const l = __ev.list(), f = (k) => l.find((e) => e.kind === k); [f('opp-Mars') && f('opp-Mars').ds, f('lunar-pen') && f('lunar-pen').ds, f('solar') && f('solar').ds]", label: 'rare events of the coming year', expect: (v) => JSON.stringify(v) === '["2027-02-19","2027-02-20","2027-08-02"]' || JSON.stringify(v) },
   { eval: "[...document.querySelectorAll('#events .it')].filter((d) => /Mars at opposition|Supermoon|Penumbral|solar eclipse/.test(d.textContent)).map((d) => (d.classList.contains('rare') ? 'rare: ' : '') + d.querySelector('.evt b').textContent + ' ' + (d.querySelector('.evf') || {}).textContent)", label: 'rare in the list',
-    expect: (v) => v.length === 4 && v.some((r) => /^rare: Fri 19 Feb About every 2 years · last one 2 years ago$/.test(r)) && v.some((r) => /^rare: Sat 20 Feb About every 3 years from Berlin · last one 3 years ago$/.test(r)) && v.some((r) => /^\w+ 23 Dec About 2 a year · last one 12 months ago$/.test(r)) && v.some((r) => /^\w+ 22 Jan About 2 a year · the one before on 23 Dec$/.test(r)) || JSON.stringify(v) },
+    expect: (v) => v.length === 4 && v.some((r) => /^rare: Fri 19 – Sat 20 Feb About every 2 years · last one 2 years ago$/.test(r)) && v.some((r) => /^rare: Sat 20 – Sun 21 Feb About every 3 years from Berlin · last one 3 years ago$/.test(r)) && v.some((r) => /^\w+ 23 – \w+ 24 Dec About 2 a year · last one 12 months ago$/.test(r)) && v.some((r) => /^\w+ 22 Jan About 2 a year · the one before on 23 Dec$/.test(r)) || JSON.stringify(v) },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); await new Promise((r) => setTimeout(r, 300)); const d = [...document.querySelectorAll('#events .it')].find((x) => /solar eclipse/.test(x.textContent)); const r = d ? (d.classList.contains('rare') ? 'rare: ' : '') + d.querySelector('.evf').textContent : 'none'; document.querySelector('#bodySeg [data-b=moon]').click(); r", label: 'the solar eclipse in sun mode', expect: (v) => /^rare: About every 3 years from Berlin · last one \d+ (weeks|months) ago$/.test(v) || v },
   L.tab('map'),
   // the forecast from the test site
@@ -29,7 +33,8 @@ module.exports = [
   { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },
   // the test forecast has fog every morning from 04:00 to 07:00 UTC
   L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => /fog \(300 m visibility\)$/.test(v) || v),
-  { eval: "const e = document.querySelector('#events .it'); const b = e.querySelector('b').textContent; e.click(); await new Promise((r) => setTimeout(r, 900)); [b, document.getElementById('dateLabel').textContent]", label: 'jump to the first event', expect: (v) => v[0].replace(/^\w+ /, '') === v[1].replace(/^\w+ /, '') || v[1] === 'Tonight' || v },
+  L.setDate('2026-11-24'), // back to tonight for the search below
+  { eval: "const e = document.querySelector('#events .it a.evl'); [e.tagName, /^https:\\/\\/en\\.wikipedia\\.org\\/wiki\\//.test(e.href)]", label: 'the first event links to its page', expect: (v) => (v[0] === 'A' && v[1]) || v },
   ...L.search,
   { eval: "[...document.querySelectorAll('#nights .it')].slice(0, 3).map((d) => (d.querySelector('.nc .ico') ? 'icon ' : '') + d.innerText.replace(/\\n/g, ' '))", label: 'clouds in the coming nights', expect: (v) => v.every((r) => /^icon .* \d+% /.test(r)) || v },
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText", label: 'clouds on the spot card', expect: (v) => /\n\d+% cloud(\n| · )/.test(v) || v },

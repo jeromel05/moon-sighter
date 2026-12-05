@@ -35,7 +35,9 @@ const rainLikely = (tr, use) => { for (let k = 0; k < tr.n; k++) if (use(k)) { c
 const maxRain = (tr, use) => { let m = null; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (c && c.pp != null) m = Math.max(m || 0, c.pp); } return m; };
 const foggy = (c) => c.vis != null && c.vis < 1000, hazy = (c) => c.vis != null && c.vis < 5000;
 const cloudWord = (c) => (foggy(c) ? TX('fog', 'Nebel') : cloudWord0(c) + (hazy(c) ? TX(', hazy', ', dunstig') : ''));
-const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : c.c < 90 ? TX('mostly cloudy', 'überwiegend bewölkt') : TX('overcast', 'bedeckt'));
+// "overcast" only when overcast() says so (thick low or mid cloud), as the legend, the dimmed light and the spot card do:
+// 90% cover that is partly thin high cloud lets the moon through, so it is "mostly cloudy"
+const cloudWord0 = (c) => (c.c < 25 ? TX('clear', 'klar') : Math.max(c.lo, c.mi) < 25 && c.hi >= 50 ? TX('thin high cloud', 'dünne hohe Wolken') : overcast(c) ? TX('overcast', 'bedeckt') : c.c < 70 ? TX('partly cloudy', 'teils bewölkt') : TX('mostly cloudy', 'überwiegend bewölkt'));
 // forecast minutes of real sunshine over the steps that count
 function sunshine(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if (use(k)) { const c = cloudAt(tr.t[k]); if (!c || c.sun == null) return null; s += c.sun * tr.stepMin; n++; } return n ? s : null; } // null when the forecast does not cover every step
 // Overcast: so much low or mid cloud that the moon (or sun) is most likely hidden, however open the spot. Thin high

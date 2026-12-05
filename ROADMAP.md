@@ -1,6 +1,6 @@
 # Roadmap: ideas and improvements
 
-Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sharing a spot, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass, rain and showers, spots on both pavements of a street, building heights calibrated on measured Berlin buildings, skylines twice as fast, Potsdam and the towns within 10 km of Berlin (with Brandenburg's measured LoD2 building heights), the published data site, street and place names on the map, the App Bundle build and the Play Store kit (`docs/play-store/`: listing texts, graphics, screenshots, the App content and Data safety answers). Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
+Collected on 24 November 2026. Done since: German, red night mode, automatic version numbers, pack fingerprints, a faster parallel test runner, the German privacy policy, `src/` modules with a build step, real checks in every browser test, tests on GitHub, sun along the street, dark new-moon nights, fog and haze, sunshine hours, thin and thick cloud on the timeline, the "newer map data" offer, start at my location, "where to look" on the spot card with the line of sight on the map, a compass, rain and showers, spots on both pavements of a street, building heights calibrated on measured Berlin buildings, skylines twice as fast, Potsdam and the towns within 10 km of Berlin (with Brandenburg's measured LoD2 building heights), the published data site, street and place names on the map, the App Bundle build and the Play Store kit (`docs/play-store/`: listing texts, graphics, screenshots, the App content and Data safety answers). Effort is a rough guess: **S** = an afternoon, **M** = a few days, **L** = a week or more.
 
 ## Before the Play Store
 
@@ -16,7 +16,6 @@ Collected on 24 November 2026. Done since: German, red night mode, automatic ver
 - **Saved spots and reminders.** Star a spot; get a local notification for a good night there ("your spot sees the full moon tonight from 18:10, clear sky forecast"). Local notifications need no server. *M*
 - **Landmark alignments for photographers.** "Stand here at 17:42 to see the moon rise next to the TV tower." The ephemeris and skylines already do the hard part; needs a small list of landmarks with heights. *M*
 - **Camera view.** The compass arrow is done; next, overlay the moon's or sun's path and the skyline on the camera view. *M–L*
-- **Share a spot as a picture** of its card, not just as text and a link. *S*
 - **Home-screen widget.** Tonight's moon, clouds and the best nearby spot at a glance. *M*
 - **Shade planner for summer.** In sun mode, the reverse question: where is it shady at 15:00 in July? *S*
 

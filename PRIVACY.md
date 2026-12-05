@@ -1,6 +1,6 @@
 # Privacy policy: Moon spots Berlin
 
-*Effective 4 December 2026* · [Deutsche Fassung](PRIVACY.de.md)
+*Effective 5 December 2026* · [Deutsche Fassung](PRIVACY.de.md)
 
 Moon spots Berlin shows where in Berlin you can see the moon or the sun from street level. It is built so that it does not need to know anything about you. There is no account, no advertising, no analytics and no tracking, and the developer runs no server that receives data from the app.
 
@@ -24,11 +24,14 @@ None of this describes you or where you have been. It stays on the phone: it is 
 
 ## When the app goes online
 
-The app connects to three services. None of the requests contains your location, an identifier or anything you have entered. As with any website, the service receives your phone's IP address and the standard information a web browser sends, such as the Android and browser version and the phone model.
+The app connects only to the services below. None of the requests contains your location, an identifier or anything you have entered. As with any website, the service receives your phone's IP address and the standard information a web browser sends, such as the Android and browser version and the phone model.
 
 1. **Map data for an area, and the web app itself** (GitHub Pages, operated by GitHub, Inc.): the web app's page and its built-in map data are loaded from there, and checked for updates when it opens online. Map data for an area: a Berlin district, Potsdam, or a county's part of the land around Berlin. Kreuzberg, north Neukölln and Friedrichshain are built into the app. The first time you search in another area, the app asks before downloading that area's map data. The request names the area's file and nothing else. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies.
 2. **Cloud and rain forecast** (Open-Meteo, open-meteo.com). The app asks for the forecast at the same nine fixed points across Berlin on every phone, so the request says nothing about where you are. You can turn the forecast off under **Settings**; then no request is made. [Open-Meteo's terms and privacy policy](https://open-meteo.com/en/terms) apply.
-3. **Google Maps**, only if you tap **Google Maps** on a spot. That opens Google Maps with the coordinates of the spot you chose. [Google's privacy policy](https://policies.google.com/privacy) applies.
+3. **Google Maps, Wikipedia and timeanddate.com**, only if you open them. **Google Maps** on a spot opens Google Maps with the coordinates of the spot you chose. Tapping an event (in the **Events** tab) opens a page about it on Wikipedia or timeanddate.com; the address names the event and nothing else. [Google's privacy policy](https://policies.google.com/privacy), [the Wikimedia Foundation's privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) and [timeanddate's privacy policy](https://www.timeanddate.com/information/privacy.html) apply.
+4. **Searching online for an address or place** (Nominatim, run by the OpenStreetMap Foundation), only if you tap **Search online** in the search field over the map. The request contains what you typed and the outline of the whole area the app covers, which is the same for everyone; never your position or the place on the map you are looking at. Searching as you type, without tapping **Search online**, happens on the phone and sends nothing. The Android app identifies itself to the services it uses as "MoonSpots", as Nominatim's rules ask; this names the app, not you. [The OpenStreetMap Foundation's privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) applies.
+
+   **In-app search history.** What you type into **Search online** is the one kind of data that leaves the phone at your request. In the terms of Google Play's Data safety form it is *In-app search history*. It is collected only when you tap **Search online**, so it is optional; it is sent only to Nominatim, only to answer that search; it is not shared with anyone else; and neither the app nor the developer keeps it (the app remembers the answers until it is closed, on the phone). The OpenStreetMap Foundation may keep its server logs as its privacy policy describes.
 
 ## Sharing and selling
 
@@ -36,7 +39,7 @@ The developer receives no data from the app, so there is nothing to share or sel
 
 ## Children
 
-The app collects no personal data from anyone, children included.
+The app asks no one for personal data, children included. The only thing that leaves the phone at your request is a search typed into **Search online** (see above).
 
 ## Your rights
 

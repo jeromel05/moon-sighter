@@ -33,7 +33,7 @@ $('btnSave').onclick = () => {
   const blob = new Blob([JSON.stringify({ format: 'moonspots-data/1', source: S.source, saved: Date.now(), features: S.features, alkis: S.alkis, trees: S.trees })], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'moon-spots-data.json'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  setStatus('Saved moon-spots-data.json (' + (blob.size / 1e6).toFixed(1) + ' MB). Send it to your phone and use “Load data file…” there.');
+  setStatus(TX('Saved moon-spots-data.json (', 'moon-spots-data.json gespeichert (') + mb(blob.size) + TX('). Send it to your phone and use “Load file…” there.', '). Schick sie aufs Handy und nimm dort „Datei laden …“.'));
 };
 function coversArea() {
   if (!S.scene) return false;
@@ -51,11 +51,11 @@ $('file').onchange = async () => {
     setStatus(TX('Reading ', 'Lese ') + f.name + ' …', 0.1); await tick();
     const json = JSON.parse(await f.text()); setStatus(TX('Parsing …', 'Verarbeite …'), 0.5); await tick();
     const d = Core.dataFromAny(json);
-    adoptFeatures(d.features, d.source ? d.source + ' via ' + f.name : 'file ' + f.name, true, d); centreOnData(); setStatus(TX('Map data loaded.', 'Kartendaten geladen.'));
+    adoptFeatures(d.features, d.source ? d.source + TX(' via ', ' über ') + f.name : TX('file ', 'Datei ') + f.name, true, d); centreOnData(); setStatus(TX('Map data loaded.', 'Kartendaten geladen.'));
   } catch (e) { setStatus(TX('Could not use that file: ', 'Datei nicht nutzbar: ') + e.message); }
   $('file').value = '';
 };
-$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), 'Demo city (synthetic)', false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+$('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), TX('Demo city (synthetic)', 'Demo-Stadt (erfunden)'), false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }

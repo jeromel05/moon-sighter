@@ -20,6 +20,8 @@ const ICO = {
   cloud: 'M7 18h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 18z',
   rain: 'M7 14.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 14.5zM9.5 17.5l-1 3M12.8 17.5l-1 3M16.1 17.5l-1 3',
   fog: 'M7 13.5h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 13.5zM5 17h14M7.5 20.5h9',
+  meteor: 'M3 3l9.5 9.5M7.5 3l7 7M3 7.5l7 7M19 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0z',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM15.5 15.5l5 5',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
 };
 const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
@@ -30,7 +32,7 @@ const DE_TEXT = [
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel'], ['#chipOrbit', 'Erde & Bahn'],
   ['#v3play', '▶ Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
-  ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um es auf der Karte zu sehen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
+  ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um mehr darüber zu lesen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
   ['#cmpHint', 'Kompass ungenau? Schwenk das Handy in einer Acht.'],
@@ -42,13 +44,14 @@ const DE_TEXT = [
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
-  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche']];
+  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche'],
+  ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Die App deckt Berlin, Potsdam und die Orte bis etwa 10 km darum ab. Gebäude stammen aus OpenStreetMap, ihre Höhen aus dem Berliner Gebäudekataster (ALKIS) und dem 3D-Gebäudemodell Brandenburgs; Bäume aus dem Berliner Baumkataster und außerhalb Berlins aus OpenStreetMap. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
 <li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gesendet oder gespeichert.</li>
-<li>Die App geht für drei Dinge online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); und Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Die App geht nur hierfür online, und keine der Anfragen enthält deinen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, auf jedem Handy für dieselben neun festen Punkte in Berlin (abschaltbar unter Einstellungen); Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst; Wikipedia oder timeanddate.com, nur wenn du auf ein Ereignis tippst; und Nominatim von OpenStreetMap, nur wenn du im Suchfeld auf <i>Online suchen</i> tippst, mit dem, was du eingegeben hast (nie dein Standort). Die Suche nach einer Straße oder einem Ort beim Tippen läuft auf deinem Gerät. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für Berlin berechnet.</li>
 <li>Auf iPhone oder iPad: Öffne <a href="https://jeromel05.github.io/moon-sighter/" target="_blank" rel="noopener">jeromel05.github.io/moon-sighter</a> in Safari und tippe auf Teilen → Zum Home-Bildschirm. Dann öffnet sie sich wie eine App und funktioniert offline.</li>
 <li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D-Gebäudemodell LoD2 (dl-de/by-2-0, Daten geändert); Wetterdaten von Open-Meteo.com (CC BY 4.0).</li>`;
