@@ -285,3 +285,11 @@ test('the zone can be changed, an unknown one is refused, and Berlin is the defa
   inZone('Asia/Kathmandu', () => assert.equal(Core.fmtHM(Date.UTC(2026, 0, 1, 0, 0)), '05:45'));
   assert.equal(Core.zone(), 'Europe/Berlin'); assert.equal(Core.fmtHM(Date.UTC(2026, 6, 1, 10, 5)), '12:05');
 });
+
+test('the leaves follow the hemisphere: six months later in the south, all year in the tropics', () => {
+  assert.equal(Core.inLeaf(2026, 7, 1, 52.5), true); assert.equal(Core.inLeaf(2026, 1, 1, 52.5), false);
+  assert.equal(Core.inLeaf(2026, 7, 1, -33.9), false); assert.equal(Core.inLeaf(2026, 1, 1, -33.9), true);
+  assert.equal(Core.inLeaf(2026, 10, 19, -33.9), false); assert.equal(Core.inLeaf(2026, 10, 20, -33.9), true);
+  assert.equal(Core.inLeaf(2026, 5, 10, -33.9), true); assert.equal(Core.inLeaf(2026, 5, 11, -33.9), false);
+  for (const m of [1, 4, 7, 10]) { assert.equal(Core.inLeaf(2026, m, 15, 1.35), true); assert.equal(Core.inLeaf(2026, m, 15, -12), true); }
+});

@@ -37,7 +37,7 @@ $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); 
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
 $('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
 $('leaf').onchange = () => { S.leafMode = $('leaf').value; if (S.hor) refreshNight(); sync3D(); };
-function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d); }
+function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d, PLACE.lat); }
 function horFor(ds) { return S.horLeaf && leafOn(ds) ? S.horLeaf : S.horBare; }
 $('date').onchange = () => { if ($('date').value) setDate($('date').value); };
 $('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });

@@ -4,6 +4,8 @@ const L = require('./lib');
 const go = (place, iso) => [{ eval: `location.href = location.href.split('#')[0].replace(/&(now|place)=[^&]*/g, '') + '&place=${place}&now=${iso}'; 1` }, { sleep: 1000 }, ...L.ready];
 const hm = (tz) => `(t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: '${tz}', hour: '2-digit', minute: '2-digit' })`;
 const SYD = '-33.8688,151.2093,Australia/Sydney';
+const centres = (step) => `const out = new Set(); for (const b of ['moon', 'sun']) { __S.body = b; for (let d = 0; d < 365; d += ${step}) out.add(__ev.panoCentre(__ev.trackFor(new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)))); } __S.body = 'moon'; [...out].sort()`;
+
 module.exports = [
   ...L.ready,
   { eval: "[__ev.place.test, __ev.place.tz]", label: 'without ?place: Berlin, in its time zone', expect: (v) => (v[0] === false && v[1] === 'Europe/Berlin') || v },
@@ -12,6 +14,10 @@ module.exports = [
     label: 'Berlin nights unchanged: 16:00 to 08:00 all year', expect: (v) => v === 'all 16:00–08:00' || v },
   // a light sky in Berlin: before dusk, and after dawn
   L.atTime('16:30', (v) => /not dark yet/.test(v) || v), L.atTime('07:55', (v) => /light again/.test(v) || v),
+  // the moon's phase glyph as seen from the north: a waxing crescent lit on the right; the spot chart and the 3D sky face south
+  L.setDate('2026-12-13'), { eval: "document.getElementById('moonSum').textContent", label: 'Berlin, 13 Dec: 🌒', expect: (v) => /^🌒 Waxing crescent/.test(v) || v },
+  { eval: centres(2), label: 'Berlin: the spot chart faces south on every night and day of 2026', expect: (v) => (v.length === 1 && v[0] === 180) || v },
+  { eval: "__ev.v3.ang.sky[0] === Math.PI", label: 'Berlin: the 3D sky looks south', expect: (v) => v === true },
   // Christmas Eve in Sydney, 21:05 summer time (10:05 UTC): tonight is the 24th, and every time is Sydney's
   ...go(SYD, '2026-12-24T10:05:00Z'),
   { eval: `const f = ${hm('Australia/Sydney')}, tr = __S.track; [__ev.place.tz, __S.lat, __S.date, document.getElementById('dateLabel').textContent, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1])]`,
@@ -22,6 +28,10 @@ module.exports = [
   { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 },
   { eval: "__ev.list().filter((e) => e.body === 'sun' && e.icon === '☀').map((e) => e.ds.slice(0, 7) + ' ' + e.title + (/Longest/.test(e.title) ? ' | ' + e.desc : ''))", label: 'Sydney: autumn in March, the shortest day in June, the longest in December',
     expect: (v) => (v.length === 4 && /^2027-03 Autumn equinox$/.test(v[0]) && /^2027-06 Shortest day$/.test(v[1]) && /^2027-09 Spring equinox$/.test(v[2]) && /^2027-12 Longest day \| Sunrise 05:4\d, sunset 20:0\d/.test(v[3])) || v },
+  // seen from the south the crescent is lit on the left; the spot chart and the 3D sky face north
+  L.setDate('2026-12-13'), { eval: "document.getElementById('moonSum').textContent", label: 'Sydney, 13 Dec: 🌘 (mirrored)', expect: (v) => /^🌘 Waxing crescent/.test(v) || v },
+  { eval: centres(2), label: 'Sydney: the spot chart faces north on every night and day', expect: (v) => (v.length === 1 && v[0] === 0) || v },
+  { eval: "__ev.v3.ang.sky[0]", label: 'Sydney: the 3D sky looks north', expect: (v) => v === 0 || v },
   // the same moment just before 09:00 there: still last night
   ...go(SYD, '2026-12-24T21:50:00Z'),
   { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },
@@ -37,6 +47,9 @@ module.exports = [
     expect: (v) => (v[0] === '00:00–00:00' && v[1] === '08:00–16:00') || v },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); await new Promise((r) => setTimeout(r, 300)); document.getElementById('moonSum').textContent", label: 'sun mode in the polar night', expect: (v) => /does not rise/.test(v) || v },
   { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); 1" },
+  // Singapore (1.3°N): the moon culminates north on some nights and south on others
+  ...go('1.3521,103.8198,Asia/Singapore', '2026-12-24T14:00:00Z'),
+  { eval: centres(1), label: 'Singapore: the spot chart faces either way through the year', expect: (v) => (v.length === 2) || v },
   // midsummer in Tromsø: the sun never sets, so "only after dusk" finds nothing; the summary says why
   ...go('69.6492,18.9553,Europe/Oslo', '2026-06-21T20:00:00Z'),
   { eval: "document.querySelector('#tNow').textContent", label: 'Tromsø midsummer: the sky stays light all night', expect: (v) => /no dark sky tonight/.test(v) || v },

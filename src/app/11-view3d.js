@@ -2,7 +2,7 @@
 // Two hand-rolled 3D scenes on a 2D canvas (no library): the sky dome over the observer, and Earth with the moon's orbit.
 // The view has its own clock (V3.t) spanning 30 days from the selected night, driven by play/pause, speed, a scrubber and day steps.
 const cv3 = $('v3');
-const V3D = { sky: [Math.PI, 0.42], orbit: [-0.6, 0.38] }; // default [yaw, pitch]: sky looks south from a little above
+const V3D = { get sky() { return [south() ? 0 : Math.PI, 0.42]; }, orbit: [-0.6, 0.38] }; // default [yaw, pitch]: the sky looks toward the equator (south, or north in the southern hemisphere) from a little above
 const DAY = 86400000, SPAN_D = 30, SLIDE_MS = 600000; // scrubber step: 10 min
 const V3 = { view: 'sky', ang: { sky: V3D.sky.slice(), orbit: V3D.orbit.slice() }, zoom: { sky: 1, orbit: 1 }, t: 0, t0: 0, t1: 0, playing: false, passes: new Map(), orbKey: '', orb: null, capAt: 0, capKey: '', stars: false, w: 0, h: 0, dpr: 0, queued: false };
 function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.localToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }

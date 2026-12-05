@@ -241,7 +241,12 @@ const Core = (function () {
     return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
   }
   // Deciduous trees count as in leaf from late April to early November (Berlin).
-  function inLeaf(y, m, d) { const md = m * 100 + d; return md >= 420 && md <= 1110; }
+  // Deciduous trees are in leaf from 20 April to 10 November in the north (Berlin's season), six months later in the
+  // south, and all year in the tropics (between the tropics of Cancer and Capricorn).
+  function inLeaf(y, m, d, lat = 52.5) {
+    const md = m * 100 + d;
+    return Math.abs(lat) < 23.44 ? true : lat > 0 ? md >= 420 && md <= 1110 : md >= 1020 || md <= 510;
+  }
 
   // ---------------- scene ----------------
   function ringArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }

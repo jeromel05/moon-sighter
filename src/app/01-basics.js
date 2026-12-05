@@ -12,7 +12,10 @@ const plName = (n) => (GER && PL_DE[n]) || n;
 const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder' };
 const conName = (n) => (GER && CON_DE[n]) || n;
 const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel', 'First quarter': 'Erstes Viertel', 'Waxing gibbous': 'Zunehmender Mond', 'Full moon': 'Vollmond', 'Waning gibbous': 'Abnehmender Mond', 'Last quarter': 'Letztes Viertel', 'Waning crescent': 'Abnehmende Sichel' };
-const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
+// the phase's name and glyph; the glyphs show the moon as seen from the north (a waxing crescent lit on the right), so in
+// the southern hemisphere, where it is lit on the left, the mirrored glyph is shown (🌒 becomes 🌘)
+const GLYPHS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+const phaseNm = (p) => { const n = Astro.phaseName(p), i = GLYPHS.indexOf(n.glyph), glyph = south() && i > 0 ? GLYPHS[8 - i] : n.glyph; return { glyph, name: GER ? PHASE_DE[n.name] || n.name : n.name }; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 // small line icons for the weather (and sunshine), in the text's own colour: emoji look different on every phone

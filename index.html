@@ -801,7 +801,12 @@ const Core = (function () {
     return { features: featuresFromAny(json), alkis: null, trees: null, source: '' };
   }
   // Deciduous trees count as in leaf from late April to early November (Berlin).
-  function inLeaf(y, m, d) { const md = m * 100 + d; return md >= 420 && md <= 1110; }
+  // Deciduous trees are in leaf from 20 April to 10 November in the north (Berlin's season), six months later in the
+  // south, and all year in the tropics (between the tropics of Cancer and Capricorn).
+  function inLeaf(y, m, d, lat = 52.5) {
+    const md = m * 100 + d;
+    return Math.abs(lat) < 23.44 ? true : lat > 0 ? md >= 420 && md <= 1110 : md >= 1020 || md <= 510;
+  }
 
   // ---------------- scene ----------------
   function ringArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
@@ -1288,7 +1293,10 @@ const plName = (n) => (GER && PL_DE[n]) || n;
 const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder' };
 const conName = (n) => (GER && CON_DE[n]) || n;
 const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel', 'First quarter': 'Erstes Viertel', 'Waxing gibbous': 'Zunehmender Mond', 'Full moon': 'Vollmond', 'Waning gibbous': 'Abnehmender Mond', 'Last quarter': 'Letztes Viertel', 'Waning crescent': 'Abnehmende Sichel' };
-const phaseNm = (p) => { const n = Astro.phaseName(p); return GER ? { glyph: n.glyph, name: PHASE_DE[n.name] || n.name } : n; };
+// the phase's name and glyph; the glyphs show the moon as seen from the north (a waxing crescent lit on the right), so in
+// the southern hemisphere, where it is lit on the left, the mirrored glyph is shown (🌒 becomes 🌘)
+const GLYPHS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+const phaseNm = (p) => { const n = Astro.phaseName(p), i = GLYPHS.indexOf(n.glyph), glyph = south() && i > 0 ? GLYPHS[8 - i] : n.glyph; return { glyph, name: GER ? PHASE_DE[n.name] || n.name : n.name }; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
 // the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 // small line icons for the weather (and sunshine), in the text's own colour: emoji look different on every phone
@@ -1487,7 +1495,7 @@ $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); 
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
 $('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
 $('leaf').onchange = () => { S.leafMode = $('leaf').value; if (S.hor) refreshNight(); sync3D(); };
-function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d); }
+function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d, PLACE.lat); }
 function horFor(ds) { return S.horLeaf && leafOn(ds) ? S.horLeaf : S.horBare; }
 $('date').onchange = () => { if ($('date').value) setDate($('date').value); };
 $('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });
@@ -2532,30 +2540,38 @@ function renderSpotLine() {
   if (CMP.on) renderCompass();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// The spot chart spans 300° of the horizon, centred on the side where the moon (or sun) culminates that night: south
+// where its declination is below the latitude (always, from Berlin and anywhere north of the tropics), north in the
+// southern hemisphere; in the tropics it can be either. The declination comes from the track's middle step.
+function panoCentre(tr) {
+  const k = tr.n >> 1, la = S.lat * RADc, a = tr.alt[k] * RADc, z = tr.az[k] * RADc;
+  const dec = Math.asin(Math.max(-1, Math.min(1, Math.sin(la) * Math.sin(a) + Math.cos(la) * Math.cos(a) * Math.cos(z)))) / RADc;
+  return dec < S.lat ? 180 : 0;
+}
 function drawPano() {
   if (!onTab('map')) return; // drawn when the map tab opens
   const cv = $('pano'), { c, W, H } = fitCanvas(cv, 200); c.clearRect(0, 0, W, H);
   if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
-  const tr = S.track, i = S.sel, A0 = 30, A1 = 330, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
-  const X = (az) => L + pw * (az - A0) / (A1 - A0), Y = (a) => T + ph * (1 - a / maxA);
+  const tr = S.track, i = S.sel, A0 = panoCentre(tr) - 150, A1 = A0 + 300, maxA = 66, L = 26, B = 18, T = 16, R = 6, pw = W - L - R, ph = H - T - B;
+  const rel = (az) => ((az - A0) % 360 + 360) % 360, off = (az) => rel(az) > 300, X = (az) => L + pw * rel(az) / 300, Y = (a) => T + ph * (1 - a / maxA);
   const g = c.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, '#0b1126'); g.addColorStop(1, '#1f2a52'); c.fillStyle = g; c.fillRect(L, T, pw, ph);
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1; c.textAlign = 'center';
-  for (let a = 45; a <= 315; a += 45) { c.beginPath(); c.moveTo(X(a), T); c.lineTo(X(a), T + ph); c.stroke(); c.fillText(compass(a), X(a), H - 4); }
+  for (let a = A0 + 15; a <= A1 - 15; a += 45) { c.beginPath(); c.moveTo(X(a), T); c.lineTo(X(a), T + ph); c.stroke(); c.fillText(compass(a), X(a), H - 4); }
   c.textAlign = 'left'; for (let a = 0; a <= 60; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); c.fillText(a + '°', 1, Y(a) + 4); }
   // moon track
   const n = tr.n; let prev = null;
   for (let k = 0; k < n; k++) {
-    if (tr.alt[k] < -0.5 || tr.az[k] < A0 || tr.az[k] > A1) continue;
+    if (tr.alt[k] < -0.5 || off(tr.az[k])) continue;
     const x = X(tr.az[k]), y = Y(Math.max(0, tr.alt[k])), ok = S.vis.clr[i * n + k] > 0, act = S.vis.active[k];
     const rgb = isSun() ? sunRGB(tr.alt[k]) : Bd().rgb; c.fillStyle = ok ? 'rgba(' + rgb + ',' + (act ? 1 : 0.4) + ')' : '#f0647e'; c.globalAlpha = ok ? 1 : 0.6; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill(); c.globalAlpha = 1;
     const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillStyle = '#e8ebf7'; c.textAlign = 'center'; c.fillText(two(p.h), x, y - 8); }
   }
   // skyline silhouettes: trees, only while they are in leaf (green), then buildings
-  const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor(az / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
+  const sil = (hor) => { c.beginPath(); c.moveTo(X(A0), Y(0)); for (let az = A0; az <= A1; az += 0.5) { const b = Math.floor((((az % 360) + 360) % 360) / BIN) % NB; c.lineTo(X(az), Y(Math.min(maxA, hor[i * NB + b]))); } c.lineTo(X(A1), Y(0)); c.closePath(); };
   if (S.horLeaf && S.leafNow) { sil(S.horLeaf); c.fillStyle = '#0f2a1a'; c.fill(); c.strokeStyle = '#3f8f5a'; c.lineWidth = 1.2; c.stroke(); }
   sil(S.horBare); c.fillStyle = '#04060f'; c.fill(); c.strokeStyle = '#6a79b0'; c.lineWidth = 1.2; c.stroke();
   // now marker
-  const k = S.tIdx; if (tr.alt[k] > 0 && tr.az[k] >= A0 && tr.az[k] <= A1) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
+  const k = S.tIdx; if (tr.alt[k] > 0 && !off(tr.az[k])) { const x = X(tr.az[k]), y = Y(tr.alt[k]), ok = S.vis.clr[i * n + k] > 0; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); c.fillStyle = ok ? Bd().seen : '#f0647e'; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
 }
 
 // ---------- lists ----------
@@ -2594,7 +2610,7 @@ function renderNights() {
   const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
   el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '" tabindex="0" role="button">' +
     '<span><b>' + fmtDate(r.ds) + '</b>' + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') +
-    (isSun() ? '' : '<span class="nl" title="' + TX('of the moon lit', 'des Mondes beleuchtet') + '">' + Astro.phaseName(r.ph).glyph + ' ' + Math.round(r.ph.frac * 100) + '%</span>') + '</span>' + // the phase, and how much of the moon is lit
+    (isSun() ? '' : '<span class="nl" title="' + TX('of the moon lit', 'des Mondes beleuchtet') + '">' + phaseNm(r.ph).glyph + ' ' + Math.round(r.ph.frac * 100) + '%</span>') + '</span>' + // the phase, and how much of the moon is lit
     '<span class="nc' + (avgThick(r.tr, matters(r.tr)) >= OVERCAST ? ' oc" title="' + TX('overcast', 'bedeckt') : '') + '">' + ((a) => (a == null ? '' : ico('cloud') + Math.round(a) + '%'))(avgCloud(r.tr, matters(r.tr))) + '<span class="nr"' + (rainLikely(r.tr, matters(r.tr)) ? ' title="' + TX('rain likely', 'Regen wahrscheinlich') + '">' + ico('rain') : '>') + '</span></span>' +
     '<span class="nv">' + (r.best ? fmtMin(r.best) + ((k) => (k >= 0 ? '<span class="nb">' + TX('best ', 'ideal ') + Core.fmtHM(r.tr.t[k]) + '</span>' : ''))(bestTime(r)) : '<span class="muted">' + TX('none', 'keine') + '</span>') + '</span></div>').join('');
   el.classList.toggle('all', S.nightsAll);
@@ -2702,7 +2718,7 @@ $('cmpStop').onclick = compassStop;
 // Two hand-rolled 3D scenes on a 2D canvas (no library): the sky dome over the observer, and Earth with the moon's orbit.
 // The view has its own clock (V3.t) spanning 30 days from the selected night, driven by play/pause, speed, a scrubber and day steps.
 const cv3 = $('v3');
-const V3D = { sky: [Math.PI, 0.42], orbit: [-0.6, 0.38] }; // default [yaw, pitch]: sky looks south from a little above
+const V3D = { get sky() { return [south() ? 0 : Math.PI, 0.42]; }, orbit: [-0.6, 0.38] }; // default [yaw, pitch]: the sky looks toward the equator (south, or north in the southern hemisphere) from a little above
 const DAY = 86400000, SPAN_D = 30, SLIDE_MS = 600000; // scrubber step: 10 min
 const V3 = { view: 'sky', ang: { sky: V3D.sky.slice(), orbit: V3D.orbit.slice() }, zoom: { sky: 1, orbit: 1 }, t: 0, t0: 0, t1: 0, playing: false, passes: new Map(), orbKey: '', orb: null, capAt: 0, capKey: '', stars: false, w: 0, h: 0, dpr: 0, queued: false };
 function range3() { const [y, m, d] = S.date.split('-').map(Number); V3.t0 = Core.localToUTC(y, m, d, 12, 0); V3.t1 = V3.t0 + SPAN_D * DAY; }
@@ -3648,7 +3664,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { place: PLACE, nightWindow, dayWindow, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { place: PLACE, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is
