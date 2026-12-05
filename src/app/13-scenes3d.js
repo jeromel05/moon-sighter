@@ -89,7 +89,7 @@ function drawSky(c, W, H, sun) {
         let n = 0, x = 0, y = 0;
         for (const [a, b] of k.lines) { const ha = sky.s[a], hb = sky.s[b]; if (ha.alt < 0 || hb.alt < 0) continue; const qa = at(ha), qb = at(hb); c.beginPath(); c.moveTo(qa[0], qa[1]); c.lineTo(qb[0], qb[1]); c.stroke(); }
         for (const i of k.mem) if (sky.s[i].alt > 0.05) { const q = at(sky.s[i]); x += q[0]; y += q[1]; n++; }
-        if (n) lab(conName(k.name), x / n, y / n + 14, 'rgba(170,195,255,.95)', 11, 3, [0, -28]);
+        if (n) lab(conName(k.name), x / n, y / n + 14, 'rgba(170,195,255,.95)', 11, k.name === 'Southern Cross' ? 4 : 3, [0, -28]); // the south's best-known figure is named first (it sits among Centaurus' stars)
       }
     }
     for (let i = 0; i < SKYCAT.stars.length; i++) {
@@ -157,7 +157,7 @@ function drawSky(c, W, H, sun) {
     if (ph.frac < 0.04 && !isSun()) lab(TX('new moon: unlit, lost in the sun’s glare', 'Neumond: unbeleuchtet, im Sonnenglanz verloren'), q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
   }
   prims.sort((a, b) => b.d - a.d).forEach((p) => p.f());
-  const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? TX('you', 'hier') : 'Berlin', o[0], o[1] + 16, '#c8cde3', 10, 8);
+  const o = P(0, 0, 0); c.fillStyle = '#eef0fa'; c.beginPath(); c.arc(o[0], o[1], 3.5, 0, 7); c.fill(); lab(hasSpot ? TX('you', 'hier') : placeName(), o[0], o[1] + 16, '#c8cde3', 10, 8);
   placeLabels(c, labs, keep);
   // caption (rebuilt only when its content can change)
   const capKey = 'sky|' + S.body + '|' + (cur && cur.ds) + '|' + S.date + '|' + S.sel + '|' + S.leafNow;
@@ -231,7 +231,7 @@ function drawOrbit(c, W, H) {
     const bn = [Math.cos(ph) * Math.cos(rot), Math.cos(ph) * Math.sin(rot), Math.sin(ph)], bq = P(bn[0] * Re, bn[1] * Re, bn[2] * Re), front = dot3(bn, cam.toCam) > 0;
     const up = Astro.moonPos(V3.t, S.lat, S.lon).alt > 0, mq = P(...mv);
     c.strokeStyle = up ? BODY.moon.seen : '#f0647e'; c.globalAlpha = 0.85; c.setLineDash(up ? [] : [4, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(bq[0], bq[1]); c.lineTo(mq[0], mq[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    c.fillStyle = front ? '#ff6b8a' : 'rgba(255,107,138,.4)'; c.beginPath(); c.arc(bq[0], bq[1], 3.5, 0, 7); c.fill(); label(c, 'Berlin', bq[0] + (bq[0] > o[0] ? 24 : -24), bq[1] + 4, '#eef0fa', 11);
+    c.fillStyle = front ? '#ff6b8a' : 'rgba(255,107,138,.4)'; c.beginPath(); c.arc(bq[0], bq[1], 3.5, 0, 7); c.fill(); label(c, placeName(), bq[0] + (bq[0] > o[0] ? 24 : -24), bq[1] + 4, '#eef0fa', 11);
   } });
   // the moon, shaded by the sun (its phase as seen from Earth follows)
   const mq = P(...mv);

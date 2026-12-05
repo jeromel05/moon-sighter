@@ -19,10 +19,11 @@ const S = {
 // zone. On a test server, ?place=lat,lon,zone puts the observer and the pin anywhere (the map data stays Berlin's).
 const PLACE = (() => {
   const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('place'), m = q && q.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),([\w/+-]+)$/);
-  return m && Core.setZone(m[3]) ? { test: true, lat: +m[1], lon: +m[2], tz: m[3] } : { test: false, lat: 52.52, lon: 13.405, tz: Core.zone() };
+  return m && Core.setZone(m[3]) ? { test: true, lat: +m[1], lon: +m[2], tz: m[3], name: '' } : { test: false, lat: 52.52, lon: 13.405, tz: Core.zone(), name: 'Berlin' };
 })();
 if (PLACE.test) { S.lat = PLACE.lat; S.lon = PLACE.lon; }
 const south = () => PLACE.lat < 0; // seasons, the moon's lit side and the leaves follow the hemisphere
+const placeName = () => PLACE.name || TX('here', 'hier'); // the observer's label in the 3D views
 // one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
 const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
 let OV = null; // overview base map of the built-in region (main streets, parks, water)

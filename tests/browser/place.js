@@ -4,6 +4,8 @@ const L = require('./lib');
 const go = (place, iso) => [{ eval: `location.href = location.href.split('#')[0].replace(/&(now|place)=[^&]*/g, '') + '&place=${place}&now=${iso}'; 1` }, { sleep: 1000 }, ...L.ready];
 const hm = (tz) => `(t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: '${tz}', hour: '2-digit', minute: '2-digit' })`;
 const SYD = '-33.8688,151.2093,Australia/Sydney';
+// how high (°) a catalogue star is at a moment, and whether it shows through the city's light (margin > 0)
+const star = (name, iso) => `(() => { const i = __ev.skycat.stars.findIndex((s) => s.n === '${name}'), h = __ev.skyNow(Date.parse('${iso}')).s[i]; return [Math.round(h.alt * 180 / Math.PI), h.margin > 0]; })()`;
 const centres = (step) => `const out = new Set(); for (const b of ['moon', 'sun']) { __S.body = b; for (let d = 0; d < 365; d += ${step}) out.add(__ev.panoCentre(__ev.trackFor(new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)))); } __S.body = 'moon'; [...out].sort()`;
 
 module.exports = [
@@ -18,6 +20,8 @@ module.exports = [
   L.setDate('2026-12-13'), { eval: "document.getElementById('moonSum').textContent", label: 'Berlin, 13 Dec: 🌒', expect: (v) => /^🌒 Waxing crescent/.test(v) || v },
   { eval: centres(2), label: 'Berlin: the spot chart faces south on every night and day of 2026', expect: (v) => (v.length === 1 && v[0] === 180) || v },
   { eval: "__ev.v3.ang.sky[0] === Math.PI", label: 'Berlin: the 3D sky looks south', expect: (v) => v === true },
+  // the Southern Cross never rises over Berlin; the whole year's nights at 22:00
+  { eval: `const i = __ev.skycat.stars.findIndex((s) => s.n === 'Acrux'); let hi = -90; for (let d = 0; d < 365; d += 5) for (const h of [0, 6, 12, 18]) hi = Math.max(hi, __ev.skyNow(Date.UTC(2026, 0, 1 + d, h)).s[i].alt * 180 / Math.PI); Math.round(hi)`, label: 'Berlin: Acrux stays below the horizon', expect: (v) => v < -20 || v },
   // Christmas Eve in Sydney, 21:05 summer time (10:05 UTC): tonight is the 24th, and every time is Sydney's
   ...go(SYD, '2026-12-24T10:05:00Z'),
   { eval: `const f = ${hm('Australia/Sydney')}, tr = __S.track; [__ev.place.tz, __S.lat, __S.date, document.getElementById('dateLabel').textContent, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1])]`,
@@ -32,6 +36,12 @@ module.exports = [
   L.setDate('2026-12-13'), { eval: "document.getElementById('moonSum').textContent", label: 'Sydney, 13 Dec: 🌘 (mirrored)', expect: (v) => /^🌘 Waxing crescent/.test(v) || v },
   { eval: centres(2), label: 'Sydney: the spot chart faces north on every night and day', expect: (v) => (v.length === 1 && v[0] === 0) || v },
   { eval: "__ev.v3.ang.sky[0]", label: 'Sydney: the 3D sky looks north', expect: (v) => v === 0 || v },
+  // the southern sky: at 02:00 on Christmas night the Southern Cross is up in the south-east, Canopus high, both bright enough
+  { eval: `[${star('Acrux', '2026-12-24T15:00:00Z')}, ${star('Canopus', '2026-12-24T15:00:00Z')}]`, label: 'Sydney: Acrux and Canopus up and visible', expect: (v) => (v[0][0] > 15 && v[0][1] && v[1][0] > 50 && v[1][1]) || v },
+  L.setDate('2026-12-24'), { eval: "__S.tIdx = Math.round((Date.parse('2026-12-24T15:00:00Z') - __S.track.t[0]) / 300000); document.getElementById('date').onchange(); document.getElementById('tb-sky').click(); await new Promise((r) => setTimeout(r, 400)); new Date(__ev.v3.t).toISOString()", label: 'Sky tab at 02:00 Sydney time', expect: (v) => v === '2026-12-24T15:00:00.000Z' || v },
+  { eval: "const b = document.getElementById('v3stars'); if (!b.checked) b.click(); await new Promise((r) => setTimeout(r, 300)); b.checked", label: 'stars on', expect: (v) => v === true },
+  { shot: 'sydney-sky', clipFrom: 'card3d' },
+  { eval: "__ev.v3.ang.sky[0] = Math.PI; window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 300)); 1" }, { shot: 'sydney-sky-south', clipFrom: 'card3d' }, L.tab('map'),
   // the same moment just before 09:00 there: still last night
   ...go(SYD, '2026-12-24T21:50:00Z'),
   { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },

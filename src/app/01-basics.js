@@ -9,7 +9,8 @@ const nf = (x, d) => (GER ? x.toFixed(d).replace('.', ',') : x.toFixed(d)); // d
 const LOCALE = GER ? 'de-DE' : 'en-GB';
 const PL_DE = { Mercury: 'Merkur', moon: 'Mond', 'the Pleiades': 'den Plejaden' };
 const plName = (n) => (GER && PL_DE[n]) || n;
-const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder' };
+const CON_DE = { Orion: 'Orion', 'Big Dipper': 'Großer Wagen', Cassiopeia: 'Kassiopeia', Cygnus: 'Schwan', Lyra: 'Leier', Aquila: 'Adler', Leo: 'Löwe', Gemini: 'Zwillinge', Taurus: 'Stier', Auriga: 'Fuhrmann', 'Canis Major': 'Großer Hund', 'Canis Minor': 'Kleiner Hund', 'Boötes': 'Bärenhüter', Perseus: 'Perseus', Pegasus: 'Pegasus', Andromeda: 'Andromeda', 'Little Dipper': 'Kleiner Wagen', Virgo: 'Jungfrau', Scorpius: 'Skorpion', Aries: 'Widder',
+  'Southern Cross': 'Kreuz des Südens', Centaurus: 'Zentaur', 'Southern Triangle': 'Südliches Dreieck', Carina: 'Kiel des Schiffs', Eridanus: 'Eridanus' };
 const conName = (n) => (GER && CON_DE[n]) || n;
 const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel', 'First quarter': 'Erstes Viertel', 'Waxing gibbous': 'Zunehmender Mond', 'Full moon': 'Vollmond', 'Waning gibbous': 'Abnehmender Mond', 'Last quarter': 'Letztes Viertel', 'Waning crescent': 'Abnehmende Sichel' };
 // the phase's name and glyph; the glyphs show the moon as seen from the north (a waxing crescent lit on the right), so in
