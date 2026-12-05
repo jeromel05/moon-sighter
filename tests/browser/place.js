@@ -75,7 +75,7 @@ module.exports = [
   { eval: `const f = ${hm('Australia/Adelaide')}, tr = __S.track; [__S.date, document.querySelector('#tNow b').textContent, f(tr.t[0]), f(tr.t[tr.n - 1]), [...document.querySelectorAll('#tl')].length]`, label: 'Adelaide: tonight at 21:05, the night 16:00–08:00',
     expect: (v) => (v[0] === '2026-12-24' && v[1] === '21:05' && v[2] === '16:00' && v[3] === '08:00') || v },
   { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out', ms: 90000 }, L.noErrors,
-  // Fiji, by the 180° meridian: Suva (178.4°E) and Taveuni's east coast (179.9°W) share a forecast cell; the sky is the same
+  // Fiji, by the 180° meridian: Suva (178.4°E), and Taveuni's east coast (179.9°W), whose forecast cell straddles the meridian
   ...go('-18.1416,178.4419,Pacific/Fiji', '2026-12-24T09:05:00Z'),
   { eval: "[__S.date, document.querySelector('#tNow b').textContent, __ev.place.lon]", label: 'Suva: tonight at 21:05', expect: (v) => (v[0] === '2026-12-24' && v[1] === '21:05') || v },
   { wait: '__S.clouds && __S.clouds.cell', label: 'forecast loaded', ms: 20000 },
