@@ -45,6 +45,13 @@ module.exports = [
   { shot: 'sydney-sky', clipFrom: 'card3d' },
   { eval: "__ev.v3.ang.sky[0] = Math.PI; window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 300)); 1" }, { shot: 'sydney-sky-south', clipFrom: 'card3d' }, L.tab('map'),
   { eval: "Math.round(__ev.decl() * 10) / 10", label: 'Sydney: declination about +13°', expect: (v) => (v > 12.3 && v < 13.3) || v },
+  // clouds: the 3 × 3 grid of the half-degree cell around Sydney, the same for everyone in it; the place's digits never go out
+  { wait: '__S.clouds && __S.clouds.cell', label: 'forecast loaded', ms: 20000 },
+  { requests: true, label: "Sydney's forecast asks for its cell's grid only", expect: (urls) => {
+    const c = urls.filter((u) => new URL(u).pathname === '/clouds.json' && /latitude=-/.test(u)), q = c.map((u) => decodeURIComponent(u.split('?')[1]));
+    return (c.length >= 1 && q.every((x) => x.startsWith('latitude=-34.1667,-34.1667,-34.1667,-34,-34,-34,-33.8333,-33.8333,-33.8333&longitude=150.8333,151,151.1667,150.8333,151,151.1667,150.8333,151,151.1667&') && !/8688|2093/.test(x))) || 'forecast requests: ' + q.join(' ');
+  } },
+  { eval: "[__S.clouds.cell, __S.clouds.pts.length, __S.clouds.pts[4].lat, __S.clouds.pts[4].lon]", label: "the forecast is kept for Sydney's cell (the test forecast ends before Christmas)", expect: (v) => (v.join() === '-34,151,9,-34,151') || v },
   // the same moment just before 09:00 there: still last night
   ...go(SYD, '2026-12-24T21:50:00Z'),
   { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },
