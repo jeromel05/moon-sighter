@@ -1,7 +1,7 @@
 // Engine tests in Node (no browser): node --test tests/
 // Positions are compared with PyEphem (tests/fixtures/ephem.json, made by tests/fixtures/make-ephem.py).
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const { Astro, Core } = require('../tools/load.js');
+const { Astro, Core, Magnetic } = require('../tools/load.js');
 const REF = require('./fixtures/ephem.json'), [LAT, LON] = REF.site;
 const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
@@ -292,4 +292,21 @@ test('the leaves follow the hemisphere: six months later in the south, all year 
   assert.equal(Core.inLeaf(2026, 10, 19, -33.9), false); assert.equal(Core.inLeaf(2026, 10, 20, -33.9), true);
   assert.equal(Core.inLeaf(2026, 5, 10, -33.9), true); assert.equal(Core.inLeaf(2026, 5, 11, -33.9), false);
   for (const m of [1, 4, 7, 10]) { assert.equal(Core.inLeaf(2026, m, 15, 1.35), true); assert.equal(Core.inLeaf(2026, m, 15, -12), true); }
+});
+
+// the World Magnetic Model's own test values (NOAA, WMM2025_TestValues.txt): year, height (km), latitude, longitude,
+// declination (°), inclination, H, X, Y, Z (nT) ...
+test('magnetic field and declination match the WMM2025 test values', () => {
+  const rows = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'wmm2025-test-values.txt'), 'utf8').split('\n').filter((l) => l.trim() && l[0] !== '#').map((l) => l.trim().split(/\s+/).map(Number));
+  assert.equal(rows.length, 100); // ten places, every half year from 2025 to 2029.5
+  for (const [yr, h, lat, lon, D, , , X, Y, Z] of rows) {
+    const b = Magnetic.field(lat, lon, h, yr), d = Math.atan2(b.Y, b.X) * 180 / Math.PI, at = `${yr} ${lat},${lon}`;
+    assert.ok(Math.abs(d - D) < 0.006, `declination ${d.toFixed(3)} vs ${D} at ${at}`);
+    for (const [k, v, w] of [['X', b.X, X], ['Y', b.Y, Y], ['Z', b.Z, Z]]) assert.ok(Math.abs(v - w) < 0.5, `${k} ${v.toFixed(2)} vs ${w} nT at ${at}`);
+  }
+  // in Berlin about 5° east in 2026, as the app used before; Sydney about 13° east, New York about 13° west
+  const t = Date.UTC(2026, 6, 1), dec = (la, lo) => Magnetic.declination(la, lo, t);
+  assert.ok(Math.abs(dec(52.52, 13.405) - 5) < 1, 'Berlin ' + dec(52.52, 13.405));
+  assert.ok(dec(-33.87, 151.21) > 12 && dec(-33.87, 151.21) < 14, 'Sydney ' + dec(-33.87, 151.21));
+  assert.ok(dec(40.71, -74.01) < -12 && dec(40.71, -74.01) > -14, 'New York ' + dec(40.71, -74.01));
 });

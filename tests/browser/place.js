@@ -20,6 +20,8 @@ module.exports = [
   L.setDate('2026-12-13'), { eval: "document.getElementById('moonSum').textContent", label: 'Berlin, 13 Dec: 🌒', expect: (v) => /^🌒 Waxing crescent/.test(v) || v },
   { eval: centres(2), label: 'Berlin: the spot chart faces south on every night and day of 2026', expect: (v) => (v.length === 1 && v[0] === 180) || v },
   { eval: "__ev.v3.ang.sky[0] === Math.PI", label: 'Berlin: the 3D sky looks south', expect: (v) => v === true },
+  // the compass turns magnetic north into true north with the place's declination (World Magnetic Model): Berlin about 5° east
+  { eval: "Math.round(__ev.decl() * 10) / 10", label: 'Berlin: declination about +5°', expect: (v) => (v > 4.5 && v < 5.8) || v },
   // the Southern Cross never rises over Berlin; the whole year's nights at 22:00
   { eval: `const i = __ev.skycat.stars.findIndex((s) => s.n === 'Acrux'); let hi = -90; for (let d = 0; d < 365; d += 5) for (const h of [0, 6, 12, 18]) hi = Math.max(hi, __ev.skyNow(Date.UTC(2026, 0, 1 + d, h)).s[i].alt * 180 / Math.PI); Math.round(hi)`, label: 'Berlin: Acrux stays below the horizon', expect: (v) => v < -20 || v },
   // Christmas Eve in Sydney, 21:05 summer time (10:05 UTC): tonight is the 24th, and every time is Sydney's
@@ -42,6 +44,7 @@ module.exports = [
   { eval: "const b = document.getElementById('v3stars'); if (!b.checked) b.click(); await new Promise((r) => setTimeout(r, 300)); b.checked", label: 'stars on', expect: (v) => v === true },
   { shot: 'sydney-sky', clipFrom: 'card3d' },
   { eval: "__ev.v3.ang.sky[0] = Math.PI; window.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 300)); 1" }, { shot: 'sydney-sky-south', clipFrom: 'card3d' }, L.tab('map'),
+  { eval: "Math.round(__ev.decl() * 10) / 10", label: 'Sydney: declination about +13°', expect: (v) => (v > 12.3 && v < 13.3) || v },
   // the same moment just before 09:00 there: still last night
   ...go(SYD, '2026-12-24T21:50:00Z'),
   { eval: "__S.date", label: 'Sydney 08:50: still the night of the 24th', expect: (v) => v === '2026-12-24' || v },
