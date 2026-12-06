@@ -6,7 +6,7 @@ async function runAll() {
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (S.baked) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== S.defH || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);

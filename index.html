@@ -1945,7 +1945,7 @@ async function runAll() {
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (S.baked) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== S.defH || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
@@ -3719,11 +3719,13 @@ async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
   try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && (c.cell || 'berlin') === CLOUD.cell && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun && 'pr' in c.pts[0]) { /* a forecast cached by an older version lacks fog, sunshine or rain */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
-  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration,precipitation,precipitation_probability&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  const cell = CLOUD.cell, grid = CLOUD.grid; // the cell asked for (the place may move on before the answer comes)
+  const q = '?latitude=' + grid.map((p) => p[0]).join(',') + '&longitude=' + grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration,precipitation,precipitation_probability&forecast_days=16&timeformat=unixtime&timezone=GMT';
   try {
     const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
     if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
-    S.clouds = { at: Date.now(), cell: CLOUD.cell, pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null, pr: o.hourly.precipitation || null, pp: o.hourly.precipitation_probability || null })) };
+    if (cell !== CLOUD.cell) return; // for a place left meanwhile (its own request is under way)
+    S.clouds = { at: Date.now(), cell, pts: arr.map((o, k) => ({ lat: grid[k][0], lon: grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null, pr: o.hourly.precipitation || null, pp: o.hourly.precipitation_probability || null })) };
     try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
     S.cloudErr = '';
   } catch (e) { S.cloudErr = e.message; }
@@ -3829,9 +3831,10 @@ function worldLoaded() { skyUpdate(); drawMap(); if (FIND.refresh) FIND.refresh(
 // towns within km of a point (from the 1° grid), as [index, km]
 function townsNear(lat, lon, km) {
   const T = WORLD.towns; if (!T) return [];
-  const out = [], dl = Math.ceil(km / 111) , dlo = Math.min(180, Math.ceil(km / (111 * Math.max(0.05, Math.cos(lat * Math.PI / 180)))));
-  for (let a = Math.floor(lat) - dl; a <= Math.floor(lat) + dl; a++) for (let b = -dlo; b <= dlo; b++) {
-    const lo = ((Math.floor(lon + 180) + b) % 360 + 360) % 360, ids = WORLD.grid.get(a * 360 + lo); if (!ids) continue;
+  const out = [], dl = Math.ceil(km / 111), dlo = Math.ceil(km / (111 * Math.max(0.01, Math.cos(lat * Math.PI / 180)))), los = new Set(); // (each 1° column once, also near a pole)
+  for (let b = -Math.min(dlo, 180); b <= Math.min(dlo, 180); b++) los.add(((Math.floor(lon + 180) + b) % 360 + 360) % 360);
+  for (let a = Math.floor(lat) - dl; a <= Math.floor(lat) + dl; a++) for (const lo of los) {
+    const ids = WORLD.grid.get(a * 360 + lo); if (!ids) continue;
     for (const i of ids) { const d = kmTo(lat, lon, T.lat[i], T.lon[i]); if (d <= km) out.push([i, d]); }
   }
   return out;
@@ -3840,11 +3843,18 @@ function townsNear(lat, lon, km) {
 const townName = (i) => { const T = WORLD.towns; return (GER ? T.de[i] : T.en[i]) || T.name[i]; };
 const REGION = (() => { try { const d = new Intl.DisplayNames([LOCALE], { type: 'region' }); return (cc) => { try { return d.of(cc) || cc; } catch (e) { return cc; } }; } catch (e) { return (cc) => cc; } })();
 const townWhere = (i) => { const T = WORLD.towns, a = T.admins[T.adm[i]], c = REGION(T.countries[T.cc[i]]); return [a && a !== T.name[i] ? a : '', c].filter(Boolean).join(', '); };
-// the name for a place: the town that dominates it (the biggest for its distance: Sydney rather than a suburb of it), in
-// the same time zone ("Badajoz time" would be wrong across the border in Portugal)
+// two zones with the same clock (Europe/Kyiv and Europe/Kiev; Lisbon and London most of the year are not): the same
+// offsets in January and July of this year
+const CLOCKS = new Map();
+function sameClock(a, b) {
+  if (a === b) return true; const y = new Date().getUTCFullYear(), sig = (z) => { if (!CLOCKS.has(z)) { let v = ''; try { const f = new Intl.DateTimeFormat('en-GB', { timeZone: z, timeZoneName: 'longOffset' }); v = [0, 6].map((m) => f.formatToParts(Date.UTC(y, m, 15)).find((p) => p.type === 'timeZoneName').value).join(); } catch (e) { v = 'unknown ' + z; } CLOCKS.set(z, v); } return CLOCKS.get(z); };
+  return sig(a) === sig(b);
+}
+// the name for a place: the town that dominates it (the biggest for its distance: Sydney rather than a suburb of it), on
+// the same clock ("Badajoz time" would be wrong across the border in Portugal)
 function townNear(lat, lon, tz) {
   const T = WORLD.towns; let best = -1, bs = 0;
-  for (const [i, d] of townsNear(lat, lon, TOWN_KM)) { const s = T.pop[i] / Math.max(2, d) ** 2; if (s > bs && (!tz || T.zones[T.tz[i]] === tz)) { bs = s; best = i; } }
+  for (const [i, d] of townsNear(lat, lon, TOWN_KM)) { const s = T.pop[i] / Math.max(2, d) ** 2; if (s > bs && (!tz || sameClock(T.zones[T.tz[i]], tz))) { bs = s; best = i; } }
   return best < 0 ? '' : townName(best);
 }
 function placeAt(lat, lon, hint) {
@@ -3866,9 +3876,9 @@ function mapFollow(lat, lon) {
 }
 // the pin moved to lat, lon (hint: a town picked in the search, with its name and zone)
 function placeFollow(lat, lon, hint) {
-  const near = kmTo(lat, lon, HOME.lat, HOME.lon) < NEAR_HOME_KM;
-  if (!hint && (near ? PLACE.home : !PLACE.home && kmTo(lat, lon, PLACE.lat, PLACE.lon) < MOVE_KM && Tz.zoneAt(lat, lon) === PLACE.zl)) return false;
-  setPlace(placeAt(lat, lon, hint)); return true;
+  if (kmTo(lat, lon, HOME.lat, HOME.lon) < NEAR_HOME_KM) { if (PLACE.home) return false; setPlace(placeAt(lat, lon)); return true; } // near Berlin it is Berlin, whatever was picked
+  const same = !PLACE.home && kmTo(lat, lon, PLACE.lat, PLACE.lon) < MOVE_KM && (hint ? hint.name === PLACE.name && Tz.usable(hint.tz, lon) === PLACE.tz : Tz.zoneAt(lat, lon) === PLACE.zl);
+  if (same) return false; setPlace(placeAt(lat, lon, hint)); return true;
 }
 function setPlace(p) {
   const wasCur = !!S.date && S.date === curDay(), hemi = south(); // in the old zone: was the page on tonight?
@@ -3990,7 +4000,7 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is

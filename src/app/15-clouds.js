@@ -18,11 +18,13 @@ async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
   try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && (c.cell || 'berlin') === CLOUD.cell && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun && 'pr' in c.pts[0]) { /* a forecast cached by an older version lacks fog, sunshine or rain */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
-  const q = '?latitude=' + CLOUD.grid.map((p) => p[0]).join(',') + '&longitude=' + CLOUD.grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration,precipitation,precipitation_probability&forecast_days=16&timeformat=unixtime&timezone=GMT';
+  const cell = CLOUD.cell, grid = CLOUD.grid; // the cell asked for (the place may move on before the answer comes)
+  const q = '?latitude=' + grid.map((p) => p[0]).join(',') + '&longitude=' + grid.map((p) => p[1]).join(',') + '&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,sunshine_duration,precipitation,precipitation_probability&forecast_days=16&timeformat=unixtime&timezone=GMT';
   try {
     const j = await fetchJSON(CLOUD.api + q, { cache: 'no-store' }, 20000), arr = Array.isArray(j) ? j : [j];
     if (!arr[0] || !arr[0].hourly) throw new Error('unexpected reply');
-    S.clouds = { at: Date.now(), cell: CLOUD.cell, pts: arr.map((o, k) => ({ lat: CLOUD.grid[k][0], lon: CLOUD.grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null, pr: o.hourly.precipitation || null, pp: o.hourly.precipitation_probability || null })) };
+    if (cell !== CLOUD.cell) return; // for a place left meanwhile (its own request is under way)
+    S.clouds = { at: Date.now(), cell, pts: arr.map((o, k) => ({ lat: grid[k][0], lon: grid[k][1], t0: o.hourly.time[0] * 1000, c: o.hourly.cloud_cover, lo: o.hourly.cloud_cover_low, mi: o.hourly.cloud_cover_mid, hi: o.hourly.cloud_cover_high, vis: o.hourly.visibility || null, sun: o.hourly.sunshine_duration || null, pr: o.hourly.precipitation || null, pp: o.hourly.precipitation_probability || null })) };
     try { localStorage.setItem('moonspots-clouds', JSON.stringify(S.clouds)); } catch (e) { /* kept for this session */ }
     S.cloudErr = '';
   } catch (e) { S.cloudErr = e.message; }

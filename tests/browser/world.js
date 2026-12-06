@@ -17,6 +17,8 @@ module.exports = [
   { eval: placeNow, label: 'in Berlin', expect: (v) => (v[0] === true && v[1] === 'Europe/Berlin' && v[2] === 'Berlin' && v[4] === '2026-11-24' && v[5] === 'Tonight' && (v[6] === '') === (60 === eval(DEV_OFF))) || v },
   ...L.search,
   { eval: searchState, label: 'results in Kreuzberg', expect: (v) => (v[0] && !v[1] && !v[2] && v[4]) || v },
+  // a town picked near Berlin (Potsdam, from the world's towns) keeps the place Berlin, and the results
+  { eval: "[__ev.placeFollow(52.39, 13.06, { name: 'Potsdam', tz: 'Europe/Berlin' }), __ev.place.home, !!__S.cand]", label: 'a town near Berlin: still Berlin, results kept', expect: (v) => (v[0] === false && v[1] && v[2]) || v },
   // Sydney: 07:00 on 25 November there, so tonight is still the night of the 24th; the old spots are gone, and there is
   // no map data for a spot search
   L.pin(-33.8688, 151.2093),
@@ -75,5 +77,10 @@ module.exports = [
   { eval: "const s = document.getElementById('skydark'); s.value = 'city'; s.onchange(); [__ev.skyClass(), __ev.skyNow(Date.parse('2026-12-09T15:00:00Z')).f.length, document.getElementById('skyInfo').textContent, localStorage.getItem('moonspots-sky')]",
     label: 'Settings: city by hand', expect: (v) => (v[0] === 'city' && v[1] === 0 && /dark sky \(set by hand above\)/.test(v[2]) && v[3] === 'city') || v },
   { eval: "const s = document.getElementById('skydark'); s.value = 'auto'; s.onchange(); __ev.skyClass()", label: 'automatic again', expect: (v) => v === 'dark' || v },
+  // the place moves on while a forecast is coming: Perth's answer, slowed down here, comes after Darwin's and is dropped
+  { eval: "const f0 = window.fetch; window.fetch = async (u, o) => { const s = decodeURIComponent(String(u)); if (!/clouds\\.json\\?/.test(s)) return f0(u, o); const j = await (await f0(u, o)).json(); if (/latitude=-32/.test(s)) { await new Promise((r) => setTimeout(r, 1500)); j.forEach((p) => { p.hourly.cloud_cover = p.hourly.cloud_cover.map(() => 1); }); } return new Response(JSON.stringify(j), { status: 200, headers: { 'Content-Type': 'application/json' } }); }; 1" },
+  L.pin(-31.95, 115.86), L.pin(-12.46, 130.84), { sleep: 2500 },
+  { eval: "[__ev.place.name, __S.clouds && __S.clouds.cell, __S.clouds && __S.clouds.pts[4].lat, __S.clouds && __S.clouds.pts[0].c.every((v) => v === 1), JSON.parse(localStorage.getItem('moonspots-clouds')).cell]",
+    label: "Perth, then Darwin at once: Darwin's forecast, and Perth's late one dropped", expect: (v) => (v[0] === 'Darwin' && v[1] === '-12.5,131' && v[2] === -12.5 && v[3] === false && v[4] === '-12.5,131') || v },
   L.noErrors
 ];

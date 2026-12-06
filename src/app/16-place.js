@@ -26,9 +26,10 @@ function worldLoaded() { skyUpdate(); drawMap(); if (FIND.refresh) FIND.refresh(
 // towns within km of a point (from the 1° grid), as [index, km]
 function townsNear(lat, lon, km) {
   const T = WORLD.towns; if (!T) return [];
-  const out = [], dl = Math.ceil(km / 111) , dlo = Math.min(180, Math.ceil(km / (111 * Math.max(0.05, Math.cos(lat * Math.PI / 180)))));
-  for (let a = Math.floor(lat) - dl; a <= Math.floor(lat) + dl; a++) for (let b = -dlo; b <= dlo; b++) {
-    const lo = ((Math.floor(lon + 180) + b) % 360 + 360) % 360, ids = WORLD.grid.get(a * 360 + lo); if (!ids) continue;
+  const out = [], dl = Math.ceil(km / 111), dlo = Math.ceil(km / (111 * Math.max(0.01, Math.cos(lat * Math.PI / 180)))), los = new Set(); // (each 1° column once, also near a pole)
+  for (let b = -Math.min(dlo, 180); b <= Math.min(dlo, 180); b++) los.add(((Math.floor(lon + 180) + b) % 360 + 360) % 360);
+  for (let a = Math.floor(lat) - dl; a <= Math.floor(lat) + dl; a++) for (const lo of los) {
+    const ids = WORLD.grid.get(a * 360 + lo); if (!ids) continue;
     for (const i of ids) { const d = kmTo(lat, lon, T.lat[i], T.lon[i]); if (d <= km) out.push([i, d]); }
   }
   return out;
@@ -37,11 +38,18 @@ function townsNear(lat, lon, km) {
 const townName = (i) => { const T = WORLD.towns; return (GER ? T.de[i] : T.en[i]) || T.name[i]; };
 const REGION = (() => { try { const d = new Intl.DisplayNames([LOCALE], { type: 'region' }); return (cc) => { try { return d.of(cc) || cc; } catch (e) { return cc; } }; } catch (e) { return (cc) => cc; } })();
 const townWhere = (i) => { const T = WORLD.towns, a = T.admins[T.adm[i]], c = REGION(T.countries[T.cc[i]]); return [a && a !== T.name[i] ? a : '', c].filter(Boolean).join(', '); };
-// the name for a place: the town that dominates it (the biggest for its distance: Sydney rather than a suburb of it), in
-// the same time zone ("Badajoz time" would be wrong across the border in Portugal)
+// two zones with the same clock (Europe/Kyiv and Europe/Kiev; Lisbon and London most of the year are not): the same
+// offsets in January and July of this year
+const CLOCKS = new Map();
+function sameClock(a, b) {
+  if (a === b) return true; const y = new Date().getUTCFullYear(), sig = (z) => { if (!CLOCKS.has(z)) { let v = ''; try { const f = new Intl.DateTimeFormat('en-GB', { timeZone: z, timeZoneName: 'longOffset' }); v = [0, 6].map((m) => f.formatToParts(Date.UTC(y, m, 15)).find((p) => p.type === 'timeZoneName').value).join(); } catch (e) { v = 'unknown ' + z; } CLOCKS.set(z, v); } return CLOCKS.get(z); };
+  return sig(a) === sig(b);
+}
+// the name for a place: the town that dominates it (the biggest for its distance: Sydney rather than a suburb of it), on
+// the same clock ("Badajoz time" would be wrong across the border in Portugal)
 function townNear(lat, lon, tz) {
   const T = WORLD.towns; let best = -1, bs = 0;
-  for (const [i, d] of townsNear(lat, lon, TOWN_KM)) { const s = T.pop[i] / Math.max(2, d) ** 2; if (s > bs && (!tz || T.zones[T.tz[i]] === tz)) { bs = s; best = i; } }
+  for (const [i, d] of townsNear(lat, lon, TOWN_KM)) { const s = T.pop[i] / Math.max(2, d) ** 2; if (s > bs && (!tz || sameClock(T.zones[T.tz[i]], tz))) { bs = s; best = i; } }
   return best < 0 ? '' : townName(best);
 }
 function placeAt(lat, lon, hint) {
@@ -63,9 +71,9 @@ function mapFollow(lat, lon) {
 }
 // the pin moved to lat, lon (hint: a town picked in the search, with its name and zone)
 function placeFollow(lat, lon, hint) {
-  const near = kmTo(lat, lon, HOME.lat, HOME.lon) < NEAR_HOME_KM;
-  if (!hint && (near ? PLACE.home : !PLACE.home && kmTo(lat, lon, PLACE.lat, PLACE.lon) < MOVE_KM && Tz.zoneAt(lat, lon) === PLACE.zl)) return false;
-  setPlace(placeAt(lat, lon, hint)); return true;
+  if (kmTo(lat, lon, HOME.lat, HOME.lon) < NEAR_HOME_KM) { if (PLACE.home) return false; setPlace(placeAt(lat, lon)); return true; } // near Berlin it is Berlin, whatever was picked
+  const same = !PLACE.home && kmTo(lat, lon, PLACE.lat, PLACE.lon) < MOVE_KM && (hint ? hint.name === PLACE.name && Tz.usable(hint.tz, lon) === PLACE.tz : Tz.zoneAt(lat, lon) === PLACE.zl);
+  if (same) return false; setPlace(placeAt(lat, lon, hint)); return true;
 }
 function setPlace(p) {
   const wasCur = !!S.date && S.date === curDay(), hemi = south(); // in the old zone: was the page on tonight?
