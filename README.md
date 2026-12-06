@@ -172,7 +172,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 - **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
 - **Cloud and rain forecast:** around Berlin for the same nine fixed points on every phone; elsewhere, only after the user agrees once, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Play's Data safety form calls that approximate location). It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Search online** (Nominatim), only on a tap: what was typed and the app's language, nothing else.
-- **Terrain** away from Berlin: one 5° square (about 550 × 350 km) at a time from the terrain site, kept on the device. It can be turned off in Settings.
+- **Terrain** away from Berlin: one 5° square (about 550 × 350 km) at a time from the data site, kept on the device. It can be turned off in Settings.
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 
 Like any website, these services see the phone's IP address and the browser's standard information (Android and browser version, phone model).
@@ -210,9 +210,10 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/faint-stars.js` | Adds the fainter stars (to magnitude 5) from the Yale Bright Star Catalogue to `12-stars.js` |
-| `tools/terrain.js`, `publish-terrain.sh` | Build the terrain (5° squares at 30″ from the Terrain Tiles; the downloads stay in `tools/terrain/raw`) and publish it to its own static site |
+| `tools/terrain.js`, `publish-terrain.sh` | Build the terrain (5° squares at 30″ from the Terrain Tiles; the downloads stay in `tools/terrain/raw`) and publish it to the data site, under `terrain/` |
 | `tools/world.js` | Builds `tiles/world.json` (Natural Earth, GeoNames) and `src/engine/tz.js` (tz-lookup); the downloads stay in `tools/world/raw` |
 | `docs/global-plan.md` | The plan for taking the app to the whole world, and how far it has got |
+| `docs/limitations.md` | What the app does not do, or only roughly, and what would fix it |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
 | `tests/` | Engine tests, browser tests and their test site (see below) |

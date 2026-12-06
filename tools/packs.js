@@ -85,5 +85,10 @@ ${packs.map((p) => `| [${p.name}](${p.file}) | ${p.tiles.length} | ${(p.bytes / 
 - Building floor counts (ALKIS) and the tree register in Berlin: Geoportal Berlin, [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0).
 - Building outlines and heights in Brandenburg (3D-Gebäudemodelle LoD2): © GeoBasis-DE/LGB, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) (data changed:
   reduced to each building's ground outline and measured height).
+
+## Terrain
+
+Heights for the hills and mountains on the horizon, in 5° squares: [terrain/](terrain/README.md), with their sources
+(published by tools/publish-terrain.sh).
 `);
 console.log('built-in tiles', builtin.length, 'of', have.length, '· all packs', (packs.reduce((a, p) => a + p.bytes, 0) / 1e6).toFixed(1), 'MB · host', HOST);

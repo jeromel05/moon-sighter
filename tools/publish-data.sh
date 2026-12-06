@@ -1,7 +1,7 @@
 #!/bin/bash
 # Publishes the district packs as a static site on GitHub Pages:  tools/publish-data.sh <outDir>   (after packs.js)
 # The site is a public repo (REPO, default jeromel05/moon-spots-data) with one commit, force-pushed each time, so it never
-# grows with old data. Packs from the previous build stay online for copies of the app that have not been updated yet.
+# grows with old data. The terrain (terrain/, from publish-terrain.sh) is kept as it is. Packs from the previous build stay online for copies of the app that have not been updated yet.
 #   tools/publish-data.sh --privacy   only updates the privacy policy pages, as a small commit on top (the packs stay as they are)
 set -e
 OUT=$1; REPO=${REPO:-jeromel05/moon-spots-data}; W=$(mktemp -d)

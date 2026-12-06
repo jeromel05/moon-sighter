@@ -2,13 +2,13 @@
 // The terrain's horizon at the pin (src/engine/terrain.js): the moon or sun counts as up only once it clears it (the
 // timeline, its summary, the coming nights), the 3D sky draws its ridges, and every spot's skyline is at least as high.
 // The terrain comes in 5° squares (tools/terrain.js). The index and Berlin's square are built in (tiles/terrain/);
-// another square is fetched from the terrain site once, the first time a place needs it, and kept on the device. The
+// another square is fetched from the app's data site once, the first time a place needs it, and kept on the device. The
 // request names the square (about 550 × 350 km at 50°) and nothing else; squares of open sea are never asked for.
 // Settings → Hills and mountains turns it off: then nothing is fetched, and the horizon is flat, as before.
 // On a test server, ?terrainapi= points the fetches elsewhere.
 const TERR = {
   on: (() => { try { return localStorage.getItem('moonspots-terrain') !== '0'; } catch (e) { return true; } })(),
-  host: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('terrainapi')) || 'https://jeromel05.github.io/moon-spots-terrain/',
+  host: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('terrainapi')) || 'https://jeromel05.github.io/moon-spots-data/terrain/',
   index: null, have: null, builtin: null, squares: new Map(), hor: null, at: null, err: '', gen: 0, ver: 0
 };
 async function terrainIndex() {
@@ -21,7 +21,7 @@ async function gunzip(buf) { // a square as stored (gzip), unless the server unp
   const b = new Uint8Array(buf); if (!(b[0] === 0x1f && b[1] === 0x8b)) return b;
   return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
-// a square's heights: from memory, the app's own files, the device's store, or the terrain site (then stored)
+// a square's heights: from memory, the app's own files, the device's store, or the data site (then stored)
 async function terrainSquare(k) {
   if (TERR.squares.has(k)) return TERR.squares.get(k);
   if (!TERR.have.has(k)) { TERR.squares.set(k, null); return null; } // open sea
