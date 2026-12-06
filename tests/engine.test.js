@@ -369,3 +369,36 @@ test('terrain: squares, their keys, and decoding', () => {
   assert.equal(s(52.5, 12.5), 100); assert.equal(s(30, 0), 0);
   assert.ok(Math.abs(s(55 - 15 / 3600, 10 + 15 / 3600) - 1000) < 1e-6); // the first cell's centre
 });
+
+// Vector map tiles (src/engine/mvt.js), on real OpenFreeMap tiles of Kitzbühel (tests/fixtures/ofm, © OpenMapTiles,
+// data © OpenStreetMap contributors, ODbL)
+const { Mvt } = require('../tools/load.js'), fs = require('fs');
+const ofm = (z, x, y) => Mvt.features(new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', 'ofm', String(z), String(x), y + '.pbf'))), z, x, y);
+test('map tiles: clipping lines and rings to the tile', () => {
+  assert.deepEqual(Mvt.clipLine([-10, 5, 10, 5], 8), [[0, 5, 8, 5]]); // across: one piece, cut at both edges
+  assert.deepEqual(Mvt.clipLine([2, 2, 4, 2, 12, 2, 12, 6, 6, 6], 8), [[2, 2, 4, 2, 8, 2], [8, 6, 6, 6]]); // out and back in: two pieces
+  assert.deepEqual(Mvt.clipLine([10, 10, 12, 12], 8), []);
+  const sq = Mvt.clipRing([-4, -4, 4, -4, 4, 4, -4, 4], 8), a = (p) => { let s = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; s += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return s / 2; };
+  assert.equal(a(sq), 16); // the quarter inside, same orientation
+  assert.equal(Mvt.clipRing([10, 10, 12, 10, 12, 12], 8), null);
+});
+test('map tiles: Kitzbühel, streets with their names, buildings with and without heights, all inside the tile', () => {
+  const f = ofm(14, 8755, 5732), by = (c) => f.filter((x) => x.c === c), bb = Mvt.tileBox(14, 8755, 5732);
+  assert.deepEqual(Mvt.tileAt(47.45, 12.38, 14), [8755, 5732]);
+  assert.ok(by('building').length > 1000 && by('road').length > 200 && by('green').length > 20 && by('water').length > 0, 'classes');
+  const names = new Set(by('road').map((x) => x.t.name).filter(Boolean));
+  for (const n of ['Kirchgasse', 'Lebenbergstraße']) assert.ok(names.has(n), n);
+  const tagged = by('building').filter((x) => x.t.height), untagged = by('building').filter((x) => !x.t.height);
+  assert.ok(tagged.length > 200 && untagged.length > 500, 'some with heights, most without');
+  assert.ok(!tagged.some((x) => x.t.height === '5'), 'the 5 m of an untagged building is left out');
+  for (const x of f) for (const r of x.rings) for (const p of r.pts) assert.ok(p[0] >= bb[0] - 1e-9 && p[0] <= bb[2] + 1e-9 && p[1] >= bb[1] - 1e-9 && p[1] <= bb[3] + 1e-9, 'inside the tile');
+  const sc = Core.buildScene(f.filter((x) => ['building', 'part', 'road', 'green', 'water'].includes(x.c)), { defaultHeight: 15 });
+  assert.ok(sc.stats.buildings > 1000 && sc.stats.tagged > 200 && sc.roads.length > 200);
+});
+test('map tiles: a street across two tiles is counted once (no overlap at the edge)', () => {
+  const a = ofm(14, 8755, 5732), b = ofm(14, 8756, 5732), edge = Mvt.tileBox(14, 8755, 5732)[3];
+  const lenOn = (f, side) => { let s = 0; for (const x of f) if (x.c === 'road') { const p = x.rings[0].pts; for (let i = 1; i < p.length; i++) if ((p[i][1] - edge) * side > 1e-7 || (p[i - 1][1] - edge) * side > 1e-7) s++; } return s; };
+  assert.equal(lenOn(a, 1), 0, 'nothing of the west tile beyond the edge'); assert.equal(lenOn(b, -1), 0, 'nothing of the east tile before it');
+  const ends = (f) => f.filter((x) => x.c === 'road').flatMap((x) => x.rings[0].pts.filter((p) => Math.abs(p[1] - edge) < 1e-9).map((p) => p[0].toFixed(5) + ' ' + x.t.highway)).sort();
+  assert.ok(ends(a).length > 5, 'streets cross'); assert.deepEqual(ends(a), ends(b), 'and meet at the edge from both sides');
+});

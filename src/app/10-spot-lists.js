@@ -129,6 +129,12 @@ function renderTop() {
   keepFocus(el, 'data-i', () => { el.innerHTML = note + out.map((i, r) => '<div class="it' + (i === S.sel ? ' on' : '') + '" data-i="' + i + '" tabindex="0" role="button"><span>' + (r + 1) + '. <b>' + esc(spotLabel(i, types)) + '</b></span><span>' + fmtMin(S.mode === 'sunset' ? sunsetMins()[i] : v.mins[i]) + '</span></div>').join(''); });
   el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 }
+// the list's heading: the best spot of a search, or (before one) the open ground at the pin
+function nightsTitle() {
+  const pin = S.nights ? S.nights[0].pin : !S.cand, sun = isSun();
+  return pin ? (sun ? TX('Coming days · in the open here', 'Nächste Tage · im Freien hier') : TX('Coming nights · in the open here', 'Nächste Nächte · im Freien hier'))
+    : sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
+}
 // the next three nights (or days), and the rest of the fortnight behind a button; the chosen one always shows
 const NIGHTS_SHOWN = 3;
 // A night's best time: when the moon stands highest while the night's best spot sees it, in a dark sky (the sun 12° or
@@ -141,7 +147,7 @@ function bestTime(r) {
   return bk;
 }
 function renderNights() {
-  const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand); if (!S.nights) { more.classList.add('hide'); return; }
+  const el = $('nights'), more = $('nightsMore'); $('nightsCard').classList.toggle('hide', !S.cand && !S.nights); $('nightsH').textContent = nightsTitle(); if (!S.nights) { more.classList.add('hide'); return; }
   el.innerHTML = S.nights.map((r, q) => '<div class="it nt' + (r.ds === S.date ? ' on' : '') + (q >= NIGHTS_SHOWN ? ' extra' : '') + '" data-d="' + r.ds + '" tabindex="0" role="button">' +
     '<span><b>' + fmtDate(r.ds) + '</b>' + eventsOn(r.ds).filter((e) => e.icon !== '🌕').slice(0, 2).map((e) => ' <span title="' + esc(e.title) + '">' + e.icon + '</span>').join('') +
     (isSun() ? '' : '<span class="nl" title="' + TX('of the moon lit', 'des Mondes beleuchtet') + '">' + phaseNm(r.ph).glyph + ' ' + Math.round(r.ph.frac * 100) + '%</span>') + '</span>' + // the phase, and how much of the moon is lit

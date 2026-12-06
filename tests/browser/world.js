@@ -25,7 +25,7 @@ module.exports = [
   { eval: "document.getElementById('dateLabel').parentElement.title || 'no title (the browser is on Sydney time)'", label: 'the date says whose clock it shows', expect: (v) => /Sydney time \(UTC\+11\)|browser is on Sydney time/.test(v) || v },
   { shot: 'sydney-top', clipFrom: 'topbar' },
   { eval: "document.querySelector('#tNow b').textContent", label: 'the timeline is at 07:00 Sydney time', expect: (v) => v === '07:00' || v },
-  { eval: searchState, label: 'Sydney: the old spots are gone, no search button', expect: (v) => (!v[0] && v[1] && v[2] && v[3] && !v[4]) || v },
+  { eval: searchState, label: 'Sydney: the old spots are gone; a search button (the street map, asked first)', expect: (v) => (!v[0] && v[1] && !v[3] && v[4]) || v },
   { sleep: 700 }, { eval: mapNow, label: 'the map is centred on Sydney, and names it', expect: (v) => (v[0] === false && v[1] === -33.87 && v[2] === 151.21 && v[3] >= 1) || v },
   { shot: 'sydney-map', clipFrom: 'mapCard' },
   // the whole earth: zoom out, and tap Tokyo on it; the place goes there and the map is re-centred, the pin where it was tapped

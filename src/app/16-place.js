@@ -93,8 +93,8 @@ function clearResults() {
   S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
   ['modes', 'legend'].forEach((k) => $(k).classList.add('hide')); renderSpot(); renderTop(); renderNights(); updateGo();
 }
-// whether spots can be searched at the pin: map data under the search circle
-function dataHere() { return !S.baked || tilesAround().keys.length > 0 || (!!S.scene && !S.bakedKey); }
+// whether spots can be searched at the pin: map data under the search circle, or the street map outside Berlin
+function dataHere() { return !S.baked || tilesAround().keys.length > 0 || (!!S.scene && !S.bakedKey) || FM.ok !== false; } // (outside Berlin, with the street map: 06-streets.js)
 // Under the date, while the place's clock differs from the phone's: whose time the page shows ("Sydney time", UTC+11)
 function zoneLabel() {
   const el = $('zoneLbl'); if (!el) return;

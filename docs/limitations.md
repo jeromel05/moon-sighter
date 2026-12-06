@@ -1,7 +1,7 @@
 # Known limitations
 
 What the app does not do, or does only roughly, and why. Kept up to date with each change; the plan for the world is in
-[global-plan.md](global-plan.md). Last updated 6 December 2026 (phase 2, terrain, and its follow-ups).
+[global-plan.md](global-plan.md). Last updated 6 December 2026 (phase 2, terrain, its follow-ups, and streets and buildings outside Berlin).
 
 Each entry says what is wrong, how much it matters, and what would fix it. "Backlog" means a fix is planned but not
 scheduled; "by design" means it follows from the decisions (no budget, privacy first) and stays unless they change.
@@ -33,8 +33,23 @@ scheduled; "by design" means it follows from the decisions (no budget, privacy f
 | The world looks squashed when zoomed far out at high latitudes (one flat projection per place). | Looks only. | A world projection when zoomed out. |
 | GeoNames lists some districts as towns (the Paris arrondissements). | A place can be named after a district. | A filter on GeoNames feature codes. |
 | Places are named after towns of 15,000 people or more: the one that dominates within 25 km (the largest for its distance) on the same clock. | A village is named after a bigger town nearby; with none within 25 km the app says "local time there" and "here". | A larger town list (bigger file). |
-| Outside Berlin and the land around it there is no spot search: the app is a moon and sun planner there. | The main feature works only in the Berlin area. | Buildings beyond Berlin. Backlog, needs hosting beyond GitHub Pages. |
 | The forecast outside Berlin asks once; with "No thanks" there is no cloud forecast there. | By design (privacy). | Settings → Also outside Berlin. |
+
+## Streets and buildings outside Berlin (OpenFreeMap)
+
+| Limitation | How much it matters | Fix |
+| --- | --- | --- |
+| No trees: OpenMapTiles has woods and parks as areas, not single trees. | Spots under street trees or in a park count as open; summer visibility is overstated (in Berlin trees in leaf cut it by more than half). | Canopy height maps. Backlog. |
+| Most buildings have no height in OpenStreetMap (86% in Kitzbühel, 37% in Paris). They count as the median of the tagged ones nearby (25 or more), else 15 m (dense) or 9 m. | A town of tall old houses next to a tagged row of bungalows gets the wrong default. Tagged buildings are often the taller ones. | Better height sources where they exist (national 3D models). |
+| In the open country (buildings cover under 3% of the search area) untagged buildings count as nothing, as decided. | A farmhouse next to a spot does not block the moon. | Count them as 6–8 m if that turns out to matter. |
+| A building really tagged 5 m high counts as untagged: OpenMapTiles gives untagged buildings 5 m too. | Rare. | None. |
+| The streets and buildings depend on OpenFreeMap, a free service with no guarantee: it "may discontinue at any time". | Streets and search outside Berlin would stop; areas already on the device keep working. | Another OpenMapTiles host (the tile reader stays). |
+| Privacy: each request names a square of about 3 × 3 km where the map is looked at (four building tiles at a time). Looking at your own position names roughly where you are. OpenFreeMap's error logs may keep the IP address and the address asked for, for 7 days. | Asked once before the first request; Settings turns it off. | None without a server. |
+| Tiles of dense cities are large (up to about 1 MB each, mostly shops and places the app does not use); a search fetches up to 16 building tiles. | 4–16 MB on mobile data in a big city; little in a town. | None (OpenFreeMap serves whole tiles). |
+| Tiles are kept on the device up to 80 MB and for two months (then fetched again, the old copy used if offline). | An area not looked at before does not work offline. | Look at it once at home. |
+| A map view across the 180° meridian loads no tiles. | Fiji, Chukotka, the Aleutians: no streets while the view crosses it. | Split the view at the meridian. |
+| The coming nights before a search are for open ground at the pin: hills count, buildings do not. | In a city they overstate how long the moon is in sight; the list says "in the open here". | Search for spots, which gives the best spot's nights. |
+| The sky's class (light pollution) still comes from towns of 15,000 people or more, so a small town such as Kitzbühel counts as countryside for the stars. | Faint stars and meteor rates a little optimistic in small towns. | Use the buildings' cover too. |
 
 ## Spots and buildings (Berlin and the land around it)
 

@@ -6,9 +6,11 @@ async function runAll() {
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
+    else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
-    if (S.sceneH !== S.defH || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
+    if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
@@ -16,7 +18,7 @@ async function runAll() {
     S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
-    if (S.baked && S.bakedKey) { // near the edge of the region: buildings beyond it are not in the data
+    if (S.baked && S.bakedKey && !S.far) { // near the edge of the region: buildings beyond it are not in the data
       const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
@@ -122,6 +124,7 @@ function refreshMoon() {
   S.track = trackFor(S.date);
   if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, null);
   renderMoonSummary(); renderTime();
+  if (!S.hor) computeNights(); // the coming nights from the pin, until there are spots
 }
 function refreshNight() {
   S.track = trackFor(S.date);
@@ -131,18 +134,21 @@ function refreshNight() {
   renderMoonSummary(); renderTime(); renderTop(); renderSpot();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }
+// The coming fortnight: for each night, how long the best spot of the search sees the moon (or sun). Before a search
+// (or where there is nothing to search), how long it is up over the hills at the pin, in the open: no buildings count.
+const FLAT = new Float32Array(NB), ONE = { n: 1 };
 async function computeNights() {
-  if (!S.hor) return;
-  const gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
-  $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>';
+  if (!S.date) return;
+  const pin = !S.hor, gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
+  if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; }
   for (let j = 0; j < 14; j++) {
-    const ds = addDays(date0, j), tr = trackFor(ds), v = visFor(tr, horFor(ds));
-    let best = 0, bi = 0; for (let i = 0; i < S.cand.n; i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
+    const ds = addDays(date0, j), tr = trackFor(ds), v = pin ? Core.visibility(tr, ONE, TERR.hor || FLAT, !isSun() && S.dark, Bd().disc) : visFor(tr, horFor(ds));
+    let best = 0, bi = 0; for (let i = 0; i < (pin ? 1 : S.cand.n); i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
     const see = best ? v.clr.slice(bi * tr.n, (bi + 1) * tr.n) : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
     const ph = Astro.phase(Core.localToUTC(...ds.split('-').map(Number), 22, 0));
-    rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !!S.horLeaf && leafOn(ds) });
-    await tick(); if (gen !== S.nightsGen || !S.hor || body !== S.body) return;
+    rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !pin && !!S.horLeaf && leafOn(ds), pin });
+    if (!pin || j % 7 === 6) { await tick(); if (gen !== S.nightsGen || !S.hor !== pin || body !== S.body) return; }
   }
   S.nights = rows; renderNights();
 }

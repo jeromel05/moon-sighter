@@ -6,7 +6,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc;
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -20,6 +20,7 @@ function drawStatic(c, W, H, sc, V) {
   const vis = (bb) => sx(bb[2]) >= 0 && sx(bb[0]) <= W && sy(bb[1]) >= 0 && sy(bb[3]) <= H;
   const poly = (list, fill, minPx) => { c.fillStyle = fill; for (const o of list) { if (!vis(o.bb) || (o.bb[2] - o.bb[0]) * V.scale < minPx && (o.bb[3] - o.bb[1]) * V.scale < minPx) continue; c.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) c.lineTo(sx(r[i]), sy(r[i + 1])); else c.moveTo(sx(r[i]), sy(r[i + 1])); } c.closePath(); } c.fill('evenodd'); } };
   drawWorld(c, W, H, V); // the world underneath (land in the map's own colour, so Berlin looks as it did)
+  drawFar(c, W, H, V); // outside Berlin: streets and buildings from OpenFreeMap (06-streets.js)
   // overview of Berlin, then the loaded detail; districts not on the device yet are dimmed, outside Berlin more. Only in
   // Berlin's projection, and not once Berlin is a few pixels across.
   const homeOn = MP.home && V.scale > 0.002;
@@ -289,6 +290,18 @@ const VH = document.createElement('div'); VH.setAttribute('aria-hidden', 'true')
 VH.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
 document.body.appendChild(VH);
 const screenH = () => VH.offsetHeight || window.innerHeight;
+// The line of sight toward the moon (or sun) at the chosen time from a point on the map: a bright stretch with the body,
+// then thinner to the edge of the map, to follow along the streets; dashed red where it is hidden (by buildings, or
+// from the pin by the hills)
+function sightLine(c, x, y, W, H, ok) {
+  const tr = S.track, az = tr.az[S.tIdx] * Math.PI / 180;
+  const L = 90, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
+  c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+  c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
+  c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
+  c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
+  const tx = x + dx * (L + 20), ty = y + dy * (L + 20); c.font = '600 12px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(compass(tr.az[S.tIdx]), tx, ty + 4); c.fillStyle = Bd().col; c.fillText(compass(tr.az[S.tIdx]), tx, ty + 4); c.textAlign = 'left';
+}
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
   // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
@@ -309,20 +322,14 @@ function drawMap() {
     }
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
-      if (alt > 0) { // the line of sight: a bright stretch with the moon (or sun), then thinner to the edge of the map, to follow along the streets
-        const L = 90, ok = S.vis.clr[S.sel * tr.n + S.tIdx] > 0, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
-        c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
-        c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
-        c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
-        c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
-        const tx = x + dx * (L + 20), ty = y + dy * (L + 20); c.font = '600 12px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(compass(tr.az[S.tIdx]), tx, ty + 4); c.fillStyle = Bd().col; c.fillText(compass(tr.az[S.tIdx]), tx, ty + 4); c.textAlign = 'left';
-      }
+      if (alt > 0) sightLine(c, x, y, W, H, S.vis.clr[S.sel * tr.n + S.tIdx] > 0);
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
   } else drawNames(c, W, H, V);
-  if (!S.cand && !S.busy && !dataHere()) mapPill(c, W, H, TX('Sky only: no building data here', 'Nur Himmel: hier keine Gebäudedaten')); // where the search button would be
+  if (!S.cand && !S.busy && !dataHere()) mapPill(c, W, H, TX('Sky only: the street map is off (Settings)', 'Nur Himmel: Straßenkarte aus (Einstellungen)')); // where the search button would be
   // the pin (search centre) and its circle
   { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
+    if (S.track && S.sel < 0 && S.tIdx >= 0 && S.tIdx < S.track.n && S.track.alt[S.tIdx] > Bd().disc) { const tr = S.track, k = S.tIdx; sightLine(c, X, Y, W, H, tr.alt[k] - Bd().disc > (tr.hz ? tr.hz[k] : 0)); } // where to look from here
     if (dataHere()) { c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]); } // the search circle, where there is something to search
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
     c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();

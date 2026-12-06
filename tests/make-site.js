@@ -5,6 +5,7 @@
 //   <outDir>/host/packs/      two small test districts, packed from the built-in tiles of the east edge
 //   <outDir>/clouds.json      a cloud forecast for the 3 × 3 grid, starting today (load the app with ?cloudapi=…/clouds.json)
 //   <outDir>/geo.json         a stand-in for the online address search (?geoapi=…/geo.json)
+//   <outDir>/host/terrain/, host/ofm/   the terrain and OpenFreeMap's map tiles, for one place each (?terrainapi=, ?tilesapi=)
 // The east edge of the built-in area (tile columns 26–27: Friedrichshain east, Plänterwald) is taken out of the
 // built-in set and offered as two downloads instead, "Test north" and "Test south". Kreuzberg, Neukölln, Tempelhofer
 // Feld and the rest stay built in, so searches there need no download.
@@ -34,6 +35,8 @@ fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
 // lacks, as an unreachable site would
 fs.mkdirSync(path.join(OUT, 'host', 'terrain'), { recursive: true });
 for (const f of fs.readdirSync(path.join(__dirname, 'fixtures', 'terrain'))) fs.copyFileSync(path.join(__dirname, 'fixtures', 'terrain', f), path.join(OUT, 'host', 'terrain', f));
+// OpenFreeMap's tiles (?tilesapi=…/host/ofm/): Kitzbühel at zoom 13 and 14 (tests/fixtures/ofm); any other tile it lacks
+fs.cpSync(path.join(__dirname, 'fixtures', 'ofm'), path.join(OUT, 'host', 'ofm'), { recursive: true });
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
 // fog every morning from 04:00 to 07:00 UTC, sunshine in the day when it is not cloudy, and rain on the second
 // evening (the hours to 18:00–22:00 UTC, so 18:00–23:00 Berlin time), with a 40% chance in the two hours before

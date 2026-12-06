@@ -7,7 +7,7 @@ function bodyTexts() {
   if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
   $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
   $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
-  $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
+  $('nightsH').textContent = nightsTitle();
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
   $('chipOrbit').classList.toggle('hide', sun);
@@ -43,7 +43,7 @@ $('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
-$('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
+$('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); else if (S.date) refreshMoon(); sync3D(); };
 $('leaf').onchange = () => { S.leafMode = $('leaf').value; if (S.hor) refreshNight(); sync3D(); };
 function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d, PLACE.lat); }
 function horFor(ds) { return S.horLeaf && leafOn(ds) ? S.horLeaf : S.horBare; }

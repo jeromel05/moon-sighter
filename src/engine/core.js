@@ -89,7 +89,7 @@ const Core = (function () {
   // them out) are low; a house gets two storeys and a roof; anything else larger gets the default height (Settings).
   const LOW = { garage: 3, garages: 3, carport: 3, shed: 3, hut: 3, cabin: 3, greenhouse: 3, allotment_house: 3, kiosk: 3.5, toilets: 3, container: 3, roof: 4, bunker: 3 };
   const HOUSE = { house: 8.5, detached: 8.5, semidetached_house: 8.5, bungalow: 4.5, terrace: 9 };
-  function guessH(t, area, defH) { const k = t.building || t['building:part'] || ''; return LOW[k] || (area < 40 ? 3.5 : HOUSE[k] || defH); }
+  function guessH(t, area, defH) { if (defH === 0) return 0; const k = t.building || t['building:part'] || ''; return LOW[k] || (area < 40 ? 3.5 : HOUSE[k] || defH); }
   // Height (m, roof included) from a floor count: the median height of Berlin buildings that have both a floor count and a
   // measured height in OpenStreetMap (1,654 of them). Old five-storey blocks with tall ceilings reach 21–22 m (the city's
   // classic eaves height), while six to ten floors are mostly post-war, at about 3.2 m a floor. Beyond 11, 3.2 m a floor.
@@ -273,7 +273,7 @@ const Core = (function () {
 
   function buildScene(features, opts) {
     opts = opts || {};
-    const defH = opts.defaultHeight || 18;
+    const defH = opts.defaultHeight != null ? opts.defaultHeight : 18; // 0: buildings without a height count as nothing
     // origin = centre of data bbox (or given)
     let s = 90, n = -90, w = 180, e = -180;
     for (const f of features) for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }

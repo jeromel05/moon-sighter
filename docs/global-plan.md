@@ -42,6 +42,14 @@ Follow-ups (6 December 2026), each tested in the browser test `terrain`:
 
 Known limits of phase 2, and of the earlier phases: see [limitations.md](limitations.md).
 
+**Streets and buildings outside Berlin** (6 December 2026, same branch), asked for by the owner after trying phase 2: away from the app's own map data, the map shows streets, parks, water and buildings, and the spot search works, from [OpenFreeMap](https://openfreemap.org)'s vector tiles (OpenMapTiles schema, OpenStreetMap data; free, no key, no cookies, no IP addresses in its access logs, logs deleted after 7 days). Decided by the owner: ask once first (requests name squares finer than the 25–50 km so far), and a full spot search anywhere; buildings without a height count as the average of the city, and as nothing in the countryside. Choices made on the way:
+
+- **Whole squares only.** A zoom-14 tile (buildings) is under 3 km² north of about 45°, which Google Play counts as precise location, so the four building tiles of a zoom-13 square (about 3 × 3 km, 10 km² at 50°) are always fetched together, and beyond 66° (79°) those of a zoom-12 (11) square, so a square is never under 3 km². The requests say no more than the square.
+- **The tile reader** (`src/engine/mvt.js`) clips every feature to its own tile (no doubled streets or parks at tile edges), maps OpenMapTiles' classes onto the app's (minor → residential, path → footway, service and motorways drawn but not walked), and names each street from the name layer. Tested on real Kitzbühel tiles (`tests/fixtures/ofm`, 1.2 MB).
+- **Heights.** "The city's average" became the median of the tagged buildings around the pin (8 m in Kitzbühel or a Munich suburb, 15 m in central Lisbon, 22 m in Paris, 10 m in Shinjuku), with 15 m (dense) or 9 m when fewer than 25 have one. "The countryside" is where buildings cover under 3% of the ground. The first idea, the sky's class, made Kitzbühel's centre countryside (it only knows towns of 15,000 or more).
+- **Coming nights before a search**, everywhere: how long the moon or sun is up over the hills at the pin, in the open. **The line toward the moon** is drawn from the pin when no spot is chosen.
+- Tiles are kept on the device (80 MB, two months), so an area seen at home works offline.
+
 ## Decisions
 
 | Question | Decision |
@@ -157,6 +165,8 @@ Not in phase 2, and why:
 - Works everywhere, with or without building data.
 
 ### Backlog: buildings beyond Berlin
+
+Partly done without a budget: streets and OpenStreetMap's buildings come from OpenFreeMap (above). What is left needs data or hosting:
 
 - A tile grid in latitude bands, so tiles stay about 1 km wide everywhere, keeping Berlin's keys.
 - A bake pipeline from Overture buildings, GHSL heights and canopy height maps, run per region.
