@@ -30,7 +30,7 @@ scheduled; "by design" means it follows from the decisions (no budget, privacy f
 | The world map is coarse (Natural Earth 1:50m). | Coasts and borders are a few km off when zoomed in away from Berlin. | 1:10m data, about 5× larger. |
 | The world looks squashed when zoomed far out at high latitudes (one flat projection per place). | Looks only. | A world projection when zoomed out. |
 | GeoNames lists some districts as towns (the Paris arrondissements). | A place can be named after a district. | A filter on GeoNames feature codes. |
-| Places are named after towns of 15,000 people or more. | A village is named after the nearest such town on the same clock. | A larger town list (bigger file). |
+| Places are named after towns of 15,000 people or more: the one that dominates within 25 km (the largest for its distance) on the same clock. | A village is named after a bigger town nearby; with none within 25 km the app says "local time there" and "here". | A larger town list (bigger file). |
 | Outside Berlin and the land around it there is no spot search: the app is a moon and sun planner there. | The main feature works only in the Berlin area. | Buildings beyond Berlin. Backlog, needs hosting beyond GitHub Pages. |
 | The forecast outside Berlin asks once; with "No thanks" there is no cloud forecast there. | By design (privacy). | Settings → Also outside Berlin. |
 
