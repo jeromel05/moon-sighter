@@ -411,3 +411,9 @@ test('map tiles: a damaged tile is refused quickly, never read past its end', ()
   }
   assert.deepEqual(Mvt.features(new Uint8Array(0), 14, 0, 0), []); // an empty tile (none there): nothing
 });
+test('map tiles: packed into flat arrays and back, unchanged', () => {
+  const f = ofm(14, 8755, 5732), p = Mvt.pack(f);
+  assert.equal(p.n, f.length); assert.ok(p.pts instanceof Float64Array && p.ring instanceof Uint32Array);
+  assert.deepEqual(Array.from({ length: p.n }, (_, i) => Mvt.unpack(p, i)), f);
+  assert.deepEqual(Mvt.pack([]).n, 0);
+});

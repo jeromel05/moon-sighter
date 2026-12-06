@@ -21,6 +21,7 @@ module.exports = [
   { eval: "[" + ofm + ", document.getElementById('osmc').textContent, " + asking + ", localStorage.getItem('moonspots-streets'), document.getElementById('mapFar').checked]", label: 'streets: zoom 13 tiles only, credited',
     expect: (v) => (v[0].length > 0 && v[0].every((k) => /^13\//.test(k)) && /OpenFreeMap/.test(v[1]) && /OpenMapTiles/.test(v[1]) && !v[2] && v[3] === '1' && v[4]) || v },
   { shot: 'streets', clipFrom: 'mapCard' },
+  { eval: "[__ev.fw.used, __ev.fw.page, __ev.fw.failed]", label: 'the tiles read in a worker, not on the page', expect: (v) => (v[0] >= 4 && v[1] === 0 && !v[2]) || v },
   // a search: the buildings come from zoom 14; untagged ones count as the place's average
   ...L.search,
   { eval: "[__S.far, __S.scene.stats.buildings, __S.scene.stats.tagged, __S.scene.stats.defaultHeight, __S.farH, __S.cand.n, " + ofm + ".filter((k) => /^14\\//.test(k)).length, document.getElementById('nightsH').textContent, document.getElementById('dataInfo').textContent]",
@@ -47,5 +48,12 @@ module.exports = [
   L.pin(47.4664, 12.3522), { sleep: 300 }, { eval: "document.getElementById('go').click(); await new Promise((r) => setTimeout(r, 300)); " + asking, label: 'a search asks first', expect: (v) => v === true || v },
   { eval: "document.getElementById('mapNo').click(); await new Promise((r) => setTimeout(r, 300)); [" + ofm + ", document.getElementById('status').textContent, document.getElementById('mapFar').checked, document.getElementById('go').classList.contains('gone')]",
     label: 'No thanks: nothing fetched, and said why', expect: (v) => (v[0].length === 0 && /needs the street map/.test(v[1]) && !v[2] && v[3]) || v },
+  // without the worker the page reads a tile to the same features; the bytes kept on the device are not handed away
+  { eval: "const buf = await (await fetch(location.origin + '/host/ofm/14/8755/5732.pbf')).arrayBuffer(), a = await __ev.farRead(buf, 14, 8755, 5732); __ev.fw.off = true; const b = await __ev.farRead(buf, 14, 8755, 5732); __ev.fw.off = false;" +
+      " [a.n, b.n, a.pts.length === b.pts.length && a.pts.every((v, i) => v === b.pts[i]) && a.cls.every((v, i) => v === b.cls[i]), JSON.stringify(a.tags) === JSON.stringify(b.tags), __ev.fw.page, buf.byteLength > 0]",
+    label: 'worker and page read a tile the same; the bytes stay', expect: (v) => (v[0] > 1000 && v[0] === v[1] && v[2] && v[3] && v[4] === 1 && v[5]) || v },
+  // a worker that never answers: the page takes over after the wait, for that tile and from then on
+  { eval: "const W0 = window.Worker; window.Worker = class { postMessage() {} terminate() {} }; __ev.fw.w = null; __ev.fw.ms = 300; const buf = await (await fetch(location.origin + '/host/ofm/14/8755/5733.pbf')).arrayBuffer(), p = await __ev.farRead(buf, 14, 8755, 5733); window.Worker = W0; [p.n, __ev.fw.failed, __ev.fw.page]",
+    label: 'a silent worker: the page reads it instead', expect: (v) => (v[0] > 100 && v[1] === true && v[2] === 2) || v },
   L.noErrors
 ];

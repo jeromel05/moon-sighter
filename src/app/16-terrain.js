@@ -46,8 +46,7 @@ function terrainWorker() {
   if (TW.off || TW.failed || typeof Worker === 'undefined') return null;
   if (TW.w) return TW.w;
   try {
-    const eng = [...document.scripts].find((x) => x.textContent.includes('const Terrain = (function')); if (!eng) throw new Error('engine not found');
-    const main = function () { // runs in the worker
+    TW.w = engineWorker(function () { // runs in the worker
       const sq = new Map();
       onmessage = (e) => {
         const d = e.data;
@@ -58,8 +57,7 @@ function terrainWorker() {
           postMessage({ id: d.id, out, ground: out.map((h) => h.ground) }, out.map((h) => h.buffer));
         } catch (err) { postMessage({ id: d.id, err: String((err && err.message) || err) }); }
       };
-    };
-    TW.w = new Worker(URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' })));
+    });
     TW.w.onmessage = (e) => { const d = e.data, q = TW.wait.get(d.id); if (!q) return; TW.wait.delete(d.id); clearTimeout(q.tt);
       if (d.err) { q.rej(new Error(d.err)); return; }
       d.out.forEach((h, i) => { h.ground = d.ground[i]; }); TW.used++; q.res(d.out); };

@@ -200,7 +200,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | --- | --- |
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
-| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass), `tz.js` (the time zone of any place, from tz-lookup), `terrain.js` (the horizon of hills and mountains) and `mvt.js` (OpenFreeMap's vector map tiles into the app's map data); also used by the Node tools |
+| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass), `tz.js` (the time zone of any place, from tz-lookup), `terrain.js` (the horizon of hills and mountains) and `mvt.js` (OpenFreeMap's vector map tiles into the app's map data, read in a worker); also used by the Node tools |
 | `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map, and `world.json`, the world map and its towns. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |

@@ -166,8 +166,29 @@ const Mvt = (function () {
       return best;
     };
   }
+  // A tile's features packed into flat typed arrays, so a worker can hand them to the page without copying them (it
+  // reads the tiles: src/app/06-streets.js): cls[i] the class of feature i (CLASSES), its rings feat[i] .. feat[i + 1] - 1,
+  // ring r's points ring[r] .. ring[r + 1] - 1 (inner[r] for a hole), point k at pts[2k] (lat) and pts[2k + 1] (lon); the
+  // tags as they are. unpack(p, i) gives feature i back as features() made it.
+  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood'];
+  function pack(fs) {
+    let nr = 0, np = 0; for (const f of fs) { nr += f.rings.length; for (const r of f.rings) np += r.pts.length; }
+    const cls = new Uint8Array(fs.length), feat = new Uint32Array(fs.length + 1), ring = new Uint32Array(nr + 1), inner = new Uint8Array(nr), pts = new Float64Array(np * 2), tags = new Array(fs.length);
+    let ri = 0, pi = 0;
+    fs.forEach((f, i) => {
+      cls[i] = CLASSES.indexOf(f.c); tags[i] = f.t; feat[i] = ri;
+      for (const r of f.rings) { ring[ri] = pi; inner[ri] = r.inner ? 1 : 0; ri++; for (const q of r.pts) { pts[2 * pi] = q[0]; pts[2 * pi + 1] = q[1]; pi++; } }
+    });
+    feat[fs.length] = ri; ring[nr] = pi;
+    return { n: fs.length, cls, feat, ring, inner, pts, tags };
+  }
+  function unpack(p, i) {
+    const rings = [];
+    for (let r = p.feat[i]; r < p.feat[i + 1]; r++) { const pts = []; for (let k = p.ring[r]; k < p.ring[r + 1]; k++) pts.push([p.pts[2 * k], p.pts[2 * k + 1]]); rings.push({ pts, inner: !!p.inner[r] }); }
+    return { c: CLASSES[p.cls[i]], t: p.tags[i], rings };
+  }
   // the tile (x, y) at zoom z under a point; a tile's corners
   const tileAt = (lat, lon, z) => { const n = Math.pow(2, z), r = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; };
   const tileBox = (z, x, y) => { const n = Math.pow(2, z), lat = (yy) => Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; return [lat(y + 1), x / n * 360 - 180, lat(y), (x + 1) / n * 360 - 180]; }; // [s, w, n, e]
-  return { decode, parts, features, tileAt, tileBox, clipLine, clipRing };
+  return { decode, parts, features, pack, unpack, CLASSES, tileAt, tileBox, clipLine, clipRing };
 })();

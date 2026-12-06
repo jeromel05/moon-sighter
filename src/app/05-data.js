@@ -61,6 +61,12 @@ $('file').onchange = async () => {
   $('file').value = '';
 };
 $('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), TX('Demo city (synthetic)', 'Demo-Stadt (erfunden)'), false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+// A Web Worker that runs the engine (the page's first script, the same code) and then main (a function, sent as its
+// source): the terrain's horizons (16-terrain.js) and the map tiles (06-streets.js). Throws where there are no workers.
+function engineWorker(main) {
+  const eng = [...document.scripts].find((x) => x.textContent.includes('const Terrain = (function')); if (!eng) throw new Error('engine not found');
+  return new Worker(URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' })));
+}
 // a file's bytes ({ ok, status, buf }), given up after ms, body included (a connection that hangs must not hold a search
 // or the terrain forever); a timeout is a TypeError, like no connection
 async function fetchBytes(url, opts, ms) {

@@ -16,7 +16,42 @@ const FM = {
   tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, err: '', res: null, fetched: 0
 };
 const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6, FM_MEM = 32; // (a big city's tile is several MB once read)
-const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water']); // what a skyline measures ('way' and 'wood' are only drawn)
+const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way' and 'wood' are only drawn)
+// Reading the tiles (a big city's take about 40 ms each on a desktop, several times that on a phone) runs in a worker of
+// its own, which hands them back packed in typed arrays (Mvt.pack: moved, not copied). The map draws from those arrays;
+// a search unpacks only what lies under its circle. Without workers, or if the worker fails or does not answer within
+// 15 s, the page reads them; the result is the same.
+const FW = { w: null, failed: false, off: false, id: 0, wait: new Map(), used: 0, page: 0, ms: 15000 };
+function tileWorker() {
+  if (FW.off || FW.failed || typeof Worker === 'undefined') return null;
+  if (FW.w) return FW.w;
+  try {
+    FW.w = engineWorker(function () { // runs in the worker
+      onmessage = (e) => {
+        const d = e.data;
+        try { const p = Mvt.pack(Mvt.features(new Uint8Array(d.buf), d.z, d.x, d.y)); postMessage({ id: d.id, p }, [p.cls.buffer, p.feat.buffer, p.ring.buffer, p.inner.buffer, p.pts.buffer]); }
+        catch (err) { postMessage({ id: d.id, err: String((err && err.message) || err) }); } // (a damaged tile)
+      };
+    });
+    FW.w.onmessage = (e) => { const d = e.data, q = FW.wait.get(d.id); if (!q) return; FW.wait.delete(d.id); clearTimeout(q.tt); if (d.err) q.rej(new Error(d.err)); else { FW.used++; q.res(d.p); } };
+    FW.w.onerror = () => tileWorkerFailed();
+  } catch (e) { FW.failed = true; FW.w = null; }
+  return FW.w;
+}
+function tileWorkerFailed() { // from now on the page reads them, also those still waiting
+  FW.failed = true; try { FW.w.terminate(); } catch (e) { /* gone already */ } FW.w = null;
+  const q = [...FW.wait.values()]; FW.wait.clear(); for (const x of q) { clearTimeout(x.tt); try { x.res(readOnPage(x.buf, x.z, x.x, x.y)); } catch (e) { x.rej(e); } }
+}
+function readOnPage(buf, z, x, y) { FW.page++; return Mvt.pack(Mvt.features(new Uint8Array(buf), z, x, y)); }
+// a tile's bytes into its packed features (the bytes stay as they are: the worker gets a copy)
+function farRead(buf, z, x, y) {
+  const w = tileWorker(); if (!w) return Promise.resolve().then(() => readOnPage(buf, z, x, y));
+  return new Promise((res, rej) => {
+    const id = ++FW.id, copy = buf.slice(0);
+    FW.wait.set(id, { res, rej, buf, z, x, y, tt: setTimeout(tileWorkerFailed, FW.ms) });
+    w.postMessage({ id, buf: copy, z, x, y }, [copy]);
+  });
+}
 // The height of a building without one, from the buildings under the search circle and its 600 m margin (the box bb):
 // in the open country (buildings cover under 3% of the ground) nothing; where 25 or more have a height, their median
 // (OpenStreetMap's heights and floor counts: 8 m in Kitzbühel or a Munich suburb, 15 m in central Lisbon, 22 m in
@@ -72,8 +107,8 @@ async function farTile0(key) {
       raw = { b: r.status === 404 || r.status === 204 || !r.buf ? new ArrayBuffer(0) : r.buf, t: Date.now() }; FM.fetched++; idb('put', 'ofm:' + key, raw); farKeep(key, raw.b.byteLength);
     } catch (e) { if (!old) throw e; raw = old; }
   }
-  let f; try { f = Mvt.features(new Uint8Array(raw.b), z, x, y); } catch (e) { idb('del', 'ofm:' + key); throw e; } // (not kept: fetched again next time)
-  const o = { f, z, t: Date.now(), xy: null };
+  let p; try { p = await farRead(raw.b, z, x, y); } catch (e) { idb('del', 'ofm:' + key); throw e; } // (a damaged tile is not kept: fetched again next time)
+  const o = { p, z, t: Date.now(), xy: null };
   FM.tiles.set(key, o);
   if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
   return o;
@@ -110,18 +145,19 @@ function drawFar(c, W, H, V) {
   for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, (e) => { FM.err = e.message; FM.failed.set(k, Date.now()); }); } // (one that failed: again after 30 s)
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
-    t.xy = { ver: MP.ver, list: t.f.map((f) => ({ c: f.c, rank: f.t.rank || 0, h: f.t.height ? +f.t.height : 0, rings: f.rings.map((r) => { const a = new Float64Array(r.pts.length * 2); r.pts.forEach((p, i) => { const q = MP.toXY(p[0], p[1]); a[2 * i] = q[0]; a[2 * i + 1] = q[1]; }); return a; }) })) };
+    const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
   }
-  const path = (a, close) => { for (let i = 0; i < a.length; i += 2) { const X = sx(a[i]), Y = sy(a[i + 1]); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } if (close) c.closePath(); };
-  const fill = (cls, col, z) => { c.fillStyle = col; c.beginPath(); for (const t of have) if (t.z === z) for (const f of t.xy.list) if (f.c === cls || (cls === 'building' && f.c === 'part')) for (const r of f.rings) path(r, true); c.fill('evenodd'); };
-  fill('wood', '#11261b', 13); fill('green', '#15321f', 13); fill('water', '#14304f', 13);
-  c.lineCap = 'round'; c.lineJoin = 'round';
+  const ring = (t, r, close) => { const a = t.xy.a, R = t.p.ring; for (let k = R[r]; k < R[r + 1]; k++) { const X = sx(a[2 * k]), Y = sy(a[2 * k + 1]); if (k === R[r]) c.moveTo(X, Y); else c.lineTo(X, Y); } if (close) c.closePath(); };
+  const cl = (names) => names.map((n) => Mvt.CLASSES.indexOf(n));
+  const fill = (names, col, z) => { const want = cl(names); c.fillStyle = col; c.beginPath(); for (const t of have) if (t.z === z) { const P = t.p; for (let i = 0; i < P.n; i++) if (want.includes(P.cls[i])) for (let r = P.feat[i]; r < P.feat[i + 1]; r++) ring(t, r, true); } c.fill('evenodd'); };
+  fill(['wood'], '#11261b', 13); fill(['green'], '#15321f', 13); fill(['water'], '#14304f', 13);
+  c.lineCap = 'round'; c.lineJoin = 'round'; const ways = cl(['road', 'way']);
   for (const [ranks, col, w] of [[[6], '#222a47', 2.5], [[4, 5], '#2a3354', 5], [[3], '#323d63', 7], [[1, 2], '#39456e', 9]]) {
     c.strokeStyle = col; c.lineWidth = Math.max(ranks[0] === 6 ? 0.6 : 1, V.scale * w); c.beginPath();
-    for (const t of have) if (t.z === 13) for (const f of t.xy.list) if ((f.c === 'road' || f.c === 'way') && ranks.includes(f.rank)) path(f.rings[0], false);
+    for (const t of have) if (t.z === 13) { const P = t.p; for (let i = 0; i < P.n; i++) if (ways.includes(P.cls[i]) && ranks.includes(P.tags[i].rank)) ring(t, P.feat[i], false); }
     c.stroke();
   }
-  if (V.scale >= FAR_BUILDINGS) fill('building', '#2a3252', 14);
+  if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
   farCredit(have.length > 0 || shown);
 }
 // the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
@@ -162,13 +198,17 @@ async function loadFar(runId) {
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
   catch (e) { if (runId === S.runId) setStatus(TX('Could not load the streets and buildings: ', 'Straßen und Gebäude konnten nicht geladen werden: ') + e.message + (/HTTP|fetch|network/i.test(e.message) ? TX('. Check the connection and try again.', '. Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
   if (runId !== S.runId) return false;
-  const features = [], lon0 = (bb[1] + bb[3]) / 2; // what reaches into the circle and its margin (whole squares come)
-  for (const t of tiles) for (let f of t.f) {
-    if (!FM_SCENE.has(f.c)) continue;
-    const k = Math.round((lon0 - f.rings[0].pts[0][1]) / 360) * 360; // across the 180° meridian: next to the pin (a copy; the tile keeps its own)
-    if (k) f = { c: f.c, t: f.t, rings: f.rings.map((r) => ({ inner: r.inner, pts: r.pts.map((p) => [p[0], p[1] + k]) })) };
-    let s = 90, w = 1e9, n = -90, e = -1e9; for (const p of f.rings[0].pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
-    if (n >= bb[0] && s <= bb[2] && e >= bb[1] && w <= bb[3]) features.push(f);
+  const features = [], lon0 = (bb[1] + bb[3]) / 2; // what reaches into the circle and its margin (whole squares come), unpacked
+  for (const t of tiles) {
+    const P = t.p, X = P.pts;
+    for (let i = 0; i < P.n; i++) {
+      if (!FM_SCENE.has(P.cls[i])) continue;
+      const k0 = P.ring[P.feat[i]], k1 = P.ring[P.feat[i] + 1], d = Math.round((lon0 - X[2 * k0 + 1]) / 360) * 360; // across the 180° meridian: next to the pin
+      let s = 90, w = 1e9, n = -90, e = -1e9; for (let k = k0; k < k1; k++) { const la = X[2 * k], lo = X[2 * k + 1] + d; if (la < s) s = la; if (la > n) n = la; if (lo < w) w = lo; if (lo > e) e = lo; }
+      if (!(n >= bb[0] && s <= bb[2] && e >= bb[1] && w <= bb[3])) continue;
+      const f = Mvt.unpack(P, i); if (d) for (const r of f.rings) for (const q of r.pts) q[1] += d; // (a fresh copy: the tile keeps its own)
+      features.push(f);
+    }
   }
   if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
   setStatus('', 0.05); await tick();
