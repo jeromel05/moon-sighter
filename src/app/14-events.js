@@ -13,7 +13,10 @@ function eventsTerrain() { if (EV.waiting || EV.hv === undefined || EV.hv === TE
 // the place's horizon, once worked out (waiting at most 8 s; without it the events take the horizon as flat)
 async function placeTerrain() {
   const end = Date.now() + 8000;
-  while (TERR.on && !placeDone() && Date.now() < end) await Promise.race([terrainSoon(), new Promise((r) => setTimeout(r, Math.max(0, end - Date.now())))]);
+  while (TERR.on && !placeDone() && Date.now() < end) {
+    try { await Promise.race([terrainSoon(), new Promise((r) => setTimeout(r, Math.max(0, end - Date.now())))]); } catch (e) { return; } // (a failed update: the events go on, flat)
+    if (!placeDone()) await new Promise((r) => setTimeout(r, 50)); // (never a tight loop)
+  }
 }
 const wrap180 = (a) => ((a % 360) + 540) % 360 - 180;
 const sepDeg = (a1, z1, a2, z2) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a1 * RADc) * Math.sin(a2 * RADc) + Math.cos(a1 * RADc) * Math.cos(a2 * RADc) * Math.cos((z1 - z2) * RADc)))) / RADc;

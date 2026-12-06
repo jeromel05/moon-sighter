@@ -402,3 +402,12 @@ test('map tiles: a street across two tiles is counted once (no overlap at the ed
   const ends = (f) => f.filter((x) => x.c === 'road').flatMap((x) => x.rings[0].pts.filter((p) => Math.abs(p[1] - edge) < 1e-9).map((p) => p[0].toFixed(5) + ' ' + x.t.highway)).sort();
   assert.ok(ends(a).length > 5, 'streets cross'); assert.deepEqual(ends(a), ends(b), 'and meet at the edge from both sides');
 });
+test('map tiles: a damaged tile is refused quickly, never read past its end', () => {
+  const good = new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', 'ofm', '14', '8755', '5732.pbf')));
+  const bad = [good.subarray(0, 5000), good.subarray(0, good.length - 7), new TextEncoder().encode('<!doctype html><html><body>Log in to the Wi-Fi</body></html>'), Uint8Array.from({ length: 4000 }, (_, i) => (i * 7919 + 13) % 256), new Uint8Array([0x1a, 0xff, 0xff, 0xff, 0x7f])];
+  for (const b of bad) {
+    const t0 = Date.now(); let out = null, err = null; try { out = Mvt.features(b, 14, 8755, 5732); } catch (e) { err = e; }
+    assert.ok(Date.now() - t0 < 500, 'quick'); assert.ok(err ? /bad tile/.test(err.message) : Array.isArray(out), String(err));
+  }
+  assert.deepEqual(Mvt.features(new Uint8Array(0), 14, 0, 0), []); // an empty tile (none there): nothing
+});

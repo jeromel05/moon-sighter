@@ -61,6 +61,14 @@ $('file').onchange = async () => {
   $('file').value = '';
 };
 $('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), TX('Demo city (synthetic)', 'Demo-Stadt (erfunden)'), false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+// a file's bytes ({ ok, status, buf }), given up after ms, body included (a connection that hangs must not hold a search
+// or the terrain forever); a timeout is a TypeError, like no connection
+async function fetchBytes(url, opts, ms) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); return { ok: r.ok, status: r.status, buf: r.ok ? await r.arrayBuffer() : null }; }
+  catch (e) { throw ctl.signal.aborted ? new TypeError(TX('no answer (timed out)', 'keine Antwort (Zeitüberschreitung)')) : e; }
+  finally { clearTimeout(to); }
+}
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }

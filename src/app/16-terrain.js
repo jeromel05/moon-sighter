@@ -33,7 +33,7 @@ async function terrainSquare0(k) {
   let raw = null;
   if (TERR.builtin.has(k)) { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'force-cache' }); if (r.ok) raw = await r.arrayBuffer(); }
   if (!raw) raw = await idb('get', 'terrain:' + k);
-  if (!raw) { const r = await fetch(TERR.host + k + '.bin.gz', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); raw = await r.arrayBuffer(); idb('put', 'terrain:' + k, raw); }
+  if (!raw) { const r = await fetchBytes(TERR.host + k + '.bin.gz', { cache: 'no-store' }, 30000); if (!r.ok) throw new Error('HTTP ' + r.status); raw = r.buf; idb('put', 'terrain:' + k, raw); }
   const h = Terrain.decode(await gunzip(raw)); TERR.squares.set(k, h);
   if (TERR.squares.size > 12) for (const key of TERR.squares.keys()) { if (TERR.squares.size <= 12) break; TERR.squares.delete(key); } // a few in memory
   return h;

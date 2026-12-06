@@ -37,6 +37,10 @@ fs.mkdirSync(path.join(OUT, 'host', 'terrain'), { recursive: true });
 for (const f of fs.readdirSync(path.join(__dirname, 'fixtures', 'terrain'))) fs.copyFileSync(path.join(__dirname, 'fixtures', 'terrain', f), path.join(OUT, 'host', 'terrain', f));
 // OpenFreeMap's tiles (?tilesapi=…/host/ofm/): Kitzbühel at zoom 13 and 14 (tests/fixtures/ofm); any other tile it lacks
 fs.cpSync(path.join(__dirname, 'fixtures', 'ofm'), path.join(OUT, 'host', 'ofm'), { recursive: true });
+// the same tiles again on both sides of the 180° meridian (as if Kitzbühel lay there), for a search across it
+for (const [z, x0, to] of [[13, 4377, [8190, 8191, 0, 1]], [14, 8754, [16380, 16381, 16382, 16383, 0, 1, 2, 3]]]) to.forEach((x, i) => {
+  const from = path.join(__dirname, 'fixtures', 'ofm', String(z), String(x0 + (i % (z === 13 ? 2 : 4)))); if (fs.existsSync(from)) fs.cpSync(from, path.join(OUT, 'host', 'ofm', String(z), String(x)), { recursive: true });
+});
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
 // fog every morning from 04:00 to 07:00 UTC, sunshine in the day when it is not cloudy, and rain on the second
 // evening (the hours to 18:00–22:00 UTC, so 18:00–23:00 Berlin time), with a 40% chance in the two hours before

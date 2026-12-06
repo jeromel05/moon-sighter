@@ -30,6 +30,10 @@ module.exports = [
   { eval: "[...document.querySelectorAll('#top .it b')].map((b) => b.textContent)", label: 'spots named after their streets', expect: (v) => (v.length > 0 && v.some((t) => /straße|gasse|weg|Promenade|platz/i.test(t))) || v },
   { eval: "const T = __ev.terr.hor, H = __S.horBare; let low = 0; for (let i = 0; i < __S.cand.n; i++) for (let b = 0; b < 720; b++) if (H[i * 720 + b] < T[b] - 1e-6) low++; low", label: 'the spots’ skylines include the mountains', expect: (v) => v === 0 || v + ' bins below' },
   { shot: 'search', clipFrom: 'mapCard' },
+  // a spot from these tiles: its card, its line of sight, and the 3D view of its buildings and the mountains
+  { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 500)); [__S.sel >= 0, document.getElementById('spotInfo').innerText.length > 20]", label: 'a spot chosen', expect: (v) => (v[0] && v[1]) || v },
+  { eval: "document.getElementById('tb-sky').click(); await new Promise((r) => setTimeout(r, 800)); document.getElementById('v3cap').textContent", label: '3D view of the spot', expect: (v) => (typeof v === 'string' && v.length > 5) || v },
+  { shot: 'spot-3d', clipFrom: 'card3d' }, L.tab('map'),
   // kept on the device: after a reload, none of the tiles fetched before is asked for again
   { eval: "sessionStorage.setItem('ofm1', JSON.stringify(" + ofm + ".map((k) => k.replace('.pbf', '')))); location.reload(); 1" }, { sleep: 800 }, ...L.ready,
   view(...KB, 0.12), { wait: "__ev.fm.tiles.size >= 2 && __ev.fm.loading.size === 0", label: 'tiles again', ms: 20000 },

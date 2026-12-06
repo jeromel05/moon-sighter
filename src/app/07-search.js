@@ -3,11 +3,12 @@ $('go').onclick = () => runAll();
 async function runAll() {
   if (S.busy) { S.runId++; }
   if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
+  farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
     else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
-    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
+    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
     else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)

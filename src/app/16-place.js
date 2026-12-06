@@ -89,7 +89,7 @@ function setPlace(p) {
 // the spots, lists and the chosen spot of the last search go (a search under way is given up)
 function clearResults() {
   if (S.busy) { S.runId++; S.busy = false; setStatus(''); }
-  if (ASK.res) ASK.res(false);
+  if (ASK.res) ASK.res(false); farAskCancel();
   S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
   ['modes', 'legend'].forEach((k) => $(k).classList.add('hide')); renderSpot(); renderTop(); renderNights(); updateGo();
 }

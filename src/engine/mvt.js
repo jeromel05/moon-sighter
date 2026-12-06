@@ -11,16 +11,17 @@ const Mvt = (function () {
   const UTF8 = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
   // ---- the protocol buffer ----
   function reader(b, o, end) {
+    if (end > b.length) throw new Error('bad tile (cut short)'); // (a truncated download, or a page that is not a tile)
     const r = {
-      o, end,
+      b, o, end,
       more: () => r.o < r.end,
-      varint() { let v = 0, s = 1, c; do { c = b[r.o++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; },
+      varint() { let v = 0, s = 1, c; do { if (r.o >= r.end) throw new Error('bad tile (cut short)'); c = b[r.o++]; v += (c & 127) * s; s *= 128; } while (c & 128); return v; },
       sub() { const n = r.varint(), q = reader(b, r.o, r.o + n); r.o += n; return q; },
-      str() { const n = r.varint(), s = b.subarray(r.o, r.o + n); r.o += n; return UTF8 ? UTF8.decode(s) : Buffer.from(s).toString('utf8'); },
-      skip(t) { if (t === 0) r.varint(); else if (t === 1) r.o += 8; else if (t === 2) r.o += r.varint(); else if (t === 5) r.o += 4; else throw new Error('bad tile (wire type ' + t + ')'); },
+      str() { const n = r.varint(); if (r.o + n > r.end) throw new Error('bad tile (cut short)'); const s = b.subarray(r.o, r.o + n); r.o += n; return UTF8 ? UTF8.decode(s) : Buffer.from(s).toString('utf8'); },
+      skip(t) { if (t === 0) r.varint(); else if (t === 1) r.o += 8; else if (t === 2) r.o += r.varint(); else if (t === 5) r.o += 4; else throw new Error('bad tile (wire type ' + t + ')'); if (r.o > r.end) throw new Error('bad tile (cut short)'); },
       packed() { const q = r.sub(), a = []; while (q.more()) a.push(q.varint()); return a; },
-      f32() { const v = new DataView(b.buffer, b.byteOffset + r.o, 4).getFloat32(0, true); r.o += 4; return v; },
-      f64() { const v = new DataView(b.buffer, b.byteOffset + r.o, 8).getFloat64(0, true); r.o += 8; return v; }
+      f32() { if (r.o + 4 > r.end) throw new Error('bad tile (cut short)'); const v = new DataView(b.buffer, b.byteOffset + r.o, 4).getFloat32(0, true); r.o += 4; return v; },
+      f64() { if (r.o + 8 > r.end) throw new Error('bad tile (cut short)'); const v = new DataView(b.buffer, b.byteOffset + r.o, 8).getFloat64(0, true); r.o += 8; return v; }
     };
     return r;
   }
@@ -33,12 +34,15 @@ const Mvt = (function () {
     }
     return v;
   }
-  // the layers of a tile (bytes, unzipped): { name: { extent, feats: [{ type, tags, geom }] } }
-  function decode(b) {
+  // the layers of a tile (bytes, unzipped): { name: { extent, feats: [{ type, tags, geom }] } }; only those in want (a
+  // Set of names) if given: the others are skipped unread (a city tile is mostly shops and house numbers)
+  const nameOf = (q) => { const r = reader(q.b, q.o, q.end); while (r.more()) { const k = r.varint(); if (k === 10) return r.str(); r.skip(k & 7); } return ''; };
+  function decode(b, want) {
     const r = reader(b, 0, b.length), out = {};
     while (r.more()) {
       const k = r.varint(); if (Math.floor(k / 8) !== 3 || (k & 7) !== 2) { r.skip(k & 7); continue; }
-      const q = r.sub(), L = { name: '', extent: 4096, keys: [], vals: [], raw: [] };
+      const q = r.sub(); if (want && !want.has(nameOf(q))) continue;
+      const L = { name: '', extent: 4096, keys: [], vals: [], raw: [] };
       while (q.more()) {
         const kk = q.varint(), f = Math.floor(kk / 8);
         if (f === 1) L.name = q.str(); else if (f === 2) L.raw.push(q.sub()); else if (f === 3) L.keys.push(q.str()); else if (f === 4) L.vals.push(value(q.sub())); else if (f === 5) L.extent = q.varint(); else q.skip(kk & 7);
@@ -57,7 +61,7 @@ const Mvt = (function () {
     const out = []; let x = 0, y = 0, cur = null;
     for (let i = 0; i < g.length;) {
       const c = g[i++], id = c & 7, n = c >> 3;
-      if (id === 1 || id === 2) for (let k = 0; k < n; k++) { x += zz(g[i++]); y += zz(g[i++]); if (id === 1) { cur = []; out.push(cur); } cur.push(x, y); }
+      if (id === 1 || id === 2) for (let k = 0; k < n; k++) { if (i + 1 >= g.length) return out; x += zz(g[i++]); y += zz(g[i++]); if (id === 1) { cur = []; out.push(cur); } else if (!cur) return out; cur.push(x, y); } // (a broken path ends there)
     }
     return out;
   }
@@ -106,8 +110,9 @@ const Mvt = (function () {
     return null;
   }
   // The features of a tile at z/x/y. Untagged buildings get no height (see above).
+  const USED = new Set(['water', 'park', 'landuse', 'landcover', 'building', 'transportation', 'transportation_name']);
   function features(bytes, z, x, y) {
-    const layers = decode(bytes), out = [], n2 = Math.pow(2, z);
+    const layers = decode(bytes, USED), out = [], n2 = Math.pow(2, z);
     const ll = (E) => (px, py) => { const t = Math.PI * (1 - 2 * (y + py / E) / n2); return [Math.atan(Math.sinh(t)) * 180 / Math.PI, (x + px / E) / n2 * 360 - 180]; };
     const ring = (p, toLL) => { const a = []; for (let i = 0; i < p.length; i += 2) a.push(toLL(p[i], p[i + 1])); return a; };
     const polys = (L, F, c, t) => { // a polygon feature: each outer ring with the holes after it
