@@ -14,7 +14,7 @@ The screenshots come from `tests/screens/play-store.js` (the command is at the t
 
 ## Store listing
 
-**App name** (30 characters at most): `Moon spots Berlin`
+**App name** (30 characters at most): `Moon spots` (until December 2026 `Moon spots Berlin`: change it under Store listing with the release that brings the sky everywhere)
 
 **Short description** (80 characters at most)
 
@@ -87,7 +87,7 @@ Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Gebäudehöhen und Bäume: Geop
 **Data safety.** The app collects two kinds of user data, both optional, and shares none: what someone types into **Search online** (*App activity → In-app search history*), and, outside the Berlin area with the cloud forecast on, the square of about 55 km around the place on the map that the forecast is asked for (*Location → Approximate location*). This changed with the worldwide sky (December 2026): update the form before that release goes out.
 
 - *Does your app collect or share any of the required user data types?* **Yes.** Play counts data as "collected" when it leaves the device. The exact location does not: it is used on the phone only, to move the map, and is never sent anywhere.
-- **Location → Approximate location:** *Collected*, **yes** (the forecast's square, an area of about 3,000 km², which is roughly where the user is when the map is at their location). *Shared*, **no** (it goes only to Open-Meteo, which provides the forecast to the app). *Processed ephemerally*, **no** (Open-Meteo may keep server logs). *Required or optional*: **optional**, the forecast can be turned off, and around Berlin the request is a fixed grid. *Purpose*: **App functionality**.
+- **Location → Approximate location:** *Collected*, **yes** (the forecast's square, an area of about 3,000 km², which is roughly where the user is when the map is at their location). *Shared*, **no** (it goes only to Open-Meteo, which provides the forecast to the app). *Processed ephemerally*, **no** (Open-Meteo may keep server logs). *Required or optional*: **optional**: the app asks once before the first forecast outside Berlin, and Settings changes the answer; around Berlin the request is a fixed grid. *Purpose*: **App functionality**.
 - **App activity → In-app search history:** *Collected*, **yes**. *Shared*, **no** (it goes, at the user's request, to the service they asked to search). *Processed ephemerally*, **no** (Nominatim keeps server logs). *Required or optional*: **optional**, users choose to tap **Search online**. *Purpose*: **App functionality**.
 - The map data requests (GitHub Pages) contain no user data: fixed files, the same for everyone.
 - *Is all user data encrypted in transit?* All requests use HTTPS.
@@ -98,7 +98,7 @@ Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Gebäudehöhen und Bäume: Geop
 ## Release steps
 
 1. **Account.** A Google Play developer account (one-time fee). New personal accounts must run a **closed test with at least 12 testers for 14 days in a row** before they can publish to production, so start the closed test early.
-2. **Create the app** in Play Console: name "Moon spots Berlin", default language English (United States), add German (Germany) as a translation; free; app (not game).
+2. **Create the app** in Play Console: name "Moon spots", default language English (United States), add German (Germany) as a translation; free; app (not game).
 3. **App signing.** Accept Play App Signing. Play keeps the signing key; the bundle you upload is signed with the release key in `~/.android/moonspots-release.jks`, which becomes the upload key. Keep that file and its password safe and backed up: without them you cannot ship updates.
 4. **Build.** Commit first: the version code is the number of commits, and every upload needs a higher one. Then run `android-app/build.sh`.
 5. **Upload** `Moon-spots.aab` to Internal testing, try it on your phone, then promote it to Closed testing (the 12 testers), and after 14 days apply for production access.

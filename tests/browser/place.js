@@ -9,7 +9,7 @@ const star = (name, iso) => `(() => { const i = __ev.skycat.stars.findIndex((s) 
 const centres = (step) => `const out = new Set(); for (const b of ['moon', 'sun']) { __S.body = b; for (let d = 0; d < 365; d += ${step}) out.add(__ev.panoCentre(__ev.trackFor(new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)))); } __S.body = 'moon'; [...out].sort()`;
 
 module.exports = [
-  ...L.ready,
+  ...L.ready, { eval: "localStorage.setItem('moonspots-clouds-far', '1'); 1" }, // the forecast outside Berlin: allowed (asked once; see the test world)
   { eval: "[__ev.place.test, __ev.place.tz]", label: 'without ?place: Berlin, in its time zone', expect: (v) => (v[0] === false && v[1] === 'Europe/Berlin') || v },
   // Berlin: every night of 2026 is still 16:00 to 08:00, at the default pin and at Potsdam's edge
   { eval: `const f = ${hm('Europe/Berlin')}, bad = []; for (let d = 0; d < 365; d++) { const ds = new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10); for (const [la, lo] of [[52.499, 13.4177], [52.39, 13.06]]) { const [a, b] = __ev.nightWindow(ds, la, lo); if (f(a) !== '16:00' || f(b) !== '08:00') bad.push(ds + ' ' + f(a) + '–' + f(b)); } } bad.length ? bad.slice(0, 5) : 'all 16:00–08:00'`,

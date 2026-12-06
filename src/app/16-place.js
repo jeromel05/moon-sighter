@@ -83,7 +83,7 @@ function setPlace(p) {
   const c = cloudGrid(PLACE.lat, PLACE.lon); if (c.cell !== CLOUD.cell) { CLOUD.grid = c.grid; CLOUD.cell = c.cell; S.clouds = null; loadClouds(); }
   if (south() !== hemi) V3.ang.sky = V3D.sky.slice(); // look toward the equator
   if (wasCur) { S.date = curDay(); $('date').value = S.date; }
-  dateLabel(); zoneLabel(); V3.capKey = ''; skyUpdate(true);
+  if (S.date) dateLabel(); zoneLabel(); V3.capKey = ''; skyUpdate(true);
   EV.list = null; EV.gen++; renderEvents(); computeEvents();
 }
 // the spots, lists and the chosen spot of the last search go (a search under way is given up)

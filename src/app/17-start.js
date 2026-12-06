@@ -1,7 +1,10 @@
 // ---------- init ----------
 window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
-bodyTexts(); S.date = curDay(); $('date').value = S.date; dateLabel(); setCenter(S.lat, S.lon); $('preset').value = '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+// the last place put by hand, if there is one (not with a test's ?place)
+const PIN0 = (() => { if (PLACE.test) return null; try { const p = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return p && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 ? p : null; } catch (e) { return null; } })();
+if (PIN0) { S.lat = PIN0.lat; S.lon = PIN0.lon; }
+bodyTexts(); setCenter(S.lat, S.lon, PIN0 ? { boot: true, name: PIN0.name, tz: PIN0.tz } : { boot: true }); S.date = curDay(); $('date').value = S.date; dateLabel(); $('preset').value = PIN0 ? '' : '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {

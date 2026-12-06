@@ -14,7 +14,7 @@ if [ "$OUT" = --privacy ]; then
   echo "Updated https://${REPO%%/*}.github.io/${REPO#*/}/privacy and …/privacy-de (GitHub Pages takes a minute or two)"; exit 0
 fi
 [ -f "$OUT/host/packs.json" ] || { echo "no $OUT/host/packs.json: run packs.js first"; exit 1; }
-gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Map data packs for the Moon spots Berlin app (OSM ODbL, Geoportal Berlin dl-de/zero-2-0)"
+gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Map data packs for the Moon spots app (OSM ODbL, Geoportal Berlin dl-de/zero-2-0)"
 git clone -q --depth 1 "https://github.com/$REPO.git" "$W" 2>/dev/null || true
 mkdir -p "$W/packs"
 NEW=$(ls "$OUT/host/packs" | sed -E 's/.*-([0-9]{8})\.ndjson\.gz/\1/' | sort -u | tail -1)

@@ -2,7 +2,7 @@
   <img src="docs/logo.png" width="128" alt="Moon spots logo: a full moon beside the Berlin TV tower">
 </p>
 
-<h1 align="center">Moon spots Berlin</h1>
+<h1 align="center">Moon spots</h1>
 
 <p align="center">
   <b>Where in the city can you actually see the moon tonight? And where is it sunny right now?</b><br>
@@ -169,7 +169,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 **Privacy.** Everything is calculated on your device, and your exact location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes these requests:
 - **The web app itself** (the iPhone version): the page and its built-in map data from GitHub Pages, checked for a newer version when it opens online.
 - **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
-- **Cloud and rain forecast:** around Berlin for the same nine fixed points on every phone; elsewhere for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Play's Data safety form calls that approximate location). It can be turned off in Settings, and then the built-in districts need no network at all.
+- **Cloud and rain forecast:** around Berlin for the same nine fixed points on every phone; elsewhere, only after the user agrees once, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Play's Data safety form calls that approximate location). It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Search online** (Nominatim), only on a tap: what was typed and the app's language, nothing else.
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 

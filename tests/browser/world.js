@@ -42,10 +42,18 @@ module.exports = [
   { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out for Sydney', ms: 90000 },
   { eval: "__ev.list().filter((e) => e.icon === '☀').map((e) => e.ds.slice(5, 7) + ' ' + e.title).sort()", label: 'Sydney: the shortest day in June', expect: (v) => v.includes('06 Shortest day') || v },
   // its forecast: the 3 × 3 grid of its half-degree cell, nothing finer
+  // the forecast outside Berlin is asked for once: until then nothing goes out; "No thanks" sticks, Settings changes it
+  { eval: "const cl = () => performance.getEntriesByType('resource').filter((e) => /clouds\\.json\\?latitude=-/.test(e.name)).length; window.__cl = cl; [!document.getElementById('farAsk').classList.contains('hide'), cl(), __S.clouds, document.getElementById('cloudInfo').textContent]",
+    label: 'Sydney: the question, and no forecast request yet', expect: (v) => (v[0] && v[1] === 0 && v[2] === null && /only if you allow it outside Berlin/.test(v[3])) || v },
+  { shot: 'far-ask', clipFrom: 'mapCard' },
+  { eval: "document.getElementById('farNo').click(); await new Promise((r) => setTimeout(r, 400)); [document.getElementById('farAsk').classList.contains('hide'), __cl(), document.getElementById('cloudFar').checked, localStorage.getItem('moonspots-clouds-far')]",
+    label: 'No thanks: no request, and it is remembered', expect: (v) => (v[0] && v[1] === 0 && !v[2] && v[3] === '0') || v },
+  { eval: "document.getElementById('cloudFar').click(); 1" },
   { wait: "__S.clouds && __S.clouds.cell === '-34,151'", label: "Sydney's forecast", ms: 20000 },
   { eval: "performance.getEntriesByType('resource').map((e) => decodeURIComponent(e.name)).filter((n) => /\\/clouds\\.json\\?latitude=/.test(n))", label: 'the forecast requests name only cells',
     expect: (q) => (q.some((x) => /latitude=-34\.1667,/.test(x)) && q.every((x) => !/8688|2093|179\.93|139\.76|35\.68/.test(x))) || q }, // Sydney's cell; no pin's own digits anywhere (Fiji and Tokyo went before)
-  { eval: "JSON.stringify(Object.entries(localStorage))", label: 'nothing stored holds the pin (the forecast kept is for the cell)', expect: (v) => (!/8688|2093/.test(v) && /-34\.1667/.test(v)) || v },
+  { eval: "[localStorage.getItem('moonspots-clouds'), localStorage.getItem('moonspots-place')]", label: 'the forecast kept is for the cell; the pin put by hand is remembered for the next start',
+    expect: (v) => (!/8688|2093/.test(v[0]) && /-34\.1667/.test(v[0]) && JSON.parse(v[1]).lat === -33.8688) || v },
   // 10 km on, it stays the same place; 45 km on, a new one (in the same zone)
   L.pin(-33.80, 151.28), { eval: "__ev.place.lat", label: '10 km on: the same place', expect: (v) => v === -33.8688 || v },
   L.pin(-33.71, 150.31), { eval: placeNow, label: '90 km on, in the Blue Mountains: a new place', expect: (v) => (v[3] === -33.71 && v[1] === 'Australia/Sydney') || v },
@@ -82,5 +90,8 @@ module.exports = [
   L.pin(-31.95, 115.86), L.pin(-12.46, 130.84), { sleep: 2500 },
   { eval: "[__ev.place.name, __S.clouds && __S.clouds.cell, __S.clouds && __S.clouds.pts[4].lat, __S.clouds && __S.clouds.pts[0].c.every((v) => v === 1), JSON.parse(localStorage.getItem('moonspots-clouds')).cell]",
     label: "Perth, then Darwin at once: Darwin's forecast, and Perth's late one dropped", expect: (v) => (v[0] === 'Darwin' && v[1] === '-12.5,131' && v[2] === -12.5 && v[3] === false && v[4] === '-12.5,131') || v },
+  // the next start: at the last place put by hand (Darwin), in its zone
+  { eval: 'location.reload(); 1' }, { sleep: 800 }, ...L.ready,
+  { eval: "[document.getElementById('latlon').value, __ev.place.name, __ev.place.tz, document.getElementById('preset').value]", label: 'reloaded: Darwin again', expect: (v) => (v[0] === '-12.4600, 130.8400' && v[1] === 'Darwin' && v[2] === 'Australia/Darwin' && v[3] === '') || v },
   L.noErrors
 ];

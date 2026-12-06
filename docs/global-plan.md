@@ -25,7 +25,7 @@ Left for phase 1, as planned: looking up the time zone of any place, the map pro
 - **The sky's class** is the place's: Berlin is a city sky everywhere within 60 km (Potsdam alone would be a town sky; Settings can say so).
 - **The forecast cell** is sent only outside the Berlin area. The privacy policy and the Play release kit (Data safety: approximate location, optional, not shared) say so, dated 6 December 2026; they must be published with the release.
 
-Open questions for the owner: whether the app keeps the name "Moon spots Berlin"; whether to ask once before the first forecast outside Berlin (the policy promises that changes "will never make the app collect personal data without asking you first"); and whether to remember the last place on the phone (the app stores no location today, so someone in Sydney starts in Berlin unless "Start at my location" is on).
+Decided by the owner on 6 December 2026: the app is called **Moon spots**; it asks once before the first forecast outside Berlin (Settings → Also outside Berlin changes the answer); it remembers the last place put by hand (never one from the phone's location) for the next start; the privacy policy says so.
 
 ## Decisions
 

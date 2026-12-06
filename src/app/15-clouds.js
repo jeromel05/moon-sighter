@@ -16,6 +16,9 @@ function cloudGrid(lat, lon) {
 { const c = cloudGrid(PLACE.lat, PLACE.lon); CLOUD.grid = c.grid; CLOUD.cell = c.cell; }
 async function loadClouds(force) {
   if (!S.cloudOn) { cloudsChanged(); return; }
+  // outside Berlin the request names a square of about 55 km around the place: only with the user's yes, asked once
+  $('farAsk').classList.toggle('hide', CLOUD.cell === 'berlin' || FAR.ok !== null);
+  if (CLOUD.cell !== 'berlin' && FAR.ok !== true) { S.clouds = null; cloudsChanged(); return; }
   if (!force && S.clouds && Date.now() - S.clouds.at < 2 * HR) return;
   try { const c = JSON.parse(localStorage.getItem('moonspots-clouds') || 'null'); if (!force && c && (c.cell || 'berlin') === CLOUD.cell && Date.now() - c.at < 2 * HR && c.pts && c.pts[0] && c.pts[0].sun && 'pr' in c.pts[0]) { /* a forecast cached by an older version lacks fog, sunshine or rain */ S.clouds = c; cloudsChanged(); return; } } catch (e) { /* refetch */ }
   const cell = CLOUD.cell, grid = CLOUD.grid; // the cell asked for (the place may move on before the answer comes)
@@ -64,11 +67,17 @@ function avgCloud(tr, use) { let s = 0, n = 0; for (let k = 0; k < tr.n; k++) if
 const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.alt[k] > 0);
 function cloudsChanged() {
   const i = $('cloudInfo');
-  if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
+  if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : CLOUD.cell !== 'berlin' && FAR.ok !== true ? TX('Here only if you allow it outside Berlin (below).', 'Hier nur, wenn du es außerhalb Berlins erlaubst (unten).') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
   if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
 }
 try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
 $('cloudOn').checked = S.cloudOn;
+// the forecast outside Berlin: null until asked, then the answer (Settings → Also outside Berlin changes it)
+const FAR = { ok: (() => { try { const v = localStorage.getItem('moonspots-clouds-far'); return v === '1' ? true : v === '0' ? false : null; } catch (e) { return null; } })() };
+function setFar(ok) { FAR.ok = ok; $('cloudFar').checked = ok; try { localStorage.setItem('moonspots-clouds-far', ok ? '1' : '0'); } catch (e) { /* this session only */ } $('farAsk').classList.add('hide'); loadClouds(); }
+$('cloudFar').checked = FAR.ok === true;
+$('cloudFar').onchange = () => setFar($('cloudFar').checked);
+$('farYes').onclick = () => setFar(true); $('farNo').onclick = () => setFar(false);
 $('cloudOn').onchange = () => { S.cloudOn = $('cloudOn').checked; try { localStorage.setItem('moonspots-clouds-off', S.cloudOn ? '0' : '1'); } catch (e) { /* session only */ } if (S.cloudOn) loadClouds(); else cloudsChanged(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadClouds(); });
 

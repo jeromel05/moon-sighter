@@ -28,8 +28,14 @@ document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => se
 { const o = document.createElement('option'); o.value = ''; o.textContent = TX('Choose a place …', 'Ort wählen …'); o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
-// hint: a town picked in the search ({ name, tz }); a pin far from the place makes it a new place (placeFollow, 16-place.js)
-function setCenter(lat, lon, hint) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending(); if (placeFollow(lat, lon, hint)) { S.tIdx = -1; refreshMoon(); } if (typeof sync3D === 'function' && cv3) sync3D(); }
+// hint: a town picked in the search ({ name, tz }); a pin far from the place makes it a new place (placeFollow, 16-place.js).
+// The last place put by hand (a tap, a search, coordinates) is remembered on the phone for the next start; one from the
+// phone's location (hint.gps) never is, and neither is the start-up's own.
+const PIN_KEY = 'moonspots-place';
+function setCenter(lat, lon, hint) {
+  S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
+  if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
+  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); }
 // set the search point and glide the map there
 function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
   flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around
@@ -66,7 +72,7 @@ function findMe(atStart) {
       navigator.geolocation.getCurrentPosition((p) => {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
-        $('preset').value = ''; moveTo(la, lo); done(true);
+        $('preset').value = ''; moveTo(la, lo, { gps: true }); done(true); // (never remembered)
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }
   });
