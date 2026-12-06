@@ -1,7 +1,7 @@
 // Engine tests in Node (no browser): node --test tests/
 // Positions are compared with PyEphem (tests/fixtures/ephem.json, made by tests/fixtures/make-ephem.py).
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const { Astro, Core, Magnetic, Tz } = require('../tools/load.js');
+const { Astro, Core, Magnetic, Tz, Terrain } = require('../tools/load.js');
 const REF = require('./fixtures/ephem.json'), [LAT, LON] = REF.site;
 const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
@@ -333,4 +333,39 @@ test('time zone: older names and the longitude when the browser does not know a 
   assert.equal(Tz.usable('', 179.9), 'Etc/GMT-12');
   for (const z of ['Etc/GMT-12', 'Etc/GMT+12', 'Europe/Kiev', 'America/Godthab', 'Pacific/Enderbury', 'Asia/Rangoon']) assert.ok(Tz.known(z), z);
   assert.equal(Tz.zoneAt(95, 10), 'Etc/GMT'); assert.ok(Tz.known(Tz.zoneAt(-90, 0)));
+});
+
+// ---------- hills and mountains on the horizon (src/engine/terrain.js) ----------
+const KM = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742.0176 * Math.asin(Math.sqrt(a)); };
+const DEG = 180 / Math.PI, C = 0.87 / (2 * 6371008.8);
+test('terrain horizon: a flat sea at sea level dips just below 0°', () => {
+  const h = Terrain.horizon(() => 0, 54.6, 14.5, 1.6), want = -2 * Math.sqrt(1.6 * C) * DEG; // where the line of sight grazes the sea, about 4.8 km out
+  for (const v of h) assert.ok(Math.abs(v - want) < 0.002, v + ' vs ' + want);
+  assert.equal(h.ground, 0);
+});
+test('terrain horizon: a 1000 m wall 50 km to the north, with curvature and refraction', () => {
+  const lat = 47, lon = 11, height = (la, lo) => (KM(lat, lon, la, lon) >= 50 && la > lat ? 1000 : 0), h = Terrain.horizon(height, lat, lon, 1.6);
+  const want = Math.atan((1000 - 1.6 - 50300 * 50300 * C) / 50300) * DEG; // the first ray step past 50 km lands within 0.6 km of it
+  assert.ok(Math.abs(h[0] - want) < 0.03 && Math.abs(h[719] - want) < 0.03, h[0] + ' and ' + h[719] + ' vs about ' + want.toFixed(3));
+  assert.ok(Math.abs(h[360]) < 0.1, 'south: ' + h[360]); // nothing to the south
+  assert.ok(h[180] < 0.1 && h[540] < 0.1, 'east and west'); // the wall is a band of latitude: due east and west it is never 50 km north
+});
+test('terrain horizon: from a 1000 m summit the sea horizon dips by about 0.95°', () => {
+  const lat = -20, lon = 179.9, height = (la, lo) => (KM(lat, lon, la, lo) < 1.5 ? 1000 : 0), h = Terrain.horizon(height, lat, lon, 1.6); // across the 180° meridian too
+  const want = -2 * Math.sqrt(1001.6 * C) * DEG; // where the line of sight grazes the sea, about 122 km out
+  for (const v of h) assert.ok(Math.abs(v - want) < 0.01, v + ' vs ' + want);
+  assert.equal(h.ground, 1000);
+});
+test('terrain: squares, their keys, and decoding', () => {
+  assert.equal(Terrain.squareOf(52.52, 13.4), 'N50E010'); assert.equal(Terrain.squareOf(-33.87, 151.2), 'S35E150'); assert.equal(Terrain.squareOf(-16.8, -179.9), 'S20W180'); assert.equal(Terrain.squareOf(0.1, -0.1), 'N00W005');
+  assert.deepEqual(Terrain.squaresAround(52.52, 13.4).sort(), ['N50E010', 'N50E015']); assert.deepEqual(Terrain.squaresAround(50.3, 7.5).sort(), ['N45E005', 'N50E005']); // 150 km: still north of 50°N from Berlin
+  assert.ok(Terrain.squaresAround(-16.8, -179.9).includes('S20E175')); // across the meridian
+  // a square of zigzag varints (as tools/terrain.js writes them), read back
+  const N = Terrain.N, v = new Int16Array(N * N).map((_, i) => ((i * 37) % 9000) - 500), bytes = [];
+  for (let i = 0; i < N; i++) { let prev = 0; for (let j = 0; j < N; j++) { let d = v[i * N + j] - prev; prev = v[i * N + j]; d = d >= 0 ? d * 2 : -d * 2 - 1; while (d >= 128) { bytes.push((d & 127) | 128); d >>>= 7; } bytes.push(d); } }
+  assert.deepEqual(Terrain.decode(Uint8Array.from(bytes)), v);
+  // the sampler: bilinear between cell centres, sea where a square is missing
+  const sq = new Int16Array(N * N).fill(100); sq[0] = 1000; const s = Terrain.sampler((k) => (k === 'N50E010' ? sq : null));
+  assert.equal(s(52.5, 12.5), 100); assert.equal(s(30, 0), 0);
+  assert.ok(Math.abs(s(55 - 15 / 3600, 10 + 15 / 3600) - 1000) < 1e-6); // the first cell's centre
 });
