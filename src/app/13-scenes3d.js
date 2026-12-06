@@ -98,6 +98,11 @@ function drawSky(c, W, H, sun) {
       if (al < 0.03) continue; const r = 0.7 + Math.max(0, 2.6 - st.m) * 0.45;
       c.fillStyle = 'rgba(232,238,255,' + al.toFixed(2) + ')'; c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill();
     }
+    // the fainter stars, only where the sky is dark enough for them (none in a city), and only those that can be seen
+    for (let i = 0; i < sky.f.length; i++) {
+      const h = sky.f[i]; if (h.alt < 0.02 || h.margin < -0.3) continue; const q = at(h), al = night * clamp01((h.margin + 0.3) / 1.2) * fade(q[2]); if (al < 0.03) continue;
+      c.fillStyle = 'rgba(225,232,255,' + al.toFixed(2) + ')'; c.beginPath(); c.arc(q[0], q[1], 0.55 + Math.max(0, 5 - SKYCAT.faint[i].m) * 0.15, 0, 7); c.fill();
+    }
     for (const h of sky.p) {
       if (h.alt < 0.02) continue; const q = at(h), vis = clamp01((h.margin + 1) / 1.5);
       const al = Math.max(smooth(1, -8, sun.alt) * (0.25 + 0.75 * vis), V3.stars ? 0.5 : 0) * fade(q[2]); if (al < 0.03) continue;

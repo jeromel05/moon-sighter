@@ -37,6 +37,7 @@ const DE_TEXT = [
   ['#v3play', '▶ Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um mehr darüber zu lesen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
+  ['label[for=skydark]', 'Himmel bei Nacht'], ['#skydark option[value=auto]', 'Automatisch'], ['#skydark option[value=city]', 'Stadt: die hellsten Sterne'], ['#skydark option[value=town]', 'Kleinstadt oder Vorort'], ['#skydark option[value=rural]', 'Auf dem Land'], ['#skydark option[value=dark]', 'Dunkler Himmel, fern von Orten'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
   ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'],
   ['#cmpHint', 'Kompass ungenau? Schwenk das Handy in einer Acht.'],

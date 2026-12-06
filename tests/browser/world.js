@@ -57,5 +57,22 @@ module.exports = [
   { eval: searchState, label: 'the search button is back', expect: (v) => (!v[0] && !v[3] && v[4]) || v },
   { wait: '__ev.list() && __ev.list().length > 10', label: "Berlin's events again", ms: 90000 },
   { eval: "__ev.list().filter((e) => e.icon === '☀').map((e) => e.ds.slice(5, 7) + ' ' + e.title).sort()", label: 'Berlin: the shortest day in December', expect: (v) => v.includes('12 Shortest day') || v },
+  // how dark the sky is, estimated from the towns around: Berlin a city sky (as the app always assumed)
+  { eval: "const e = (la, lo) => __ev.skyEstimate(la, lo).cls; [__ev.skyClass(), e(52.52, 13.405), e(52.40, 13.06), e(40.35, -74.66), e(48.0, 8.2), e(-25.34, 131.04), e(57.2, -4.8), e(-33.87, 151.21)]",
+    label: 'sky classes: Berlin, Potsdam, Princeton, the Black Forest, Uluru, the Highlands, Sydney', expect: (v) => v.join() === 'city,city,town,town,rural,dark,dark,city' || v },
+  { eval: "const t = Date.parse('2026-11-25T01:00:00Z'); [__ev.skyNow(t).lim, __ev.skyNow(t).f.length]", label: 'Berlin: stars to about magnitude 3, the faint ones left out', expect: (v) => (v[0] > 2.3 && v[0] < 3 && v[1] === 0) || v },
+  { eval: "[...document.querySelectorAll('#events .it')].map((e) => e.textContent).find((x) => /meteor shower/.test(x)) || 'none'", label: 'Berlin: meteors from a dark corner of a park', expect: (v) => /dark corner of a park/.test(v) || v },
+  // Uluru, on a moonless night (new moon on 9 December): the sky is dark, the faint stars are out, more meteors
+  L.pin(-25.3444, 131.0369), { eval: "[__ev.skyClass(), document.getElementById('skyInfo').textContent]", label: 'Uluru: a dark sky', expect: (v) => (v[0] === 'dark' && v[1] === 'Estimated from the towns around: dark sky.') || v },
+  { eval: "const k = __ev.skyNow(Date.parse('2026-12-09T15:00:00Z')); [Math.round(k.lim * 10) / 10, k.f.filter((h) => h.alt > 0.3 && h.margin > 0).length]", label: 'Uluru, new moon, 00:30: stars to magnitude 6, hundreds of the faint ones up', expect: (v) => (v[0] >= 5.8 && v[1] > 300) || v },
+  { eval: "const k = __ev.skyNow(Date.parse('2026-11-24T15:00:00Z')); [Math.round(k.lim * 10) / 10]", label: 'Uluru, full moon: the moon washes out the faint stars', expect: (v) => (v[0] < 5) || v },
+  L.setDate('2026-12-09'), { eval: "document.getElementById('tb-sky').click(); await new Promise((r) => setTimeout(r, 300)); __S.tIdx = Math.round((Date.parse('2026-12-09T15:00:00Z') - __S.track.t[0]) / 300000); document.getElementById('date').onchange(); await new Promise((r) => setTimeout(r, 400)); 1" },
+  { shot: 'uluru-sky', clipFrom: 'card3d' }, L.tab('map'),
+  { wait: "__ev.list() && __ev.list().length > 10", label: "Uluru's events", ms: 90000 },
+  { eval: "__ev.list().filter((e) => e.kind === 'shower').map((e) => e.desc).join(' | ')", label: 'meteors: away from lights', expect: (v) => /Away from lights/.test(v) || v },
+  // set by hand: back to a city sky, and the faint stars go
+  { eval: "const s = document.getElementById('skydark'); s.value = 'city'; s.onchange(); [__ev.skyClass(), __ev.skyNow(Date.parse('2026-12-09T15:00:00Z')).f.length, document.getElementById('skyInfo').textContent, localStorage.getItem('moonspots-sky')]",
+    label: 'Settings: city by hand', expect: (v) => (v[0] === 'city' && v[1] === 0 && /dark sky \(set by hand above\)/.test(v[2]) && v[3] === 'city') || v },
+  { eval: "const s = document.getElementById('skydark'); s.value = 'auto'; s.onchange(); __ev.skyClass()", label: 'automatic again', expect: (v) => v === 'dark' || v },
   L.noErrors
 ];

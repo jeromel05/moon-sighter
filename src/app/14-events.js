@@ -178,7 +178,7 @@ async function computeEvents() {
     let best = null;
     for (let t = st; t <= en; t += 1800000) { const q = showerRate([name, mo, dd, zhr, ra, de, r], t); if (q && (!best || q.rate > best.rate)) best = q; }
     if (!best || best.rate < 2) continue;
-    list.push({ src: wiki(name, name.replace(/ids$/, 'iden')), kind: 'shower', shower: showerName(name), t: best.t, body: 'moon', icon: '☄', title: GER ? name.replace(/ids$/, 'iden') + ' (Sternschnuppen)' : name + ' meteor shower', desc: TX('Peak night. From a dark corner of a park, perhaps ', 'Nacht des Maximums. Aus einer dunklen Ecke eines Parks vielleicht ') + Math.max(1, Math.round(best.rate)) + TX(' an hour around ', ' pro Stunde gegen ') + hmB(best.t) + TX(', the bright ones only; look ', ', nur die hellen; schau ') + (best.rad.alt > 60 ? TX('up, anywhere', 'nach oben, egal wohin') : TX('towards the ', 'Richtung ') + compass(best.rad.az) + TX(', about halfway up', ', etwa auf halbe Höhe')) + '.' + (best.mf > 0.5 ? TX(' The bright moon washes out many.', ' Der helle Mond überstrahlt viele.') : best.mf > 0 ? '' : TX(' No moon in the way.', ' Kein Mond stört.')), ds });
+    list.push({ src: wiki(name, name.replace(/ids$/, 'iden')), kind: 'shower', shower: showerName(name), t: best.t, body: 'moon', icon: '☄', title: GER ? name.replace(/ids$/, 'iden') + ' (Sternschnuppen)' : name + ' meteor shower', desc: (skyClass() === 'city' ? TX('Peak night. From a dark corner of a park, perhaps ', 'Nacht des Maximums. Aus einer dunklen Ecke eines Parks vielleicht ') : TX('Peak night. Away from lights, perhaps ', 'Nacht des Maximums. Abseits von Lichtern vielleicht ')) + Math.max(1, Math.round(best.rate)) + TX(' an hour around ', ' pro Stunde gegen ') + hmB(best.t) + TX(', the bright ones only; look ', ', nur die hellen; schau ') + (best.rad.alt > 60 ? TX('up, anywhere', 'nach oben, egal wohin') : TX('towards the ', 'Richtung ') + compass(best.rad.az) + TX(', about halfway up', ', etwa auf halbe Höhe')) + '.' + (best.mf > 0.5 ? TX(' The bright moon washes out many.', ' Der helle Mond überstrahlt viele.') : best.mf > 0 ? '' : TX(' No moon in the way.', ' Kein Mond stört.')), ds });
   }
   list.sort((a, b) => a.t - b.t);
   const hist = await eventHistory(t0, gen); if (gen !== EV.gen) return;
@@ -192,12 +192,12 @@ async function computeEvents() {
 // Meteor showers: [name, month, night of the peak, ZHR, radiant RA, Dec (deg), population index]
 const SHOWERS = [['Quadrantids', 1, 3, 110, 230, 49, 2.1], ['Lyrids', 4, 21, 18, 271, 34, 2.1], ['Perseids', 8, 12, 100, 48, 58, 2.2], ['Orionids', 10, 20, 20, 95, 16, 2.5], ['Leonids', 11, 16, 15, 152, 22, 2.5], ['Geminids', 12, 13, 150, 112, 33, 2.6], ['Ursids', 12, 21, 10, 217, 76, 3.0]];
 const showerName = (n) => (GER ? n.replace(/ids$/, 'iden') : n);
-// How many meteors an hour someone sees at moment t, from a dark corner of a city park (limiting magnitude about 4.2, less
-// with the moon up), on the peak night; null while the sky is not dark (sun above -12°) or the radiant is under 10°
+// How many meteors an hour someone sees at moment t: in a city from a dark corner of a park (limiting magnitude about 4.2),
+// more under a darker sky (skyLim, 16-place.js), fewer with the moon up, on the peak night; null while the sky is not dark (sun above -12°) or the radiant is under 10°
 function showerRate(sh, t) {
   const [, , , zhr, ra, de, r] = sh, sg = Astro.sunGeo(t), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt > -12) return null;
   const rad = altAz(ra * RADc, de * RADc, sg.gast); if (rad.alt < 10) return null;
-  const mp = Astro.moonPos(t, PLACE.lat, PLACE.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, lm = 4.2 - 1.2 * mf; // moonlight hides the faint ones
+  const mp = Astro.moonPos(t, PLACE.lat, PLACE.lon), mf = mp.alt > 0 ? Astro.phase(t).frac : 0, M = skyLim().meteors, lm = M - 1.2 * mf - Math.max(0, M - 5) * mf; // moonlight hides the faint ones (more of them under a dark sky)
   return { t, rate: zhr * Math.sin(rad.alt * RADc) * Math.pow(r, lm - 6.5), rad, mf };
 }
 // The showers active on the night of a track (its peak night, or up to two nights either side, at 40% less per night away),

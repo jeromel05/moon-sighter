@@ -22,7 +22,7 @@ async function loadWorld() {
   } catch (e) { /* the app works without it: no town names */ }
 }
 // the world arrived: draw it, and search its towns (a search typed meanwhile is redone)
-function worldLoaded() { drawMap(); if (FIND.refresh) FIND.refresh(); }
+function worldLoaded() { skyUpdate(); drawMap(); if (FIND.refresh) FIND.refresh(); }
 // towns within km of a point (from the 1° grid), as [index, km]
 function townsNear(lat, lon, km) {
   const T = WORLD.towns; if (!T) return [];
@@ -75,7 +75,7 @@ function setPlace(p) {
   const c = cloudGrid(PLACE.lat, PLACE.lon); if (c.cell !== CLOUD.cell) { CLOUD.grid = c.grid; CLOUD.cell = c.cell; S.clouds = null; loadClouds(); }
   if (south() !== hemi) V3.ang.sky = V3D.sky.slice(); // look toward the equator
   if (wasCur) { S.date = curDay(); $('date').value = S.date; }
-  dateLabel(); zoneLabel(); V3.capKey = '';
+  dateLabel(); zoneLabel(); V3.capKey = ''; skyUpdate(true);
   EV.list = null; EV.gen++; renderEvents(); computeEvents();
 }
 // the spots, lists and the chosen spot of the last search go (a search under way is given up)
@@ -96,3 +96,37 @@ function zoneLabel() {
   el.textContent = PLACE.name ? TX(PLACE.name + ' time', 'Ortszeit ' + PLACE.name) : TX('local time there', 'Ortszeit dort');
   $('dateLabel').parentElement.title = TX('Times are shown in ', 'Uhrzeiten in ') + (PLACE.name ? TX(PLACE.name + ' time', 'der Zeit von ' + PLACE.name) : TX('the local time there', 'der Ortszeit dort')) + ' (' + utc + ')';
 }
+// ---------- how dark the sky is ----------
+// Light pollution decides how many stars and meteors can be seen. It is estimated from the towns around the place (the
+// world file's towns of 15,000 or more, up to 300 km away), with Walker's law: a town of P people brightens the sky at
+// d km by 0.01·P·d^-2.5 of the natural sky, but never by more than a town centre of its size measures (0.075·P^0.48:
+// about 100× in Berlin's centre, 20× in a town of 100,000). Summed, that gives the sky's brightness (21.9 mag/arcsec² with
+// no towns), then the faintest star seen, and one of four classes; Settings can set the class by hand. It is a model:
+// central Berlin, Sydney and Munich come out as city skies (stars to about magnitude 3), Princeton and Tromsø as towns
+// (4.4), the Black Forest as countryside, the Australian outback and the Scottish Highlands as dark skies (6.5).
+const SKY_CLASSES = { city: { stars: 3.0, meteors: 4.2 }, town: { stars: 4.2, meteors: 5.0 }, rural: { stars: 5.3, meteors: 5.8 }, dark: { stars: 6.2, meteors: 6.5 } };
+const GLOW = { mode: (() => { try { return localStorage.getItem('moonspots-sky') || 'auto'; } catch (e) { return 'auto'; } })(), est: 'city', nelm: null };
+function skyEstimate(lat, lon) {
+  const T = WORLD.towns; if (!T) return null; let R = 0;
+  for (const [i, d] of townsNear(lat, lon, 300)) R += Math.min(0.075 * Math.pow(T.pop[i], 0.48), 0.01 * T.pop[i] * Math.pow(Math.max(d, 1), -2.5));
+  const sqm = 21.9 - 2.5 * Math.log10(1 + R), nelm = 7.93 - 5 * Math.log10(Math.pow(10, 4.316 - sqm / 5) + 1);
+  return { nelm, cls: nelm < 3.8 ? 'city' : nelm < 4.9 ? 'town' : nelm < 6 ? 'rural' : 'dark' };
+}
+const skyClass = () => (GLOW.mode !== 'auto' && SKY_CLASSES[GLOW.mode] ? GLOW.mode : GLOW.est);
+const skyLim = () => SKY_CLASSES[skyClass()];
+const skyWord = (k) => ({ city: TX('city', 'Stadt'), town: TX('town or suburb', 'Kleinstadt oder Vorort'), rural: TX('countryside', 'auf dem Land'), dark: TX('dark sky', 'dunkler Himmel') }[k]);
+// the estimate for the place (once the towns are loaded; until then a city's sky, as the app always assumed); when the
+// sky's class changes, the meteor rates of the events and the timeline are worked out again
+function skyUpdate(quiet) {
+  const before = skyClass(), e = skyEstimate(PLACE.lat, PLACE.lon); if (e) { GLOW.est = e.cls; GLOW.nelm = e.nelm; }
+  const el = $('skyInfo'); if (el) el.textContent = e ? TX('Estimated from the towns around: ', 'Geschätzt aus den Orten ringsum: ') + skyWord(GLOW.est) + (GLOW.mode === 'auto' ? '' : TX(' (set by hand above)', ' (oben von Hand gewählt)')) + '.' : '';
+  if (quiet || skyClass() === before) return;
+  if (S.track) S.track._met = null; renderTime(); V3.capKey = ''; draw3D();
+  if (EV.list) { EV.list = null; renderEvents(); computeEvents(); }
+}
+$('skydark').value = SKY_CLASSES[GLOW.mode] ? GLOW.mode : 'auto';
+$('skydark').onchange = () => {
+  const before = skyClass(); GLOW.mode = $('skydark').value; try { localStorage.setItem('moonspots-sky', GLOW.mode); } catch (e) { /* this session only */ }
+  skyUpdate(true); if (skyClass() === before) return;
+  if (S.track) S.track._met = null; renderTime(); V3.capKey = ''; draw3D(); if (EV.list) { EV.list = null; renderEvents(); computeEvents(); }
+};
