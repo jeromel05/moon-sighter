@@ -17,7 +17,15 @@ Written 5 December 2026. Today the app covers Berlin, Potsdam and the towns with
 
 Left for phase 1, as planned: looking up the time zone of any place, the map projection centred on the place, the world map, light pollution, and the privacy policy for the forecast cell.
 
-**Phase 1 is under way** on the same branch; its steps are listed under Phases below.
+**Phase 1 is done** (same branch). The pin goes anywhere on earth; away from the map data the app is a moon and sun planner for that place. The browser test `world` follows the pin from Berlin to Sydney, Auckland, a zone border in Iberia, Tokyo, Fiji and Uluru and back. Choices made on the way:
+
+- **The place** stays Berlin within 60 km of its centre, so nothing changes there; elsewhere it moves after 25 km or across a zone border. It is named after the town that dominates it (the biggest for its distance) in the same time zone: Elvas is not "Badajoz time".
+- **The date** says whose clock it shows ("Sydney time", with the UTC offset in its tooltip) whenever that is not the phone's.
+- **The map's projection** is Berlin's within 150 km of Berlin and otherwise moves with the pin every 100 km. The scene and the spots are drawn only in the projection they were built in. Berlin's grey "no data" veil now covers only the data's grid, not the world.
+- **The sky's class** is the place's: Berlin is a city sky everywhere within 60 km (Potsdam alone would be a town sky; Settings can say so).
+- **The forecast cell** is sent only outside the Berlin area. The privacy policy and the Play release kit (Data safety: approximate location, optional, not shared) say so, dated 6 December 2026; they must be published with the release.
+
+Open questions for the owner: whether the app keeps the name "Moon spots Berlin"; whether to ask once before the first forecast outside Berlin (the policy promises that changes "will never make the app collect personal data without asking you first"); and whether to remember the last place on the phone (the app stores no location today, so someone in Sydney starts in Berlin unless "Start at my location" is on).
 
 ## Decisions
 

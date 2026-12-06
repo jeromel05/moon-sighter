@@ -43,6 +43,7 @@ module.exports = [
   { wait: "__S.clouds && __S.clouds.cell === '-34,151'", label: "Sydney's forecast", ms: 20000 },
   { eval: "performance.getEntriesByType('resource').map((e) => decodeURIComponent(e.name)).filter((n) => /\\/clouds\\.json\\?latitude=/.test(n))", label: 'the forecast requests name only cells',
     expect: (q) => (q.some((x) => /latitude=-34\.1667,/.test(x)) && q.every((x) => !/8688|2093|179\.93|139\.76|35\.68/.test(x))) || q }, // Sydney's cell; no pin's own digits anywhere (Fiji and Tokyo went before)
+  { eval: "JSON.stringify(Object.entries(localStorage))", label: 'nothing stored holds the pin (the forecast kept is for the cell)', expect: (v) => (!/8688|2093/.test(v) && /-34\.1667/.test(v)) || v },
   // 10 km on, it stays the same place; 45 km on, a new one (in the same zone)
   L.pin(-33.80, 151.28), { eval: "__ev.place.lat", label: '10 km on: the same place', expect: (v) => v === -33.8688 || v },
   L.pin(-33.71, 150.31), { eval: placeNow, label: '90 km on, in the Blue Mountains: a new place', expect: (v) => (v[3] === -33.71 && v[1] === 'Australia/Sydney') || v },
