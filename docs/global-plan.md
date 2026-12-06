@@ -27,6 +27,15 @@ Left for phase 1, as planned: looking up the time zone of any place, the map pro
 
 Decided by the owner on 6 December 2026: the app is called **Moon spots**; it asks once before the first forecast outside Berlin (Settings → Also outside Berlin changes the answer); it remembers the last place put by hand (never one from the phone's location) for the next start; the privacy policy says so.
 
+**Phase 2 is built** (same branch): hills and mountains on the horizon, everywhere, from terrain on a static site of its own. The browser test `terrain` covers Berlin (built in, flat), Kitzbühel among the Alps, a square that cannot be fetched, and the setting. Choices made on the way:
+
+- **Self-hosted, coarse terrain rather than the phone asking AWS.** The Terrain Tiles allow fetching from a browser, but every request would name a small area to a new party. Built once into 5° squares on the app's own kind of static site, a request names only a square of about 550 × 350 km, and the app's owner hosts it for free. The cost: 30″ (about 0.9 km) is as fine as the free hosting allows, so peaks come out 100–300 m low and nothing within 2 km counts.
+- **A separate GitHub Pages repo** (`moon-spots-terrain`, 171 MB in 1,067 squares), so the map packs keep their room on theirs (one site may hold 1 GB). Not published yet: `tools/publish-terrain.sh`, after the owner says so. Until then only Berlin's two built-in squares work; elsewhere the app says the terrain is not available and uses a flat horizon.
+- **No question before fetching terrain**, unlike the forecast: the square is ten times coarser than the forecast's and goes to the same kind of host as the app itself. It can be turned off in Settings, and the privacy policy says so.
+- **Among hills (0.5° or more)** the 3D caption gives when the moon or sun clears them instead of its rise and set; around Berlin (at most 0.4°) it keeps rise and set.
+
+Known limits of phase 2: the terrain is the pin's, not each spot's (for spots within 1 km of the pin the difference is small, as only terrain beyond 2 km counts); events (eclipse visibility, the rise of an eclipsed moon) still use the plain horizon; the ground's slope under the buildings (backlog); Antarctica and the far north beyond 85°N have no terrain; a square that cannot be fetched (offline, the first time) leaves the horizon flat until the pin moves again.
+
 ## Decisions
 
 | Question | Decision |
@@ -124,6 +133,18 @@ What each step covers:
 - Store listing and texts no longer say only Berlin.
 
 ### Phase 2: terrain
+
+Built in these steps (December 2026), each tested before the next:
+
+1. **Terrain data.** `tools/terrain.js` turns the Terrain Tiles (Terrarium PNGs on AWS's open data bucket, built from SRTM, GMTED2010, ETOPO1 and national models; free, no account) into a 30″ grid (about 0.9 km) in 5° squares, gzipped, 0.16 MB on average (up to 0.4 MB in the mountains). The sea is at least sea level (outside Natural Earth's land); land keeps its height, also below sea level (the Dead Sea). From 60°S to 85°N; Antarctica is left out. Berlin's square ships with the app; the others go on a static site of their own (a second free GitHub Pages repo, so the map packs keep their room), 171 MB for the world (1,067 squares with land).
+2. **The horizon from the terrain**, in the engine: from the place, 720 directions out to 150 km, with the earth's curvature and normal refraction (k = 0.13), ignoring the first 2 km (too coarse there). Tested against walls and seas worked out by hand.
+3. **In the app.** The terrain around the place is fetched once (the request names the 5° square, about 550 × 350 km at 50°, and nothing finer) and kept on the phone. The horizon feeds the timeline and its summary (when the moon or sun clears the mountains), the 3D sky (the ridges drawn round the dome) and the spot search (each spot's skyline is at least the terrain's). Settings can turn it off.
+4. **Texts, privacy policy, credits** for the terrain's sources, and tests.
+
+Not in phase 2, and why:
+
+- **Ground height of each spot.** The 30″ grid cannot resolve the slope of a street, and the only area with buildings (Berlin and Potsdam) is nearly flat. It needs a 1–25 m elevation model of the region (Berlin's and Brandenburg's are open data), baked into the map tiles: backlog.
+- **Terrain closer than 2 km**, and anything the 0.9 km grid smooths away (cliffs, narrow ridges; peaks come out 100–300 m low). From a valley floor next to a steep slope the horizon is underestimated.
 
 - Skyline of hills and mountains from free elevation tiles, out to about 100 km, with the earth's curvature and refraction, computed on the phone for the place.
 - Ground height of each spot, so buildings on slopes are measured correctly.

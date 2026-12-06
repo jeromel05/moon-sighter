@@ -30,6 +30,10 @@ const test = Object.assign({}, idx, {
   packs: [pack('test-north', 'Test north', north), pack('test-south', 'Test south', south)]
 });
 fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
+// the terrain site (?terrainapi=…/host/terrain/): one square, the eastern Alps (tests/fixtures/terrain); any other square it
+// lacks, as an unreachable site would
+fs.mkdirSync(path.join(OUT, 'host', 'terrain'), { recursive: true });
+for (const f of fs.readdirSync(path.join(__dirname, 'fixtures', 'terrain'))) fs.copyFileSync(path.join(__dirname, 'fixtures', 'terrain', f), path.join(OUT, 'host', 'terrain', f));
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
 // fog every morning from 04:00 to 07:00 UTC, sunshine in the day when it is not cloudy, and rain on the second
 // evening (the hours to 18:00–22:00 UTC, so 18:00–23:00 Berlin time), with a 40% chance in the two hours before

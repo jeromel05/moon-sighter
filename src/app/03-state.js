@@ -91,7 +91,8 @@ function dayWindow(str) {
   return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t1, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
-function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
+// the night's (or day's) track; hz: the terrain's horizon in its direction at each step (16-terrain.js), when there is one
+function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 // the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
 // size there, and showTab draws it once its tab opens.

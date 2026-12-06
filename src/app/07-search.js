@@ -21,6 +21,8 @@ async function runAll() {
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
+    terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
+    mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
     S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
     S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
     S.tIdx = -1;
@@ -146,7 +148,7 @@ async function computeNights() {
 }
 function upSegments(track) {
   const segs = []; let s = -1;
-  for (let k = 0; k < track.n; k++) { const u = track.alt[k] > -0.27; if (u && s < 0) s = k; if ((!u || k === track.n - 1) && s >= 0) { segs.push([s, u ? k : k - 1]); s = -1; } }
+  for (let k = 0; k < track.n; k++) { const u = track.alt[k] > (track.hz ? track.hz[k] : 0) - 0.27; /* up, and clear of the hills */ if (u && s < 0) s = k; if ((!u || k === track.n - 1) && s >= 0) { segs.push([s, u ? k : k - 1]); s = -1; } }
   return segs;
 }
 // short form for the summary line

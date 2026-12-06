@@ -22,6 +22,7 @@ async function loadOverview() {
 }
 setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
 setTimeout(loadWorld, 400); // the world map and its towns (16-place.js)
+setTimeout(terrainUpdate, 300); terrainInfo(); // the hills around the first place (16-terrain.js)
 zoneLabel();
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
@@ -58,4 +59,4 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

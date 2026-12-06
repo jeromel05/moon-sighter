@@ -15,7 +15,7 @@ function cloudGrid(lat, lon) {
 }
 { const c = cloudGrid(PLACE.lat, PLACE.lon); CLOUD.grid = c.grid; CLOUD.cell = c.cell; }
 async function loadClouds(force) {
-  if (!S.cloudOn) { cloudsChanged(); return; }
+  if (!S.cloudOn) { $('farAsk').classList.add('hide'); cloudsChanged(); return; } // (no question while it is off)
   // outside Berlin the request names a square of about 55 km around the place: only with the user's yes, asked once
   $('farAsk').classList.toggle('hide', CLOUD.cell === 'berlin' || FAR.ok !== null);
   if (CLOUD.cell !== 'berlin' && FAR.ok !== true) { S.clouds = null; cloudsChanged(); return; }

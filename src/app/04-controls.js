@@ -35,7 +35,7 @@ const PIN_KEY = 'moonspots-place';
 function setCenter(lat, lon, hint) {
   S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
   if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
-  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); }
+  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainUpdate, 150); }
 // set the search point and glide the map there
 function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
   flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around

@@ -36,7 +36,11 @@ function drawTimeline() {
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
+  // the hills and mountains in the body's direction at each moment (when the terrain reaches above 0°)
+  if (tr.hz && tr.hz.some((v) => v > 0.05)) { c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, Math.min(maxA, tr.hz[k])))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(58,52,78,.85)'; c.fill(); c.strokeStyle = 'rgba(150,140,190,.7)'; c.lineWidth = 1; c.stroke(); }
+  // the curve: bright where it is up and clear of the hills, faint behind them
+  const clear = (k) => !tr.hz || tr.alt[k] > tr.hz[k] - 0.27;
+  for (const pass of [false, true]) { c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0 || clear(k) !== pass && !(pass && k && clear(k - 1))) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(pass ? 1 : 0.35); c.lineWidth = 2; c.stroke(); }
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
   // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
   for (let k = 0; k < tr.n - 1; k++) {
@@ -104,7 +108,7 @@ function renderTime() {
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time

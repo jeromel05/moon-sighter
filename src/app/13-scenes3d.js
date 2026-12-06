@@ -111,9 +111,9 @@ function drawSky(c, W, H, sun) {
     }
   }
   // depth-sorted primitives (far first): skyline wall, arcs, sun, moon
-  const prims = [], hasSpot = S.sel >= 0 && S.hor && S.cand;
-  if (hasSpot) {
-    const hb = S.horBare, hl = S.leafNow ? S.horLeaf : null, off = S.sel * NB;
+  const prims = [], hasSpot = S.sel >= 0 && S.hor && S.cand, hills = !hasSpot && !!TERR.hor;
+  if (hasSpot || hills) { // the chosen spot's skyline (with the hills in it), or the hills and mountains around the place
+    const hb = hasSpot ? S.horBare : TERR.hor, hl = hasSpot && S.leafNow ? S.horLeaf : null, off = hasSpot ? S.sel * NB : 0;
     for (let a = 0; a < 360; a += 2) {
       let mb = 0, ml = 0; for (let b = a / BIN; b < (a + 2) / BIN; b++) { if (hb[off + b] > mb) mb = hb[off + b]; if (hl && hl[off + b] > ml) ml = hl[off + b]; }
       const quad = (h) => [dome(0, a), dome(0, a + 2.05), dome(h, a + 2.05), dome(h, a)].map((v) => P(...v));
@@ -121,7 +121,7 @@ function drawSky(c, W, H, sun) {
       const front = clamp01((Math.cos((a + 1) * RADc - V3.ang.sky[0]) + 0.1) / 0.5);
       const fillQ = (q, col, top) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.globalAlpha = front; c.fillStyle = col; c.fill(); c.globalAlpha = 0.15 + 0.85 * front; c.strokeStyle = top; c.lineWidth = 1; c.beginPath(); c.moveTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.stroke(); c.globalAlpha = 1; };
       if (hl && ml > mb) { const q = quad(ml), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2 + 0.001, f: () => fillQ(q, 'rgba(30,86,52,' + (0.82 * f).toFixed(2) + ')', 'rgba(90,170,110,.6)') }); }
-      if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, 'rgba(42,50,84,' + (0.9 * f).toFixed(2) + ')', 'rgba(140,155,210,.55)') }); }
+      if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, (hills ? 'rgba(58,52,78,' : 'rgba(42,50,84,') + (0.9 * f).toFixed(2) + ')', hills ? 'rgba(150,140,190,.6)' : 'rgba(140,155,210,.55)') }); }
     }
   }
   const hues = (k) => 'hsl(' + (190 + k * 14) + ',55%,64%)';
@@ -145,7 +145,7 @@ function drawSky(c, W, H, sun) {
     const seen = new Set([cur.top.t]);
     [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, (p) => [seenAt(p)], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
-    const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
+    const blocked = (p) => (hasSpot ? p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az) : hills && p.alt - Bd().disc <= terrainAt(p.az));
     const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.localParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
@@ -173,6 +173,9 @@ function drawSky(c, W, H, sun) {
     let l1 = '', l2 = '';
     if (cur) {
       l1 = TX(isSun() ? 'Sunrise ' : 'Rise ', 'Aufgang ') + hm(cur.pts[0].t) + ' ' + compass(cur.pts[0].az) + ' · ' + TX(isSun() ? 'Sunset ' : 'Set ', 'Untergang ') + hm(last.t) + ' ' + compass(last.az);
+      // among hills (0.5° or more): when it clears them and sinks behind them, instead of its rise and set
+      if (TERR.hor && Math.max(...TERR.hor) >= 0.5) { const clear = cur.pts.filter((p) => p.alt - Bd().disc > terrainAt(p.az)), a = clear[0], b = clear[clear.length - 1];
+        l1 = !clear.length ? TX('Hidden by the hills all along', 'Die ganze Zeit hinter den Hügeln') : TX('Over the hills ', 'Über den Hügeln ') + hm(a.t) + ' ' + compass(a.az) + TX(' · behind them ', ' · dahinter ') + hm(b.t) + ' ' + compass(b.az); }
       l2 = TX('Highest ', 'Höchster Stand ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + hm(cur.top.t);
       if (!isSun() && Astro.phase(cur.top.t).frac < 0.08) { // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
         const dk = cur.pts.find((p) => p.dark && p.alt > 3);

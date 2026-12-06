@@ -12,7 +12,7 @@ rm -rf "$T"; mkdir -p "$T"
 cp "$ROOT/index.html" "$T/"; cp -R "$ROOT/web/." "$T/"; cp -RL "$ROOT/android-app/www/tiles" "$T/tiles"
 touch "$T/.nojekyll"   # served as is
 APP_V=$(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- index.html web || echo "-$(date +%s)")
-TILES_V=$( (command -v sha256sum >/dev/null && sha256sum || shasum -a 256) < "$T/tiles/index.json" | cut -c1-12)
+TILES_V=$(cat "$T/tiles/index.json" "$T/tiles/terrain/index.json" | (command -v sha256sum >/dev/null && sha256sum || shasum -a 256) | cut -c1-12)   # new map data or new terrain: new copies
 sed -i.bak "s/^const APP_V = 'dev', TILES_V = 'dev';/const APP_V = '$APP_V', TILES_V = '$TILES_V';/" "$T/sw.js" && rm "$T/sw.js.bak"
 grep -q "APP_V = '$APP_V'" "$T/sw.js" || { echo "could not stamp sw.js"; exit 1; }
 echo "Web app site in $T (app $APP_V, tiles $TILES_V)"

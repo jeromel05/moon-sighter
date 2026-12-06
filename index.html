@@ -319,6 +319,7 @@ body.skytab #v3box{height:auto}
     <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
     <div><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
     <div class="span2"><label for="skydark">Sky at night</label><select id="skydark"><option value="auto" selected>Automatic</option><option value="city">City: the brightest stars</option><option value="town">Town or suburb</option><option value="rural">Countryside</option><option value="dark">Dark sky, far from towns</option></select><div id="skyInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="terrOn" checked> Hills and mountains on the horizon</label><div id="terrInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
     <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div><label class="check" style="margin-top:6px"><input type="checkbox" id="cloudFar"> Also outside Berlin</label><div id="cloudFarInfo" class="muted" style="margin-top:2px">Sends Open-Meteo a square of about 55 km around the place on the map, the same for everyone in it.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
@@ -353,12 +354,13 @@ body.skytab #v3box{height:auto}
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
     <li>The spot search covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
     <li>Anywhere else on earth the app shows the sky: the moon’s and the sun’s times, the nights, events, stars and clouds, in the place’s own time zone. How dark the sky is there (Settings → Sky at night) is estimated from the towns around.</li>
-    <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
+    <li>Hills and mountains count too, out to 150 km, from a terrain grid of about 0.9 km (Settings → Hills and mountains): the moon or sun is up once it clears them.</li>
+    <li>Not included: private trees, roof shapes, buildings beyond 600 m, and the lie of the land closer than 2 km or finer than the grid (peaks come out a little low). Treat results as a strong hint, and check access and safety yourself.</li>
     <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never stored or sent. The app remembers the last place you chose on the map yourself, on your device only.</li>
-    <li>The app goes online only for these, and none of the requests contains your exact position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked around Berlin for the same nine fixed points on every phone, and elsewhere, only once you agree, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Settings changes both); Google Maps, only when you tap <i>Google Maps</i> on a spot; Wikipedia or timeanddate.com, only when you tap an event; and OpenStreetMap’s Nominatim, only when you tap <i>Search online</i> in the search field, with what you typed (never your position or the map’s area). Finding a street or place by name as you type happens on your device. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>The app goes online only for these, and none of the requests contains your exact position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked around Berlin for the same nine fixed points on every phone, and elsewhere, only once you agree, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Settings changes both); the terrain of a 5° square (about 550 km across) away from Berlin, once, from the app’s terrain site on GitHub Pages (turn it off under Settings); Google Maps, only when you tap <i>Google Maps</i> on a spot; Wikipedia or timeanddate.com, only when you tap an event; and OpenStreetMap’s Nominatim, only when you tap <i>Search online</i> in the search field, with what you typed (never your position or the map’s area). Finding a street or place by name as you type happens on your device. Like any website, these services see your IP address and the browser’s standard information.</li>
     <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for the place on the map (for Berlin anywhere within 60 km of it).</li>
     <li>On an iPhone or iPad, open <a href="https://jeromel05.github.io/moon-sighter/" target="_blank" rel="noopener">jeromel05.github.io/moon-sighter</a> in Safari and tap Share → Add to Home Screen: it then opens like an app and works offline.</li>
-    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0); world map from Natural Earth; towns from GeoNames (CC BY 4.0); time zones from tz-lookup and timezone-boundary-builder (ODbL); magnetic declination from the World Magnetic Model (NOAA and BGS); stars from the Yale Bright Star Catalogue.</li>
+    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0); world map from Natural Earth; towns from GeoNames (CC BY 4.0); time zones from tz-lookup and timezone-boundary-builder (ODbL); magnetic declination from the World Magnetic Model (NOAA and BGS); stars from the Yale Bright Star Catalogue; terrain from the Terrain Tiles (SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1, NOAA; EU-DEM, produced using Copernicus data and information funded by the European Union; and national models, credited on the terrain site), resampled.</li>
   </ul>
 </details>
 </div>
@@ -1376,6 +1378,61 @@ const Tz = (function () {
   }
   return { zoneAt, usable, known };
 })();
+// Hills and mountains on the horizon (phase 2 of docs/global-plan.md). The terrain comes in 5° squares of 600 × 600
+// heights at 30″ (about 0.9 km; tools/terrain.js), cell centres, north row first. A square that is not there is sea, at
+// sea level.
+// The horizon is worked out along 720 rays from the observer (every 0.5°, like the skylines), from 2 km out to 150 km
+// (nearer, the 0.9 km grid says little), with the earth's curvature and normal refraction: a point d away and h higher
+// shows at atan((h − d²·(1 − k) / 2R) / d), k = 0.13. Angles are apparent, like the moon's and the sun's altitudes.
+const Terrain = (function () {
+  'use strict';
+  const SQ = 5, RES = 30, N = SQ * 3600 / RES, R = 6371008.8, K = 0.13, NB = 720, RAD = Math.PI / 180;
+  const key = (la0, lo0) => (la0 < 0 ? 'S' : 'N') + String(Math.abs(la0)).padStart(2, '0') + (lo0 < 0 ? 'W' : 'E') + String(Math.abs(lo0)).padStart(3, '0');
+  const squareOf = (lat, lon) => { const lo = ((lon + 180) % 360 + 360) % 360 - 180; return key(Math.floor(lat / SQ) * SQ, Math.floor(lo / SQ) * SQ); };
+  // a square's bytes (already unzipped) into heights
+  function decode(b) {
+    const h = new Int16Array(N * N); let o = 0;
+    for (let i = 0; i < N; i++) { let prev = 0; for (let j = 0; j < N; j++) { let d = 0, s = 0, c; do { c = b[o++]; d |= (c & 127) << s; s += 7; } while (c & 128); prev += d & 1 ? -(d + 1) / 2 : d / 2; h[i * N + j] = prev; } }
+    if (o !== b.length) throw new Error('terrain square has ' + (b.length - o) + ' bytes too many');
+    return h;
+  }
+  // the squares a horizon from (lat, lon) needs: those within 150 km (and a cell of margin)
+  function squaresAround(lat, lon, km = 152) {
+    const dla = km / 111.2, dlo = Math.min(180, km / (111.2 * Math.max(0.05, Math.cos(lat * RAD)))), out = new Set();
+    for (let a = Math.floor((lat - dla) / SQ) * SQ; a <= lat + dla; a += SQ) for (let b = Math.floor((lon - dlo) / SQ) * SQ; b <= lon + dlo; b += SQ) if (a >= -90 && a < 90) out.add(squareOf(a + 0.1, b + 0.1));
+    return [...out];
+  }
+  // height (m) at a point, bilinear between cell centres; get(key) gives a square's heights, or null for sea
+  function sampler(get) {
+    const memo = new Map(), W = 360 * 3600 / RES;
+    const sqAt = (si, sj) => { const k = si * 100 + sj; let h = memo.get(k); if (h === undefined) { h = get(key(90 - (si + 1) * SQ, -180 + sj * SQ)) || null; memo.set(k, h); } return h; };
+    const cell = (i, j) => { // i: rows from 90°N, j: columns from 180°W, in cells of 30″ (whole world)
+      if (i < 0 || i >= 180 * 3600 / RES) return 0; j = ((j % W) + W) % W; const si = Math.floor(i / N), sj = Math.floor(j / N), h = sqAt(si, sj);
+      return h ? h[(i - si * N) * N + (j - sj * N)] : 0;
+    };
+    return (lat, lon) => {
+      const fi = (90 - lat) * 3600 / RES - 0.5, fj = (lon + 180) * 3600 / RES - 0.5, i = Math.floor(fi), j = Math.floor(fj), a = fj - j, b = fi - i;
+      return (cell(i, j) * (1 - a) + cell(i, j + 1) * a) * (1 - b) + (cell(i + 1, j) * (1 - a) + cell(i + 1, j + 1) * a) * b;
+    };
+  }
+  // the horizon's altitude (degrees) in each of the 720 directions (bin b: azimuth b·0.5° to (b+1)·0.5°, cast through its
+  // middle), for an eye eye metres above the ground; also the ground's height there
+  function horizon(height, lat, lon, eye = 1.6, out = new Float32Array(NB)) {
+    const p = lat * RAD, sp = Math.sin(p), cp = Math.cos(p), h0 = height(lat, lon) + eye, c = (1 - K) / (2 * R);
+    const ds = []; for (let d = 2000; d <= 150000; d += Math.max(300, d * 0.012)) ds.push(d);
+    const sd = ds.map((d) => Math.sin(d / R)), cd = ds.map((d) => Math.cos(d / R));
+    for (let b = 0; b < NB; b++) {
+      const az = (b + 0.5) * 0.5 * RAD, sa = Math.sin(az), ca = Math.cos(az); let best = -90;
+      for (let k = 0; k < ds.length; k++) {
+        const s2 = sp * cd[k] + cp * sd[k] * ca, la2 = Math.asin(s2), lo2 = lon + Math.atan2(sa * sd[k] * cp, cd[k] - sp * s2) / RAD;
+        const d = ds[k], a = Math.atan((height(la2 / RAD, lo2) - h0 - d * d * c) / d) / RAD; if (a > best) best = a;
+      }
+      out[b] = best;
+    }
+    out.ground = h0 - eye; return out;
+  }
+  return { SQ, RES, N, key, squareOf, squaresAround, decode, sampler, horizon };
+})();
 </script>
 <script>
 (function () {
@@ -1421,7 +1478,7 @@ const DE_TEXT = [
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um mehr darüber zu lesen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['label[for=skydark]', 'Himmel bei Nacht'], ['#skydark option[value=auto]', 'Automatisch'], ['#skydark option[value=city]', 'Stadt: die hellsten Sterne'], ['#skydark option[value=town]', 'Kleinstadt oder Vorort'], ['#skydark option[value=rural]', 'Auf dem Land'], ['#skydark option[value=dark]', 'Dunkler Himmel, fern von Orten'],
   ['#leaf option[value=auto]', 'Nach Jahreszeit'], ['#leaf option[value=leaf]', 'Immer belaubt'], ['#leaf option[value=bare]', 'Immer kahl'],
-  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@cloudOn', 'Wolken- und Regenvorhersage'], ['@cloudFar', 'Auch außerhalb Berlins'], ['#cloudFarInfo', 'Sendet Open-Meteo ein Quadrat von etwa 55 km um den Ort auf der Karte, für alle darin gleich.'],
+  ['@dark', 'Mond: erst nach der Abenddämmerung zählen'], ['@terrOn', 'Hügel und Berge am Horizont'], ['@cloudOn', 'Wolken- und Regenvorhersage'], ['@cloudFar', 'Auch außerhalb Berlins'], ['#cloudFarInfo', 'Sendet Open-Meteo ein Quadrat von etwa 55 km um den Ort auf der Karte, für alle darin gleich.'],
   ['#farMsg', 'Wolkenvorhersage für diese Gegend? Die App würde Open-Meteo nach einem Quadrat von etwa 55 km um den Ort auf der Karte fragen, für alle darin gleich, und nach nichts Genauerem. Das wird einmal gefragt; in den Einstellungen lässt es sich ändern.'], ['#farYes', 'Vorhersage holen'], ['#farNo', 'Nein danke'],
   ['#cmpHint', 'Kompass ungenau? Schwenk das Handy in einer Acht.'],
   ['#tb-map span', 'Karte'], ['#tb-sky span', 'Himmel'], ['#tb-events span', 'Ereignisse'], ['#tb-settings span', 'Einstellungen'],
@@ -1438,12 +1495,13 @@ const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Die Platzsuche deckt Berlin, Potsdam und die Orte bis etwa 10 km darum ab. Gebäude stammen aus OpenStreetMap, ihre Höhen aus dem Berliner Gebäudekataster (ALKIS) und dem 3D-Gebäudemodell Brandenburgs; Bäume aus dem Berliner Baumkataster und außerhalb Berlins aus OpenStreetMap. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Überall sonst auf der Erde zeigt die App den Himmel: die Zeiten von Mond und Sonne, die Nächte, Ereignisse, Sterne und Wolken, in der Zeitzone des Ortes. Wie dunkel der Himmel dort ist (Einstellungen → Himmel bei Nacht), wird aus den Orten ringsum geschätzt.</li>
-<li>Nicht enthalten: private Bäume, Hügel, Dachformen und alles, was weiter als 600 m entfernt ist. Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
+<li>Hügel und Berge zählen auch, bis 150 km weit, aus einem Geländeraster von etwa 0,9 km (Einstellungen → Hügel und Berge): Mond oder Sonne sind oben, sobald sie darüber stehen.</li>
+<li>Nicht enthalten: private Bäume, Dachformen, Gebäude weiter als 600 m, und das Gelände näher als 2 km oder feiner als das Raster (Gipfel fallen etwas zu niedrig aus). Nimm die Ergebnisse als starken Hinweis und prüfe Zugang und Sicherheit selbst.</li>
 <li>Datenschutz: kein Konto, keine Werbung, keine Analyse, kein Tracking. Alles wird auf deinem Gerät berechnet; dein Standort wird nur verwendet, wenn du auf die Standort-Taste tippst (oder beim Start, wenn du das in den Einstellungen einschaltest), und nie gespeichert oder gesendet. Die App merkt sich den letzten Ort, den du selbst auf der Karte gewählt hast, nur auf deinem Gerät.</li>
-<li>Die App geht nur hierfür online, und keine der Anfragen enthält deinen genauen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, rund um Berlin auf jedem Handy für dieselben neun festen Punkte, anderswo, erst wenn du zustimmst, für neun Punkte in einem Quadrat von etwa 55 km um den Ort auf der Karte, gleich für alle darin (beides in den Einstellungen änderbar); Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst; Wikipedia oder timeanddate.com, nur wenn du auf ein Ereignis tippst; und Nominatim von OpenStreetMap, nur wenn du im Suchfeld auf <i>Online suchen</i> tippst, mit dem, was du eingegeben hast (nie dein Standort oder der Kartenausschnitt). Die Suche nach einer Straße oder einem Ort beim Tippen läuft auf deinem Gerät. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
+<li>Die App geht nur hierfür online, und keine der Anfragen enthält deinen genauen Standort: einmalig die Kartendaten eines Gebiets von <span id="hostName">der Datenseite der App</span> (Kreuzberg, Nord-Neukölln und Friedrichshain sind eingebaut); die Wolken- und Regenvorhersage von Open-Meteo, rund um Berlin auf jedem Handy für dieselben neun festen Punkte, anderswo, erst wenn du zustimmst, für neun Punkte in einem Quadrat von etwa 55 km um den Ort auf der Karte, gleich für alle darin (beides in den Einstellungen änderbar); das Gelände eines 5°-Quadrats (etwa 550 km breit) abseits von Berlin, einmalig, von der Geländeseite der App auf GitHub Pages (abschaltbar unter Einstellungen); Google Maps, nur wenn du bei einem Platz auf <i>Google Maps</i> tippst; Wikipedia oder timeanddate.com, nur wenn du auf ein Ereignis tippst; und Nominatim von OpenStreetMap, nur wenn du im Suchfeld auf <i>Online suchen</i> tippst, mit dem, was du eingegeben hast (nie dein Standort oder der Kartenausschnitt). Die Suche nach einer Straße oder einem Ort beim Tippen läuft auf deinem Gerät. Wie jede Website sehen diese Dienste deine IP-Adresse und die üblichen Browser-Angaben.</li>
 <li>Himmelsereignisse (Finsternisse, enge Begegnungen, Sternschnuppen und mehr) werden auf deinem Gerät für den Ort auf der Karte berechnet (für Berlin überall bis 60 km darum).</li>
 <li>Auf iPhone oder iPad: Öffne <a href="https://jeromel05.github.io/moon-sighter/" target="_blank" rel="noopener">jeromel05.github.io/moon-sighter</a> in Safari und tippe auf Teilen → Zum Home-Bildschirm. Dann öffnet sie sich wie eine App und funktioniert offline.</li>
-<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D-Gebäudemodell LoD2 (dl-de/by-2-0, Daten geändert); Wetterdaten von Open-Meteo.com (CC BY 4.0); Weltkarte von Natural Earth; Orte von GeoNames (CC BY 4.0); Zeitzonen von tz-lookup und timezone-boundary-builder (ODbL); Missweisung nach dem World Magnetic Model (NOAA und BGS); Sterne aus dem Yale Bright Star Catalogue.</li>`;
+<li>Daten: © OpenStreetMap-Mitwirkende (ODbL); Geoportal Berlin, ALKIS-Gebäude und Baumkataster (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D-Gebäudemodell LoD2 (dl-de/by-2-0, Daten geändert); Wetterdaten von Open-Meteo.com (CC BY 4.0); Weltkarte von Natural Earth; Orte von GeoNames (CC BY 4.0); Zeitzonen von tz-lookup und timezone-boundary-builder (ODbL); Missweisung nach dem World Magnetic Model (NOAA und BGS); Sterne aus dem Yale Bright Star Catalogue; Gelände aus den Terrain Tiles (SRTM, GMTED2010 und 3DEP mit freundlicher Genehmigung des U.S. Geological Survey; ETOPO1, NOAA; EU-DEM, erstellt mit Copernicus-Daten und -Informationen, finanziert von der Europäischen Union; und nationale Modelle, genannt auf der Geländeseite), neu gerastert.</li>`;
 if (GER) {
   document.documentElement.lang = 'de';
   for (const [sel, t] of DE_TEXT) { const el = sel[0] === '@' ? $(sel.slice(1)).closest('label') : document.querySelector(sel); if (!el) continue; /* '@id': the label around that checkbox */ const tn = el.querySelector('input') ? [...el.childNodes].reverse().find((x) => x.nodeType === 3 && x.data.trim()) : null; if (tn) tn.data = ' ' + t; else el.textContent = t; }
@@ -1550,7 +1608,8 @@ function dayWindow(str) {
   return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t1, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
-function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
+// the night's (or day's) track; hz: the terrain's horizon in its direction at each step (16-terrain.js), when there is one
+function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 // the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
 // size there, and showTab draws it once its tab opens.
@@ -1616,7 +1675,7 @@ const PIN_KEY = 'moonspots-place';
 function setCenter(lat, lon, hint) {
   S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
   if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
-  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); }
+  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainUpdate, 150); }
 // set the search point and glide the map there
 function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
   flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around
@@ -1968,6 +2027,8 @@ async function runAll() {
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
+    terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
+    mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
     S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
     S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
     S.tIdx = -1;
@@ -2093,7 +2154,7 @@ async function computeNights() {
 }
 function upSegments(track) {
   const segs = []; let s = -1;
-  for (let k = 0; k < track.n; k++) { const u = track.alt[k] > -0.27; if (u && s < 0) s = k; if ((!u || k === track.n - 1) && s >= 0) { segs.push([s, u ? k : k - 1]); s = -1; } }
+  for (let k = 0; k < track.n; k++) { const u = track.alt[k] > (track.hz ? track.hz[k] : 0) - 0.27; /* up, and clear of the hills */ if (u && s < 0) s = k; if ((!u || k === track.n - 1) && s >= 0) { segs.push([s, u ? k : k - 1]); s = -1; } }
   return segs;
 }
 // short form for the summary line
@@ -2141,7 +2202,11 @@ function drawTimeline() {
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
   for (let k = 0; k < tr.n; k++) { const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
+  // the hills and mountains in the body's direction at each moment (when the terrain reaches above 0°)
+  if (tr.hz && tr.hz.some((v) => v > 0.05)) { c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, Math.min(maxA, tr.hz[k])))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(58,52,78,.85)'; c.fill(); c.strokeStyle = 'rgba(150,140,190,.7)'; c.lineWidth = 1; c.stroke(); }
+  // the curve: bright where it is up and clear of the hills, faint behind them
+  const clear = (k) => !tr.hz || tr.alt[k] > tr.hz[k] - 0.27;
+  for (const pass of [false, true]) { c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0 || clear(k) !== pass && !(pass && k && clear(k - 1))) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(pass ? 1 : 0.35); c.lineWidth = 2; c.stroke(); }
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
   // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
   for (let k = 0; k < tr.n - 1; k++) {
@@ -2209,7 +2274,7 @@ function renderTime() {
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time
@@ -3092,9 +3157,9 @@ function drawSky(c, W, H, sun) {
     }
   }
   // depth-sorted primitives (far first): skyline wall, arcs, sun, moon
-  const prims = [], hasSpot = S.sel >= 0 && S.hor && S.cand;
-  if (hasSpot) {
-    const hb = S.horBare, hl = S.leafNow ? S.horLeaf : null, off = S.sel * NB;
+  const prims = [], hasSpot = S.sel >= 0 && S.hor && S.cand, hills = !hasSpot && !!TERR.hor;
+  if (hasSpot || hills) { // the chosen spot's skyline (with the hills in it), or the hills and mountains around the place
+    const hb = hasSpot ? S.horBare : TERR.hor, hl = hasSpot && S.leafNow ? S.horLeaf : null, off = hasSpot ? S.sel * NB : 0;
     for (let a = 0; a < 360; a += 2) {
       let mb = 0, ml = 0; for (let b = a / BIN; b < (a + 2) / BIN; b++) { if (hb[off + b] > mb) mb = hb[off + b]; if (hl && hl[off + b] > ml) ml = hl[off + b]; }
       const quad = (h) => [dome(0, a), dome(0, a + 2.05), dome(h, a + 2.05), dome(h, a)].map((v) => P(...v));
@@ -3102,7 +3167,7 @@ function drawSky(c, W, H, sun) {
       const front = clamp01((Math.cos((a + 1) * RADc - V3.ang.sky[0]) + 0.1) / 0.5);
       const fillQ = (q, col, top) => { c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.globalAlpha = front; c.fillStyle = col; c.fill(); c.globalAlpha = 0.15 + 0.85 * front; c.strokeStyle = top; c.lineWidth = 1; c.beginPath(); c.moveTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.stroke(); c.globalAlpha = 1; };
       if (hl && ml > mb) { const q = quad(ml), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2 + 0.001, f: () => fillQ(q, 'rgba(30,86,52,' + (0.82 * f).toFixed(2) + ')', 'rgba(90,170,110,.6)') }); }
-      if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, 'rgba(42,50,84,' + (0.9 * f).toFixed(2) + ')', 'rgba(140,155,210,.55)') }); }
+      if (mb > 0.3) { const q = quad(mb), f = fade((q[0][2] + q[1][2]) / 2); prims.push({ d: (q[0][2] + q[1][2]) / 2, f: () => fillQ(q, (hills ? 'rgba(58,52,78,' : 'rgba(42,50,84,') + (0.9 * f).toFixed(2) + ')', hills ? 'rgba(150,140,190,.6)' : 'rgba(140,155,210,.55)') }); }
     }
   }
   const hues = (k) => 'hsl(' + (190 + k * 14) + ',55%,64%)';
@@ -3126,7 +3191,7 @@ function drawSky(c, W, H, sun) {
     const seen = new Set([cur.top.t]);
     [[1, 0.34], [2, 0.17]].forEach(([k, al]) => { const ps = passFor(addDays(cur.ds, -k)); if (ps && !seen.has(ps.top.t)) { seen.add(ps.top.t); arc(ps, (p) => [seenAt(p)], 1.6, al); } });
     // current pass: solid where the moon has been, dashed ahead; red where the selected spot's skyline hides it; faint in daylight
-    const blocked = (p) => hasSpot && p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az);
+    const blocked = (p) => (hasSpot ? p.alt - Bd().disc <= Core.maxHorizon(S.hor, S.sel * NB, p.az) : hills && p.alt - Bd().disc <= terrainAt(p.az));
     const pts = arc(cur, (p) => { const ahead = p.t > V3.t; return [!p.dark ? 'rgba(255,246,214,.7)' : blocked(p) ? '#f0647e' : seenAt(p), ahead]; }, 3, 1);
     pts.forEach(({ p, q }) => { const bp = Core.localParts(p.t); if (bp.mi === 0 && bp.h % 2 === 0 && p.alt > 1.5) lab(two(bp.h) + 'h', q[0], q[1] - 8, '#eef0fa', 11, 6, [0, 20]); });
   }
@@ -3154,6 +3219,9 @@ function drawSky(c, W, H, sun) {
     let l1 = '', l2 = '';
     if (cur) {
       l1 = TX(isSun() ? 'Sunrise ' : 'Rise ', 'Aufgang ') + hm(cur.pts[0].t) + ' ' + compass(cur.pts[0].az) + ' · ' + TX(isSun() ? 'Sunset ' : 'Set ', 'Untergang ') + hm(last.t) + ' ' + compass(last.az);
+      // among hills (0.5° or more): when it clears them and sinks behind them, instead of its rise and set
+      if (TERR.hor && Math.max(...TERR.hor) >= 0.5) { const clear = cur.pts.filter((p) => p.alt - Bd().disc > terrainAt(p.az)), a = clear[0], b = clear[clear.length - 1];
+        l1 = !clear.length ? TX('Hidden by the hills all along', 'Die ganze Zeit hinter den Hügeln') : TX('Over the hills ', 'Über den Hügeln ') + hm(a.t) + ' ' + compass(a.az) + TX(' · behind them ', ' · dahinter ') + hm(b.t) + ' ' + compass(b.az); }
       l2 = TX('Highest ', 'Höchster Stand ') + Math.round(cur.top.alt) + TX('° at ', '° um ') + hm(cur.top.t);
       if (!isSun() && Astro.phase(cur.top.t).frac < 0.08) { // near new moon: invisible unless part of the pass is in a dark sky (a thin crescent before dawn or after dusk)
         const dk = cur.pts.find((p) => p.dark && p.alt > 3);
@@ -3724,7 +3792,7 @@ function cloudGrid(lat, lon) {
 }
 { const c = cloudGrid(PLACE.lat, PLACE.lon); CLOUD.grid = c.grid; CLOUD.cell = c.cell; }
 async function loadClouds(force) {
-  if (!S.cloudOn) { cloudsChanged(); return; }
+  if (!S.cloudOn) { $('farAsk').classList.add('hide'); cloudsChanged(); return; } // (no question while it is off)
   // outside Berlin the request names a square of about 55 km around the place: only with the user's yes, asked once
   $('farAsk').classList.toggle('hide', CLOUD.cell === 'berlin' || FAR.ok !== null);
   if (CLOUD.cell !== 'berlin' && FAR.ok !== true) { S.clouds = null; cloudsChanged(); return; }
@@ -3960,6 +4028,78 @@ $('skydark').onchange = () => {
   skyUpdate(true); if (skyClass() === before) return;
   if (S.track) S.track._met = null; renderTime(); V3.capKey = ''; draw3D(); if (EV.list) { EV.list = null; renderEvents(); computeEvents(); }
 };
+// ---------- hills and mountains (phase 2) ----------
+// The terrain's horizon at the pin (src/engine/terrain.js): the moon or sun counts as up only once it clears it (the
+// timeline, its summary, the coming nights), the 3D sky draws its ridges, and every spot's skyline is at least as high.
+// The terrain comes in 5° squares (tools/terrain.js). The index and Berlin's square are built in (tiles/terrain/);
+// another square is fetched from the terrain site once, the first time a place needs it, and kept on the device. The
+// request names the square (about 550 × 350 km at 50°) and nothing else; squares of open sea are never asked for.
+// Settings → Hills and mountains turns it off: then nothing is fetched, and the horizon is flat, as before.
+// On a test server, ?terrainapi= points the fetches elsewhere.
+const TERR = {
+  on: (() => { try { return localStorage.getItem('moonspots-terrain') !== '0'; } catch (e) { return true; } })(),
+  host: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('terrainapi')) || 'https://jeromel05.github.io/moon-spots-terrain/',
+  index: null, have: null, builtin: null, squares: new Map(), hor: null, at: null, err: '', gen: 0, ver: 0
+};
+async function terrainIndex() {
+  if (TERR.index) return TERR.index;
+  try { const ix = await fetchJSON('tiles/terrain/index.json', { cache: 'no-cache' }, 20000); if (ix && ix.format === 'moonspots-terrain/1') { TERR.index = ix; TERR.have = new Set(ix.have); TERR.builtin = new Set(ix.builtin || []); } }
+  catch (e) { /* no terrain: flat */ }
+  return TERR.index;
+}
+async function gunzip(buf) { // a square as stored (gzip), unless the server unpacked it already
+  const b = new Uint8Array(buf); if (!(b[0] === 0x1f && b[1] === 0x8b)) return b;
+  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+// a square's heights: from memory, the app's own files, the device's store, or the terrain site (then stored)
+async function terrainSquare(k) {
+  if (TERR.squares.has(k)) return TERR.squares.get(k);
+  if (!TERR.have.has(k)) { TERR.squares.set(k, null); return null; } // open sea
+  let raw = null;
+  if (TERR.builtin.has(k)) { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'force-cache' }); if (r.ok) raw = await r.arrayBuffer(); }
+  if (!raw) raw = await idb('get', 'terrain:' + k);
+  if (!raw) { const r = await fetch(TERR.host + k + '.bin.gz', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); raw = await r.arrayBuffer(); idb('put', 'terrain:' + k, raw); }
+  const h = Terrain.decode(await gunzip(raw)); TERR.squares.set(k, h);
+  if (TERR.squares.size > 12) for (const key of TERR.squares.keys()) { if (TERR.squares.size <= 12) break; TERR.squares.delete(key); } // a few in memory
+  return h;
+}
+// the horizon at the pin, worked out again when the pin has moved 300 m (the terrain counted starts 2 km out)
+function terrainUpdate() { return (TERR.p = terrainUpdate0()); }
+// now rather than after the pin's short wait (a search needs the horizon of its own pin)
+function terrainSoon() { clearTimeout(setCenter.tt); if (!TERR.p || !TERR.tried || kmTo(S.lat, S.lon, TERR.tried[0], TERR.tried[1]) >= 0.3) terrainUpdate(); return TERR.p; }
+async function terrainUpdate0() {
+  if (!TERR.on) { if (TERR.hor) { TERR.hor = null; TERR.ver++; terrainChanged(); } terrainInfo(); return; }
+  const lat = S.lat, lon = S.lon; if (TERR.hor && TERR.at && kmTo(lat, lon, TERR.at[0], TERR.at[1]) < 0.3) return;
+  const gen = ++TERR.gen; terrainInfo(TX('Loading …', 'Lädt …'));
+  try {
+    if (!(await terrainIndex())) throw new Error(TX('no terrain data', 'keine Geländedaten'));
+    const keys = Terrain.squaresAround(lat, lon), sq = new Map();
+    for (const k of keys) sq.set(k, await terrainSquare(k));
+    if (gen !== TERR.gen) return; // the pin moved on meanwhile
+    TERR.hor = Terrain.horizon(Terrain.sampler((k) => sq.get(k)), lat, lon, S.eye); TERR.at = [lat, lon]; TERR.err = ''; TERR.ver++;
+  } catch (e) { if (gen !== TERR.gen) return; TERR.hor = null; TERR.at = null; TERR.err = e.message; TERR.ver++; } // (tried again at the next move)
+  TERR.tried = [lat, lon];
+  terrainInfo(); terrainChanged();
+}
+// the terrain's horizon (degrees) at an azimuth, 0 without terrain
+const terrainAt = (az) => (TERR.hor ? TERR.hor[((Math.floor(az / BIN) % NB) + NB) % NB] : 0);
+// a skyline array (n spots × NB) raised to the terrain's horizon where that is higher (in place)
+function mergeTerrain(hor, n) { const T = TERR.hor; if (!T || !hor) return; for (let i = 0; i < n; i++) for (let b = 0; b < NB; b++) { const v = T[b]; if (v > hor[i * NB + b]) hor[i * NB + b] = v; } }
+// a new horizon: the night's track again, the spots' skylines (if a search was done with an older one: search again)
+function terrainChanged() {
+  if (S.hor && S.cand && S.terrVer !== TERR.ver) S.pending = true; // its skylines were worked out with another horizon
+  updateGo(); if (!S.date) return;
+  if (S.hor) refreshNight(); else refreshMoon(); V3.capKey = ''; sync3D();
+}
+function terrainInfo(msg) {
+  const el = $('terrInfo'); if (!el) return;
+  const hi = TERR.hor ? Math.max(...TERR.hor) : 0, az = TERR.hor ? TERR.hor.indexOf(hi) * BIN : 0;
+  el.textContent = !TERR.on ? TX('Off: the horizon is flat, and nothing is fetched.', 'Aus: Der Horizont ist flach, und nichts wird geladen.')
+    : msg || (TERR.err ? TX('Not available here (', 'Hier nicht verfügbar (') + TERR.err + TX('): the horizon is taken as flat.', '): Der Horizont gilt als flach.')
+      : TERR.hor ? TX('Ground here about ', 'Boden hier etwa ') + Math.round(TERR.hor.ground) + ' m' + (hi >= 0.5 ? TX('; the highest ridge ', '; der höchste Grat ') + nf(hi, 1) + TX('° up in the ', '° hoch im ') + compass(az) : TX('; no hills to speak of', '; keine nennenswerten Hügel')) + '.' : '');
+}
+$('terrOn').checked = TERR.on;
+$('terrOn').onchange = () => { TERR.on = $('terrOn').checked; try { localStorage.setItem('moonspots-terrain', TERR.on ? '1' : '0'); } catch (e) { /* this session only */ } TERR.at = null; terrainUpdate(); };
 // ---------- init ----------
 window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
@@ -3984,6 +4124,7 @@ async function loadOverview() {
 }
 setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
 setTimeout(loadWorld, 400); // the world map and its towns (16-place.js)
+setTimeout(terrainUpdate, 300); terrainInfo(); // the hills around the first place (16-terrain.js)
 zoneLabel();
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
@@ -4020,7 +4161,7 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is

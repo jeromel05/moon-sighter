@@ -162,6 +162,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
 | **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates follow how dark the sky is: a limiting magnitude of about 4.2 in a dark corner of a city park, up to 6.5 under a dark sky, less with the moon up. |
 | **Places** | The time zone of any place from tz-lookup (CC0, built from timezone-boundary-builder): the same clock as GeoNames at 499 of 500 sample towns. A town picked in the search keeps its GeoNames zone. Towns: GeoNames' 31,800 places of 15,000 people or more; the world map: Natural Earth 1:50m (`tools/world.js` builds both into `tiles/world.json`, 0.7 MB compressed). |
+| **Terrain** | Hills and mountains out to 150 km from a 30″ grid (about 0.9 km), with the earth's curvature and refraction (k = 0.13), from 2 km out; the moon or sun is up once it clears them, and every spot's skyline is at least the terrain's. The grid comes from the Terrain Tiles (AWS open data: SRTM, GMTED2010, ETOPO1 and national models), resampled by `tools/terrain.js` into 5° squares (1,067 with land, 171 MB; 0.16 MB each on average); Berlin's two are built in, the rest come from a static site of their own, once per square. Peaks come out 100–300 m low; nothing nearer than 2 km counts. |
 | **Sky brightness** | Estimated from the towns within 300 km (Walker's law, each town's glow capped at what a town centre of its size measures): central Berlin, Sydney and Munich are city skies (stars to about magnitude 3), Potsdam, Princeton and Tromsø town skies, the Black Forest countryside, the outback and the Scottish Highlands dark skies. Settings → Sky at night sets it by hand. |
 | **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin, and elsewhere a 3 × 3 grid over a square of half a degree (about 55 km) around the place, the same for everyone in it; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 3,274 tiles of about 1 km covering Berlin, Potsdam and everything within 10 km of them, grouped into 21 packs: one per Berlin district, one for Potsdam and one for each county's part of the region (4 to 14 MB compressed, 182 MB in all). Spots near the outer edge of the region are marked as such, as buildings beyond it are not in the data. |
@@ -171,6 +172,7 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 - **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
 - **Cloud and rain forecast:** around Berlin for the same nine fixed points on every phone; elsewhere, only after the user agrees once, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Play's Data safety form calls that approximate location). It can be turned off in Settings, and then the built-in districts need no network at all.
 - **Search online** (Nominatim), only on a tap: what was typed and the app's language, nothing else.
+- **Terrain** away from Berlin: one 5° square (about 550 × 350 km) at a time from the terrain site, kept on the device. It can be turned off in Settings.
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 
 Like any website, these services see the phone's IP address and the browser's standard information (Android and browser version, phone model).
@@ -197,7 +199,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | --- | --- |
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
-| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass) and `tz.js` (the time zone of any place, from tz-lookup); also used by the Node tools |
+| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass), `tz.js` (the time zone of any place, from tz-lookup) and `terrain.js` (the horizon of hills and mountains); also used by the Node tools |
 | `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map, and `world.json`, the world map and its towns. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
@@ -208,6 +210,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
 | `tools/faint-stars.js` | Adds the fainter stars (to magnitude 5) from the Yale Bright Star Catalogue to `12-stars.js` |
+| `tools/terrain.js`, `publish-terrain.sh` | Build the terrain (5° squares at 30″ from the Terrain Tiles; the downloads stay in `tools/terrain/raw`) and publish it to its own static site |
 | `tools/world.js` | Builds `tiles/world.json` (Natural Earth, GeoNames) and `src/engine/tz.js` (tz-lookup); the downloads stay in `tools/world/raw` |
 | `docs/global-plan.md` | The plan for taking the app to the whole world, and how far it has got |
 | `tools/icon.js <outDir>` | Draws the app icons |
@@ -265,7 +268,7 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world
+tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world, the terrain
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -288,6 +291,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
 | `place` | places away from Berlin (a test-only `?place=lat,lon,zone`): Sydney, Adelaide, Singapore, Tromsø and Fiji in their own time zones; nights from dusk in the polar night and under the midnight sun; seasons, phase glyphs, the spot chart and the 3D sky the southern way round; the Southern Cross; the compass's declination; the forecast cell; Berlin unchanged |
 | `world` | the place following the pin: Sydney, the Blue Mountains, Auckland across the date line, Badajoz and Elvas across a zone border, and back to Berlin; its zone, name, tonight, events and forecast cell; the old spots cleared and no search where there is no data; the map's projection following, the world map zoomed out, a tap on Tokyo, Fiji across 180°; nothing sent or stored holding the pin; how dark the sky is, the faint stars and meteors under it, and the setting |
+| `terrain` | hills and mountains: Berlin's terrain built in (nothing fetched, flat), the spots' skylines raised to it; Kitzbühel among the Alps (one square fetched, named by its corner, kept on the device), the moon rising later over the mountains, "behind the hills", the timeline and the 3D sky; a square that cannot be fetched (a flat horizon, said plainly); Settings off and on |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
