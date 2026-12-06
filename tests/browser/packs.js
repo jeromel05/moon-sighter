@@ -38,8 +38,11 @@ module.exports = [
   // remove it in Settings: the stored tiles go too
   { eval: "document.querySelector('#packList button[data-a=rm]').click(); await new Promise((r) => setTimeout(r, 500)); __S.packsHave.size", label: 'remove', expect: (v) => v === 0 },
   { eval: tilesStored, label: 'nothing left stored', expect: (v) => v === 0 || v + ' tiles left' },
-  // outside the region the app covers
-  L.pin(52.30, 13.10, true), { sleep: 800 },
-  { eval: "document.getElementById('status').textContent", label: 'outside the region', expect: (v) => v === 'Moon spots covers Berlin, Potsdam and the towns around them. Pick a place there.' || v },
+  // outside the region the app covers: a search button, since a search there can use the street map (06-streets.js, asked
+  // first); with the street map off, none (and if a search is started anyway, it says why there are no spots)
+  L.pin(52.30, 13.10), { eval: "document.getElementById('go').classList.contains('gone')", label: 'outside the region, street map not answered yet: a search button', expect: (v) => v === false },
+  { eval: "const c = document.getElementById('mapFar'); c.click(); c.click(); [c.checked, document.getElementById('go').classList.contains('gone')]", label: 'street map off: no search button', expect: (v) => (!v[0] && v[1]) || v },
+  { eval: "document.getElementById('go').click(); 1" }, { sleep: 800 },
+  { eval: "document.getElementById('status').textContent", label: 'outside the region', expect: (v) => v === 'Spots can be searched here with the street map: Settings → Streets and buildings outside Berlin.' || v },
   L.noErrors
 ];

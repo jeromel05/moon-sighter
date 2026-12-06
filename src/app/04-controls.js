@@ -7,7 +7,7 @@ function bodyTexts() {
   if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
   $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
   $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
-  $('nightsH').textContent = sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
+  $('nightsH').textContent = nightsTitle();
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
   $('chipOrbit').classList.toggle('hide', sun);
@@ -28,16 +28,24 @@ document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => se
 { const o = document.createElement('option'); o.value = ''; o.textContent = TX('Choose a place …', 'Ort wählen …'); o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
-function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
+// hint: a town picked in the search ({ name, tz }); a pin far from the place makes it a new place (placeFollow, 16-place.js).
+// The last place put by hand (a tap, a search, coordinates) is remembered on the phone for the next start; one from the
+// phone's location (hint.gps) never is, and neither is the start-up's own.
+const PIN_KEY = 'moonspots-place';
+function setCenter(lat, lon, hint) {
+  S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
+  if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
+  if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainSoon, 150); }
 // set the search point and glide the map there
-function moveTo(lat, lon) { setCenter(lat, lon); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
+function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
+  flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around
 $('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').value = ''; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
-$('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); sync3D(); };
+$('dark').onchange = () => { S.dark = $('dark').checked; if (S.hor) refreshNight(); else if (S.date) refreshMoon(); sync3D(); };
 $('leaf').onchange = () => { S.leafMode = $('leaf').value; if (S.hor) refreshNight(); sync3D(); };
-function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d); }
+function leafOn(ds) { if (S.leafMode !== 'auto') return S.leafMode === 'leaf'; const [y, m, d] = ds.split('-').map(Number); return Core.inLeaf(y, m, d, PLACE.lat); }
 function horFor(ds) { return S.horLeaf && leafOn(ds) ? S.horLeaf : S.horBare; }
 $('date').onchange = () => { if ($('date').value) setDate($('date').value); };
 $('date').addEventListener('click', () => { try { $('date').showPicker(); } catch (e) { /* the native picker opens anyway */ } });
@@ -64,8 +72,7 @@ function findMe(atStart) {
       navigator.geolocation.getCurrentPosition((p) => {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
-        if (S.baked && !inRegion(la, lo)) { setStatus(TX('You are outside the area the app covers (Berlin, Potsdam and around), so the map stays where it was.', 'Du bist außerhalb des Gebiets der App (Berlin, Potsdam und Umgebung), daher bleibt die Karte, wo sie war.')); return done(true); }
-        $('preset').value = ''; moveTo(la, lo); done(true);
+        $('preset').value = ''; moveTo(la, lo, { gps: true }); done(true); // (never remembered)
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }
   });

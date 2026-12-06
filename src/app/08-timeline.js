@@ -8,7 +8,7 @@ function renderMoonSummary() {
     const segs = upSegments(tr), a = segs.length && segs[0][0], b = segs.length && segs[segs.length - 1][1];
     head = '<b>☀ ' + (segs.length ? TX('Sunrise ', 'Aufgang ') + Core.fmtHM(tr.t[a]) + TX(' · sunset ', ' · Untergang ') + Core.fmtHM(tr.t[b]) : TX('The sun does not rise', 'Die Sonne geht nicht auf')) + '</b>';
   } else {
-    const nm = phaseNm(Astro.phase(Core.berlinToUTC(...S.date.split('-').map(Number), 22, 0)));
+    const nm = phaseNm(Astro.phase(Core.localToUTC(...S.date.split('-').map(Number), 22, 0)));
     head = '<b>' + nm.glyph + ' ' + nm.name + '</b> · ' + upShort(tr);
   }
   const el = $('moonSum'); el._full = head + max; el._short = head; fitLine(el);
@@ -34,9 +34,13 @@ function drawTimeline() {
   c.strokeStyle = '#27304e'; c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.lineWidth = 1;
   const cloudy = !!(cloudAt(tr.t[0]) || cloudAt(tr.t[tr.n - 1]));
   for (let a = 0; a <= maxA; a += 20) { c.beginPath(); c.moveTo(L, Y(a)); c.lineTo(W - R, Y(a)); c.stroke(); if (Y(a) - T > (cloudy ? 18 : 10)) c.fillText(a + '°', 2, Y(a) + 4); } // a label close to the top would touch the cloud icon
-  for (let k = 0; k < tr.n; k++) { const p = Core.berlinParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
+  for (let k = 0; k < tr.n; k++) { const p = Core.localParts(tr.t[k]); if (p.mi === 0 && p.h % 2 === 0) { c.fillText(two(p.h), X(k) - 6, H - 5); c.beginPath(); c.moveTo(X(k), T); c.lineTo(X(k), T + ph); c.stroke(); } }
   c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, tr.alt[k]))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = byAlt(0.1); c.fill(); // in its "seen" colour, like its light on the map
-  c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(1); c.lineWidth = 2; c.stroke();
+  // the hills and mountains in the body's direction at each moment (when the terrain reaches above 0°)
+  if (tr.hz && tr.hz.some((v) => v > 0.05)) { c.beginPath(); c.moveTo(X(0), Y(0)); for (let k = 0; k < tr.n; k++) c.lineTo(X(k), Y(Math.max(0, Math.min(maxA, tr.hz[k])))); c.lineTo(X(tr.n - 1), Y(0)); c.closePath(); c.fillStyle = 'rgba(58,52,78,.85)'; c.fill(); c.strokeStyle = 'rgba(150,140,190,.7)'; c.lineWidth = 1; c.stroke(); }
+  // the curve: bright where it is up and clear of the hills, faint behind them
+  const clear = (k) => !tr.hz || tr.alt[k] > tr.hz[k] - 0.27;
+  for (const pass of [false, true]) { c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0 || clear(k) !== pass && !(pass && k && clear(k - 1))) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(pass ? 1 : 0.35); c.lineWidth = 2; c.stroke(); }
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
   // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
   for (let k = 0; k < tr.n - 1; k++) {
@@ -47,7 +51,7 @@ function drawTimeline() {
   // rain: short slanted streaks falling from the cloud band, the likelier the stronger
   c.lineWidth = 1.3; c.lineCap = 'round';
   for (let k = 0; k < tr.n - 1; k++) {
-    const p = Core.berlinParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
+    const p = Core.localParts(tr.t[k]); if (p.mi % 20) continue; // a streak every 20 minutes
     const cl = cloudAt(tr.t[k]); if (!cl || !((cl.pp != null && cl.pp >= 30) || (cl.pr != null && cl.pr >= 0.1))) continue;
     const x = X(k), y = T + 11 + (p.mi / 20 % 2) * 4; c.strokeStyle = 'rgba(110,175,255,' + Math.min(1, 0.35 + (cl.pp != null ? cl.pp : 60) / 120).toFixed(2) + ')';
     c.beginPath(); c.moveTo(x + 1.5, y); c.lineTo(x - 0.5, y + 5); c.stroke();
@@ -93,13 +97,18 @@ function timeAria() {
 }
 // back to the current time: tonight (or today, for the sun) at the time it is now, or the nearest end of the window
 $('nowBtn').onclick = () => { if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); } else if (S.track) { S.tIdx = defaultTimeIdx(S.track, S.vis); renderTime(); } };
+// a light sky at a time of the night: before dusk, after dawn, or a night that never gets dark (the far north in summer)
+function lightNote(tr, k) {
+  let a = -1, b = -1; for (let i = 0; i < tr.n; i++) if (tr.salt[i] <= -6) { if (a < 0) a = i; b = i; }
+  return a < 0 ? TX('no dark sky tonight', 'wird heute Nacht nicht dunkel') : k < a ? TX('not dark yet', 'noch nicht dunkel') : TX('light again', 'schon wieder hell');
+}
 function renderTime() {
   const tr = S.track; if (!tr) return;
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
-  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? TX('not dark yet', 'noch nicht dunkel') : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time
@@ -109,7 +118,7 @@ function renderTime() {
 }
 
 // Live: while the timeline shows the current time (nobody has moved it), it moves on with the clock, a 5-minute step at
-// a time, and at the end of the night (09:00; midnight for the sun) it goes on to the next one. Once moved, it stays
+// a time, and at the end of the night (09:00, or later where the night runs later: see tonightStr; midnight for the sun) it goes on to the next one. Once moved, it stays
 // where it was put; "Now" brings it back and it follows the clock again.
 function liveTick() {
   if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay

@@ -3,11 +3,18 @@
 // It reads the phone's compass (no permission needed on Android; the readings never leave the page). Phone compasses
 // are magnetic and easily 10–20° off near buildings, cars and tram lines, so the panel says how to calibrate.
 const CMP = { on: false, got: false, x: 0, y: 0, up: null, frame: 0, timer: 0, since: 0, perm: '' };
-const DECL = 5; // magnetic declination in Berlin, 2026: compass north is about 5° east of true north, so true = magnetic + 5°
+// magnetic declination at the place, from the World Magnetic Model (worked out once a day): compass north is this many
+// degrees east of true north, so true = magnetic + declination (about +5° in Berlin, +13° in Sydney, −13° in New York)
+const DECL = { key: '', v: 0 };
+function decl() {
+  const now = Date.now(), k = PLACE.lat + ',' + PLACE.lon + ',' + Math.floor(now / 864e5);
+  if (DECL.key !== k) { DECL.key = k; DECL.v = Magnetic.declination(PLACE.lat, PLACE.lon, now); }
+  return DECL.v;
+}
 const CMP_EV = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
 // heading (degrees from true north) of the way the phone points, and how far up it points (only when held upright)
 function phoneHeading(e) {
-  if (e.webkitCompassHeading != null) return { h: e.webkitCompassHeading + DECL, up: null }; // iOS: a heading of the top of the phone
+  if (e.webkitCompassHeading != null) return { h: e.webkitCompassHeading + decl(), up: null }; // iOS: a heading of the top of the phone
   if (e.alpha == null || !(e.absolute || e.type === 'deviceorientationabsolute')) return null; // relative readings say nothing about north
   const r = Math.PI / 180, ca = Math.cos(e.alpha * r), sa = Math.sin(e.alpha * r), cb = Math.cos((e.beta || 0) * r), sb = Math.sin((e.beta || 0) * r), cg = Math.cos((e.gamma || 0) * r), sg = Math.sin((e.gamma || 0) * r);
   // the phone's axes in east-north-up coordinates: x to the right edge, y to the top edge, and the back (where the camera looks)
@@ -15,7 +22,7 @@ function phoneHeading(e) {
   const th = ((screen.orientation && screen.orientation.angle) || 0) * r, top = [0, 1, 2].map((q) => Math.sin(th) * X[q] + Math.cos(th) * Y[q]); // the top of the screen, also in landscape
   const flat = B[2] < -0.7, v = flat ? top : B; // lying flat (the camera looks down): the top points the way; upright or tilted up at the sky: the camera does
   // how far up the camera points, only when the phone is held up like one (not at a reading angle, where tilt advice would nag)
-  return { h: Math.atan2(v[0], v[1]) / r + DECL, up: flat || v[2] < -0.5 ? null : Math.asin(Math.min(1, v[2])) / r };
+  return { h: Math.atan2(v[0], v[1]) / r + decl(), up: flat || v[2] < -0.5 ? null : Math.asin(Math.min(1, v[2])) / r };
 }
 function onOrient(e) {
   const p = phoneHeading(e); if (!p) return;

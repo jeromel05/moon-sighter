@@ -4,7 +4,7 @@
 // (IndexedDB), and the cloud forecast always comes from the network, so neither passes through here.
 const APP_V = 'dev', TILES_V = 'dev';
 const APP = 'moonspots-app-' + APP_V, TILES = 'moonspots-tiles-' + TILES_V, BASE = new URL('./', self.location).pathname;
-const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tiles/index.json', 'tiles/overview.json'];
+const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tiles/index.json', 'tiles/overview.json', 'tiles/world.json', 'tiles/terrain/index.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('moonspots-') && k !== APP && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(BASE)) return; // packs and forecasts: straight to the network
   const rel = u.pathname.slice(BASE.length);
-  if (/^tiles\/t_[-\d]+_[-\d]+\.json$/.test(rel)) e.respondWith(kept(req));
+  if (/^tiles\/t_[-\d]+_[-\d]+\.json$/.test(rel) || /^tiles\/terrain\/\w+\.bin\.gz$/.test(rel)) e.respondWith(kept(req)); // map tiles, and the built-in terrain squares
   else if (rel === '' || rel === 'index.html') e.respondWith(fresh(req, './')); // the app, with or without ?… (other pages are not the app)
   else if (SHELL.includes(rel)) e.respondWith(fresh(req, rel));
 });

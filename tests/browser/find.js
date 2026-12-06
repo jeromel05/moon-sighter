@@ -22,12 +22,12 @@ module.exports = [
   // Escape closes the list
   type('Wien', 'some matches'),
   { eval: "const i = document.getElementById('q'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); [document.getElementById('qres').classList.contains('hide'), document.getElementById('msearch').classList.contains('open'), i.getAttribute('aria-expanded')]", label: 'Escape', expect: (v) => (v[0] && !v[1] && v[2] === 'false') || v },
-  // online, when asked: parks and addresses; what was typed and the app's whole area go out, never the pin
+  // online, when asked: parks and addresses, anywhere; what was typed goes out, never the pin or an area
   L.pin(52.49871, 13.42653),
   type('Görlitzer Park', 'not in the offline names: offered online', (v) => (v.length === 2 && /^none: No street or place/.test(v[1]) && /^Search online for “Görlitzer Park” \/ /.test(v[0])) || v),
   { requests: true, label: 'requests before', expect: (u) => !!(global.__b2 = u.length) || true },
-  { eval: "const i = document.getElementById('q'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await new Promise((r) => { const w = () => (document.querySelector('#qres button:not(.online) b') ? r() : setTimeout(w, 100)); w(); }); [...document.querySelectorAll('#qres button')].map((b) => b.querySelector('b').textContent + ' / ' + ((b.querySelector('small') || {}).textContent || ''))", label: 'Enter with no offline match: searched online', expect: (v) => JSON.stringify(v) === JSON.stringify(['Görlitzer Park / Park · Kreuzberg', 'Oranienstraße 25 / Address · Kreuzberg']) || v },
-  { requests: true, label: 'one request: what was typed and the whole area, not the pin', expect: (u) => { const n = u.slice(global.__b2).filter((x) => /geo\.json/.test(x)); if (n.length !== 1) return 'requests: ' + n.join(' '); const q = new URL(n[0]).searchParams; return (q.get('q') === 'Görlitzer Park' && q.get('bounded') === '1' && /^1[23]\.\d+,52\.\d+,1[34]\.\d+,52\.\d+$/.test(q.get('viewbox')) && !/49871|42653/.test(n[0])) || n[0]; } },
+  { eval: "const i = document.getElementById('q'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await new Promise((r) => { const w = () => (document.querySelector('#qres button:not(.online) b') ? r() : setTimeout(w, 100)); w(); }); [...document.querySelectorAll('#qres button')].map((b) => b.querySelector('b').textContent + ' / ' + ((b.querySelector('small') || {}).textContent || ''))", label: 'Enter with no offline match: searched online', expect: (v) => JSON.stringify(v) === JSON.stringify(['Görlitzer Park / Park · Kreuzberg', 'Oranienstraße 25 / Address · Kreuzberg', 'Görlitzer Park / Park · München']) || v },
+  { requests: true, label: 'one request: what was typed, no area, not the pin', expect: (u) => { const n = u.slice(global.__b2).filter((x) => /geo\.json/.test(x)); if (n.length !== 1) return 'requests: ' + n.join(' '); const q = new URL(n[0]).searchParams; return (q.get('q') === 'Görlitzer Park' && [...q.keys()].sort().join() === 'accept-language,addressdetails,format,limit,q' && !/49871|42653/.test(n[0])) || n[0]; } },
   { eval: "document.querySelector('#qres button').click(); await new Promise((r) => setTimeout(r, 700)); document.getElementById('latlon').value", label: 'the pin on Görlitzer Park', expect: (v) => v === '52.4966, 13.4374' || v },
   // Enter again while an online search is still running does nothing: no second request, and the pin does not jump to
   // the first street found offline (the answer is slowed down here to give the second Enter time)
@@ -36,9 +36,18 @@ module.exports = [
   { eval: "document.getElementById('q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1" },
   // the same search again comes from the session's memory, without a request
   type('Görlitzer Park', 'again'), { requests: true, label: 'before', expect: (u) => !!(global.__b3 = u.length) || true },
-  { eval: "document.querySelector('#qres button.online').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelectorAll('#qres button').length", label: 'answered from memory', expect: (v) => v === 2 || v },
+  { eval: "document.querySelector('#qres button.online').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelectorAll('#qres button').length", label: 'answered from memory', expect: (v) => v === 3 || v },
   { requests: true, label: 'no second request', expect: (u) => u.slice(global.__b3).filter((x) => /geo\.json/.test(x)).length === 0 || 'asked again' },
   { eval: "document.getElementById('q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); 1" },
+  // the towns of the world, offline: by their English, German and own names; picking one makes it the place, in its zone
+  { wait: '__ev.world.towns', label: 'towns loaded', ms: 30000 },
+  type('sydney', 'Sydney', (v) => v[0] === 'Sydney / New South Wales, Australia' || v),
+  type('Muenchen', 'München (ue for ü), once', (v) => (v[0] === 'München / Bavaria, Germany' && v.filter((x) => /Bavaria/.test(x)).length === 1) || v),
+  type('paris', 'the town Paris before the Pariser Platz', (v) => (/^Paris \/ .*France$/.test(v[0])) || v),
+  type('springfield', 'several Springfields, each with its state', (v) => (v.filter((x) => /^Springfield \/ \w.*, United States$/.test(x)).length >= 3) || v),
+  { eval: "const i = document.getElementById('q'); i.value = 'kathmandu'; i.dispatchEvent(new Event('input')); document.querySelector('#qres button').click(); await new Promise((r) => setTimeout(r, 400)); [__ev.place.name, __ev.place.tz, document.getElementById('latlon').value]",
+    label: 'Kathmandu picked: the place, in its own zone', expect: (v) => (v[0] === 'Kathmandu' && v[1] === 'Asia/Kathmandu' && /^27\.7\d+, 85\.3\d+$/.test(v[2])) || v },
+  L.pin(52.49871, 13.42653),
   // a search from there finds spots
   ...L.search,
   L.noErrors

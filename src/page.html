@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Moon spots Berlin</title>
+<title>Moon spots</title>
 <!-- the web app (the iPhone version: Safari → Share → Add to Home Screen); these files sit next to the page on the published site -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -24,7 +24,7 @@
   <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on">🌙 Moon</button><button data-b="sun">☀ Sun</button></div>
   <div class="datebar">
     <button id="prev" class="ic" aria-label="Previous day">‹</button>
-    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a date"></div>
+    <div class="datepick"><span id="dateLabel">Tonight</span><small id="zoneLbl" class="hide"></small><input type="date" id="date" aria-label="Choose a date"></div>
     <button id="next" class="ic" aria-label="Next day">›</button>
   </div>
 </header>
@@ -43,10 +43,12 @@
     </div>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
-    <div class="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+    <div class="osmc" id="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   </div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
   <div class="ask hide" id="updAsk"><div id="updMsg"></div><div class="row" style="margin-top:8px"><button id="updYes" class="primary">Update</button><button id="updNo">Later</button></div></div>
+  <div class="ask hide" id="mapAsk"><div id="mapMsg">Streets and buildings for this area? The app would load map tiles from OpenFreeMap (OpenStreetMap data). The requests name squares of about 3 km where you look at the map, and nothing else. You are asked once; Settings can change it.</div><div class="row" style="margin-top:8px"><button id="mapYes" class="primary">Load streets</button><button id="mapNo">No thanks</button></div></div>
+  <div class="ask hide" id="farAsk"><div id="farMsg">Cloud forecast for this area? The app would ask Open-Meteo for a square of about 55 km around the place on the map, the same for everyone in it, and nothing finer. You are asked once; Settings can change it.</div><div class="row" style="margin-top:8px"><button id="farYes" class="primary">Get the forecast</button><button id="farNo">No thanks</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
   <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
@@ -133,8 +135,11 @@
   <div class="grid" style="margin-top:10px">
     <div><label for="radius">Search radius</label><select id="radius"><option value="500">500 m</option><option value="800">800 m</option><option value="1000" selected>1 km</option><option value="1500">1.5 km</option></select></div>
     <div><label for="leaf">Trees</label><select id="leaf"><option value="auto" selected>By season</option><option value="leaf">Always in leaf</option><option value="bare">Always bare</option></select></div>
+    <div class="span2"><label for="skydark">Sky at night</label><select id="skydark"><option value="auto" selected>Automatic</option><option value="city">City: the brightest stars</option><option value="town">Town or suburb</option><option value="rural">Countryside</option><option value="dark">Dark sky, far from towns</option></select><div id="skyInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="terrOn" checked> Hills and mountains on the horizon</label><div id="terrInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="mapFar"> Streets and buildings outside Berlin</label><div id="mapFarInfo" class="muted" style="margin-top:2px"></div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="dark" checked> Moon: only count after dusk</label></div>
-    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div></div>
+    <div class="span2"><label class="check"><input type="checkbox" id="cloudOn" checked> Cloud and rain forecast</label><div id="cloudInfo" class="muted" style="margin-top:2px"></div><label class="check" style="margin-top:6px"><input type="checkbox" id="cloudFar"> Also outside Berlin</label><div id="cloudFarInfo" class="muted" style="margin-top:2px">Sends Open-Meteo a square of about 55 km around the place on the map, the same for everyone in it.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="redOn"> Red night mode</label><div class="muted" id="redInfo" style="margin-top:2px">Dim red screen that keeps your eyes used to the dark.</div></div>
     <div class="span2"><label class="check"><input type="checkbox" id="startHere"> Start at my location</label><div class="muted" id="startInfo" style="margin-top:2px">Asks for location access. The location is used on this device only and never saved.</div></div>
     <div class="span2"><label for="lang">Language</label><select id="lang"><option value="auto">Automatic (phone language)</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
@@ -165,13 +170,16 @@
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
-    <li>The app covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
-    <li>Not included: private trees, hills, roof shapes and anything beyond 600 m. Treat results as a strong hint, and check access and safety yourself.</li>
-    <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never sent or stored.</li>
-    <li>The app goes online only for these, and none of the requests contains your position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked for the same nine fixed points across Berlin on every phone (turn it off under Settings); Google Maps, only when you tap <i>Google Maps</i> on a spot; Wikipedia or timeanddate.com, only when you tap an event; and OpenStreetMap’s Nominatim, only when you tap <i>Search online</i> in the search field, with what you typed (never your position). Finding a street or place by name as you type happens on your device. Like any website, these services see your IP address and the browser’s standard information.</li>
-    <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for Berlin.</li>
+    <li>The spot search covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
+    <li>Anywhere else on earth the app shows the sky: the moon’s and the sun’s times, the nights, events, stars and clouds, in the place’s own time zone. How dark the sky is there (Settings → Sky at night) is estimated from the towns around.</li>
+    <li>Hills and mountains count too, out to 150 km, from a terrain grid of about 0.9 km (Settings → Hills and mountains): the moon or sun is up once it clears them, and the events take them into account.</li>
+    <li>Outside Berlin the streets and buildings come from OpenStreetMap (Settings → Streets and buildings outside Berlin). A building without a height there counts as the median of those nearby that have one (else 15 m in a dense city, 9 m in a town), and in the open country as nothing. There are no trees there.</li>
+    <li>Not included: private trees, roof shapes, buildings beyond 600 m, and the lie of the land closer than 2 km or finer than the grid (peaks come out a little low). Treat results as a strong hint, and check access and safety yourself.</li>
+    <li>Privacy: no account, no ads, no analytics, no tracking. Everything is calculated on your device; your location is used only when you tap the location button (or at start-up, if you turn that on in Settings), and is never stored or sent. The app remembers the last place you chose on the map yourself, on your device only.</li>
+    <li>The app goes online only for these, and none of the requests contains your exact position: an area’s map data, once, from <span id="hostName">the app’s data site</span> (Kreuzberg, north Neukölln and Friedrichshain are built in); the cloud and rain forecast from Open-Meteo, asked around Berlin for the same nine fixed points on every phone, and elsewhere, only once you agree, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Settings changes both); the terrain of a 5° square (about 550 km across) away from Berlin, once, from the app’s data site (turn it off under Settings); outside Berlin, only once you agree, the streets and buildings from OpenFreeMap, in squares of about 3 km where you look at the map, kept on the device (Settings changes it); Google Maps, only when you tap <i>Google Maps</i> on a spot; Wikipedia or timeanddate.com, only when you tap an event; and OpenStreetMap’s Nominatim, only when you tap <i>Search online</i> in the search field, with what you typed (never your position or the map’s area). Finding a street or place by name as you type happens on your device. Like any website, these services see your IP address and the browser’s standard information.</li>
+    <li>Sky events (eclipses, close pairs, meteor showers and more) are worked out on your device for the place on the map (for Berlin anywhere within 60 km of it).</li>
     <li>On an iPhone or iPad, open <a href="https://jeromel05.github.io/moon-sighter/" target="_blank" rel="noopener">jeromel05.github.io/moon-sighter</a> in Safari and tap Share → Add to Home Screen: it then opens like an app and works offline.</li>
-    <li>Data: © OpenStreetMap contributors (ODbL); Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0).</li>
+    <li>Data: © OpenStreetMap contributors (ODbL), outside Berlin via OpenFreeMap, © OpenMapTiles; Geoportal Berlin, ALKIS buildings and tree register (Datenlizenz Deutschland – Zero 2.0); © GeoBasis-DE/LGB, 3D building model LoD2 (dl-de/by-2-0, data changed); weather data by Open-Meteo.com (CC BY 4.0); world map from Natural Earth; towns from GeoNames (CC BY 4.0); time zones from tz-lookup and timezone-boundary-builder (ODbL); magnetic declination from the World Magnetic Model (NOAA and BGS); stars from the Yale Bright Star Catalogue; terrain from the Terrain Tiles (SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1, NOAA; EU-DEM, produced using Copernicus data and information funded by the European Union; and national models, credited on the app’s data site), resampled.</li>
   </ul>
 </details>
 </div>
@@ -188,6 +196,10 @@
 <script>
 @@include engine/astro.js
 @@include engine/core.js
+@@include engine/magnetic.js
+@@include engine/tz.js
+@@include engine/terrain.js
+@@include engine/mvt.js
 </script>
 <script>
 (function () {
@@ -198,6 +210,7 @@
 @@include app/04-controls.js
 @@include app/05-data.js
 @@include app/06-packs.js
+@@include app/06-streets.js
 @@include app/07-search.js
 @@include app/08-timeline.js
 @@include app/09-map.js
@@ -209,6 +222,8 @@
 @@include app/14-events.js
 @@include app/15-clouds.js
 @@include app/16-tabs.js
+@@include app/16-place.js
+@@include app/16-terrain.js
 @@include app/17-start.js
 @@include app/18-webapp.js
 @@include app/19-find.js

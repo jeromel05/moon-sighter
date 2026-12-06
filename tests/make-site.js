@@ -5,6 +5,7 @@
 //   <outDir>/host/packs/      two small test districts, packed from the built-in tiles of the east edge
 //   <outDir>/clouds.json      a cloud forecast for the 3 × 3 grid, starting today (load the app with ?cloudapi=…/clouds.json)
 //   <outDir>/geo.json         a stand-in for the online address search (?geoapi=…/geo.json)
+//   <outDir>/host/terrain/, host/ofm/   the terrain and OpenFreeMap's map tiles, for one place each (?terrainapi=, ?tilesapi=)
 // The east edge of the built-in area (tile columns 26–27: Friedrichshain east, Plänterwald) is taken out of the
 // built-in set and offered as two downloads instead, "Test north" and "Test south". Kreuzberg, Neukölln, Tempelhofer
 // Feld and the rest stay built in, so searches there need no download.
@@ -30,6 +31,16 @@ const test = Object.assign({}, idx, {
   packs: [pack('test-north', 'Test north', north), pack('test-south', 'Test south', south)]
 });
 fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
+// the terrain site (?terrainapi=…/host/terrain/): one square, the eastern Alps (tests/fixtures/terrain); any other square it
+// lacks, as an unreachable site would
+fs.mkdirSync(path.join(OUT, 'host', 'terrain'), { recursive: true });
+for (const f of fs.readdirSync(path.join(__dirname, 'fixtures', 'terrain'))) fs.copyFileSync(path.join(__dirname, 'fixtures', 'terrain', f), path.join(OUT, 'host', 'terrain', f));
+// OpenFreeMap's tiles (?tilesapi=…/host/ofm/): Kitzbühel at zoom 13 and 14 (tests/fixtures/ofm); any other tile it lacks
+fs.cpSync(path.join(__dirname, 'fixtures', 'ofm'), path.join(OUT, 'host', 'ofm'), { recursive: true });
+// the same tiles again on both sides of the 180° meridian (as if Kitzbühel lay there), for a search across it
+for (const [z, x0, to] of [[13, 4377, [8190, 8191, 0, 1]], [14, 8754, [16380, 16381, 16382, 16383, 0, 1, 2, 3]]]) to.forEach((x, i) => {
+  const from = path.join(__dirname, 'fixtures', 'ofm', String(z), String(x0 + (i % (z === 13 ? 2 : 4)))); if (fs.existsSync(from)) fs.cpSync(from, path.join(OUT, 'host', 'ofm', String(z), String(x)), { recursive: true });
+});
 // a changing but repeatable forecast: clear, partly cloudy and overcast spells, thin high cloud now and then,
 // fog every morning from 04:00 to 07:00 UTC, sunshine in the day when it is not cloudy, and rain on the second
 // evening (the hours to 18:00–22:00 UTC, so 18:00–23:00 Berlin time), with a 40% chance in the two hours before
@@ -48,7 +59,7 @@ const clouds = grid.map(([la, lo], g) => {
 });
 fs.writeFileSync(path.join(OUT, 'clouds.json'), JSON.stringify(clouds));
 // a stand-in for OpenStreetMap's Nominatim (load the app with ?geoapi=…/geo.json): whatever is asked, a park, an address,
-// and a place far outside the app's area, which the app must leave out
+// and a place far from Berlin (the search covers the world)
 fs.writeFileSync(path.join(OUT, 'geo.json'), JSON.stringify([
   { lat: '52.4966', lon: '13.4374', category: 'leisure', type: 'park', name: 'Görlitzer Park', display_name: 'Görlitzer Park, Kreuzberg, Berlin', address: { park: 'Görlitzer Park', suburb: 'Kreuzberg', city: 'Berlin' } },
   { lat: '52.5011', lon: '13.4196', category: 'place', type: 'house', name: '', display_name: '25, Oranienstraße, Kreuzberg, Berlin', address: { house_number: '25', road: 'Oranienstraße', suburb: 'Kreuzberg', city: 'Berlin' } },

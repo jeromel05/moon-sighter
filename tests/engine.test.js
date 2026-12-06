@@ -1,7 +1,7 @@
 // Engine tests in Node (no browser): node --test tests/
 // Positions are compared with PyEphem (tests/fixtures/ephem.json, made by tests/fixtures/make-ephem.py).
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const { Astro, Core } = require('../tools/load.js');
+const { Astro, Core, Magnetic, Tz, Terrain } = require('../tools/load.js');
 const REF = require('./fixtures/ephem.json'), [LAT, LON] = REF.site;
 const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
@@ -31,12 +31,12 @@ test('planet positions match PyEphem (0.1°)', () => {
 });
 
 test('Berlin time handles daylight saving', () => {
-  const hm = (y, m, d, h, mi) => { const p = Core.berlinParts(Core.berlinToUTC(y, m, d, h, mi)); return [p.y, p.m, p.d, p.h, p.mi]; };
+  const hm = (y, m, d, h, mi) => { const p = Core.localParts(Core.localToUTC(y, m, d, h, mi)); return [p.y, p.m, p.d, p.h, p.mi]; };
   assert.deepEqual(hm(2026, 3, 28, 22, 0), [2026, 3, 28, 22, 0]); // the evening before summer time starts
   assert.deepEqual(hm(2026, 3, 29, 4, 0), [2026, 3, 29, 4, 0]); // after the switch
   assert.deepEqual(hm(2026, 10, 25, 4, 0), [2026, 10, 25, 4, 0]); // after winter time starts
-  assert.equal(Core.berlinToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 10, 0)); // CEST is UTC+2
-  assert.equal(Core.berlinToUTC(2026, 1, 1, 12, 0), Date.UTC(2026, 0, 1, 11, 0)); // CET is UTC+1
+  assert.equal(Core.localToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 10, 0)); // CEST is UTC+2
+  assert.equal(Core.localToUTC(2026, 1, 1, 12, 0), Date.UTC(2026, 0, 1, 11, 0)); // CET is UTC+1
   assert.equal(Core.fmtHM(Date.UTC(2026, 6, 1, 10, 5)), '12:05');
 });
 
@@ -105,7 +105,7 @@ test('a building with no height at all: sheds and garages are low, a house two s
 });
 
 test('the moon track samples the night every 5 minutes', () => {
-  const st = Core.berlinToUTC(2026, 11, 24, 16, 0), en = Core.berlinToUTC(2026, 11, 25, 8, 0);
+  const st = Core.localToUTC(2026, 11, 24, 16, 0), en = Core.localToUTC(2026, 11, 25, 8, 0);
   const tr = Core.makeTrack(Astro, st, en, 5, LAT, LON), sun = Core.makeTrack(Astro, st, en, 5, LAT, LON, 'sun');
   assert.equal(tr.n, 16 * 12 + 1);
   assert.ok(Math.max(...tr.alt) > 55, 'the full moon of 24 Nov 2026 stands high'); // it culminates near 63°
@@ -113,7 +113,7 @@ test('the moon track samples the night every 5 minutes', () => {
 });
 
 test('sun along a street: an east–west street lines up near the equinoxes, a north–south one never', () => {
-  const day0 = Core.berlinToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
+  const day0 = Core.localToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
   const ew = Core.sunAlignments(Astro, 52.5, 13.4, 90, flat, day0, 365);
   assert.deepEqual(ew.map((r) => (r.set ? 'set ' : 'rise ') + month(r.best.j)), ['rise 3', 'set 3', 'rise 9', 'set 9']);
   for (const r of ew) assert.ok(r.best.alt > 1.8 && r.best.alt < 7.5, 'low over the skyline: ' + r.best.alt.toFixed(1) + '°');
@@ -200,11 +200,11 @@ test('Berlin clock time (cached per hour) matches Intl, across the switches to a
     const start = Date.UTC(y, m - 1, 24); for (let k = 0; k < 8 * 24 * 4; k++) times.push(start + k * 900000 + 37000);
   }
   let s = 7; for (let k = 0; k < 5000; k++) { s = (s * 16807) % 2147483647; times.push(Date.UTC(2020, 0, 1) + (s % (30 * 365 * 86400)) * 1000); }
-  for (const ms of times) { const p = Core.berlinParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), new Date(ms).toISOString()); }
+  for (const ms of times) { const p = Core.localParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), new Date(ms).toISOString()); }
 });
 
 test('visibility gives the same clearances as checking each spot with maxHorizon', () => {
-  const NB = Core.NB, N = 40, t0 = Core.berlinToUTC(2026, 11, 24, 16, 0);
+  const NB = Core.NB, N = 40, t0 = Core.localToUTC(2026, 11, 24, 16, 0);
   const tr = Core.makeTrack(Astro, t0, t0 + 16 * 3600000, 5, LAT, LON, 'moon'), hor = new Float32Array(N * NB);
   let s = 3; for (let i = 0; i < hor.length; i++) { s = (s * 16807) % 2147483647; hor[i] = (s % 6000) / 100; }
   for (let k = 0; k < 6; k++) tr.az[k] = [0.1, 359.9, 359.8, 0.27, 180, 359.73][k]; // across north, where the bins wrap
@@ -228,4 +228,186 @@ test('a scene packed for a worker gives exactly the same skylines', () => {
   const [b1, l1] = run(sc), [b2, l2] = run(w);
   assert.deepEqual(b2, b1); assert.deepEqual(l2, l1);
   assert.ok(l1.some((v, i) => v > b1[i]), 'the trees show in the in-leaf skyline');
+});
+
+// ---------- time zones other than Berlin (the place's own time zone) ----------
+// zones with half-hour and 45-minute offsets, half-hour daylight saving (Lord Howe), switches at midnight (Santiago,
+// Havana), a two-hour switch (Troll), the southern hemisphere and zones without daylight saving
+const ZONES = ['Australia/Sydney', 'Australia/Adelaide', 'Asia/Kathmandu', 'Australia/Lord_Howe', 'Pacific/Chatham', 'America/Santiago',
+  'America/Havana', 'Antarctica/Troll', 'America/St_Johns', 'Pacific/Fiji', 'Asia/Singapore', 'Europe/Oslo', 'America/New_York', 'Europe/Berlin'];
+const inZone = (tz, fn) => { assert.ok(Core.setZone(tz), tz); try { fn(); } finally { Core.setZone('Europe/Berlin'); } };
+const intlParts = (tz) => { const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  return (ms) => { const p = {}; for (const x of f.formatToParts(new Date(ms))) p[x.type] = +x.value; return [p.year, p.month, p.day, p.hour % 24, p.minute, p.second]; }; };
+// the moments a zone changes its offset in 2026 and 2027 (found day by day, then to the quarter hour)
+function switches(tz) {
+  const ref = intlParts(tz), off = (ms) => { const p = ref(ms); return Date.UTC(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) - ms; }, out = [];
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2028, 0, 1); t += 86400000) if (off(t) !== off(t + 86400000)) {
+    let a = t; while (off(a + 900000) === off(t)) a += 900000; out.push({ at: a + 900000, before: off(t), after: off(t + 86400000) });
+  }
+  return out;
+}
+
+test('clock time in other zones matches Intl, around every switch and at random moments', () => {
+  for (const tz of ZONES) inZone(tz, () => {
+    const ref = intlParts(tz), times = [], sw = switches(tz);
+    for (const s of sw) for (let k = -2 * 96; k < 2 * 96; k++) times.push(s.at + k * 900000 + 37000);
+    let r = 11; for (let k = 0; k < 600; k++) { r = (r * 16807) % 2147483647; times.push(Date.UTC(2024, 0, 1) + (r % (8 * 365 * 86400)) * 1000); }
+    for (const ms of times) { const p = Core.localParts(ms); assert.deepEqual([p.y, p.m, p.d, p.h, p.mi, p.s], ref(ms), tz + ' ' + new Date(ms).toISOString()); }
+  });
+});
+
+test('a clock time in another zone gives the right instant: shown twice, the earlier; skipped, as far past the switch', () => {
+  let checked = 0;
+  for (const tz of ZONES) inZone(tz, () => {
+    for (const s of switches(tz)) {
+      // every instant on the quarter hour within a day of the switch, by the clock time it shows
+      const shown = new Map(), naive = (ms) => { const p = Core.localParts(ms); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi); };
+      for (let t = s.at - 86400000; t <= s.at + 86400000; t += 900000) { const n = naive(t); if (!shown.has(n)) shown.set(n, []); shown.get(n).push(t); }
+      const n0 = naive(s.at - 43200000), n1 = naive(s.at + 43200000);
+      for (let n = n0; n <= n1; n += 900000) {
+        const d = new Date(n), u = Core.localToUTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()), at = shown.get(n);
+        if (at) assert.equal(u, Math.min(...at), tz + ' ' + d.toISOString().slice(0, 16) + ' shown ' + at.length + ' time(s)');
+        else assert.equal(naive(u) - n, s.after - s.before, tz + ' ' + d.toISOString().slice(0, 16) + ' is skipped');
+        checked++;
+      }
+    }
+  });
+  assert.ok(checked > 1500, 'checked ' + checked);
+});
+
+test('the zone can be changed, an unknown one is refused, and Berlin is the default', () => {
+  assert.equal(Core.zone(), 'Europe/Berlin');
+  inZone('Australia/Sydney', () => {
+    assert.equal(Core.fmtHM(Date.UTC(2026, 11, 24, 10, 5)), '21:05'); // AEDT is UTC+11
+    assert.equal(Core.localToUTC(2026, 7, 1, 12, 0), Date.UTC(2026, 6, 1, 2, 0)); // AEST is UTC+10
+    assert.equal(Core.setZone('Mars/Olympus_Mons'), false); assert.equal(Core.zone(), 'Australia/Sydney');
+  });
+  inZone('Asia/Kathmandu', () => assert.equal(Core.fmtHM(Date.UTC(2026, 0, 1, 0, 0)), '05:45'));
+  assert.equal(Core.zone(), 'Europe/Berlin'); assert.equal(Core.fmtHM(Date.UTC(2026, 6, 1, 10, 5)), '12:05');
+});
+
+test('the leaves follow the hemisphere: six months later in the south, all year in the tropics', () => {
+  assert.equal(Core.inLeaf(2026, 7, 1, 52.5), true); assert.equal(Core.inLeaf(2026, 1, 1, 52.5), false);
+  assert.equal(Core.inLeaf(2026, 7, 1, -33.9), false); assert.equal(Core.inLeaf(2026, 1, 1, -33.9), true);
+  assert.equal(Core.inLeaf(2026, 10, 19, -33.9), false); assert.equal(Core.inLeaf(2026, 10, 20, -33.9), true);
+  assert.equal(Core.inLeaf(2026, 5, 10, -33.9), true); assert.equal(Core.inLeaf(2026, 5, 11, -33.9), false);
+  for (const m of [1, 4, 7, 10]) { assert.equal(Core.inLeaf(2026, m, 15, 1.35), true); assert.equal(Core.inLeaf(2026, m, 15, -12), true); }
+});
+
+// the World Magnetic Model's own test values (NOAA, WMM2025_TestValues.txt): year, height (km), latitude, longitude,
+// declination (°), inclination, H, X, Y, Z (nT) ...
+test('magnetic field and declination match the WMM2025 test values', () => {
+  const rows = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'wmm2025-test-values.txt'), 'utf8').split('\n').filter((l) => l.trim() && l[0] !== '#').map((l) => l.trim().split(/\s+/).map(Number));
+  assert.equal(rows.length, 100); // ten places, every half year from 2025 to 2029.5
+  for (const [yr, h, lat, lon, D, , , X, Y, Z] of rows) {
+    const b = Magnetic.field(lat, lon, h, yr), d = Math.atan2(b.Y, b.X) * 180 / Math.PI, at = `${yr} ${lat},${lon}`;
+    assert.ok(Math.abs(d - D) < 0.006, `declination ${d.toFixed(3)} vs ${D} at ${at}`);
+    for (const [k, v, w] of [['X', b.X, X], ['Y', b.Y, Y], ['Z', b.Z, Z]]) assert.ok(Math.abs(v - w) < 0.5, `${k} ${v.toFixed(2)} vs ${w} nT at ${at}`);
+  }
+  // in Berlin about 5° east in 2026, as the app used before; Sydney about 13° east, New York about 13° west
+  const t = Date.UTC(2026, 6, 1), dec = (la, lo) => Magnetic.declination(la, lo, t);
+  assert.ok(Math.abs(dec(52.52, 13.405) - 5) < 1, 'Berlin ' + dec(52.52, 13.405));
+  assert.ok(dec(-33.87, 151.21) > 12 && dec(-33.87, 151.21) < 14, 'Sydney ' + dec(-33.87, 151.21));
+  assert.ok(dec(40.71, -74.01) < -12 && dec(40.71, -74.01) > -14, 'New York ' + dec(40.71, -74.01));
+});
+
+// ---------- the time zone of any place (src/engine/tz.js) ----------
+test('time zone of a place: the hard ones', () => {
+  const cases = [[52.52, 13.405, 'Europe/Berlin'], [-33.87, 151.21, 'Australia/Sydney'], [-34.93, 138.6, 'Australia/Adelaide'], [27.7, 85.32, 'Asia/Kathmandu'],
+    [-31.55, 159.08, 'Australia/Lord_Howe'], [-43.95, -176.55, 'Pacific/Chatham'], [-18.14, 178.44, 'Pacific/Fiji'], [-16.8, -179.97, 'Pacific/Fiji'], [-16.8, 180.03, 'Pacific/Fiji'],
+    [69.65, 18.96, 'Europe/Oslo'], [40.76, -73.98, 'America/New_York'], [1.29, 103.85, 'Asia/Singapore'], [19.43, -99.13, 'America/Mexico_City'], [21.31, -157.86, 'Pacific/Honolulu'],
+    [64.15, -21.94, 'Atlantic/Reykjavik'], [-34.6, -58.38, 'America/Argentina/Buenos_Aires'], [35.68, 139.76, 'Asia/Tokyo'], [28.61, 77.21, 'Asia/Kolkata']];
+  for (const [la, lo, z] of cases) assert.equal(Tz.zoneAt(la, lo), z, la + ', ' + lo);
+});
+test('time zone of a place: the same clock as GeoNames at 98.5% of 500 towns', () => {
+  const T = [Date.UTC(2026, 0, 15), Date.UTC(2026, 3, 1), Date.UTC(2026, 6, 15), Date.UTC(2026, 9, 28), Date.UTC(2026, 10, 3)];
+  const sig = (z) => T.map((t) => new Intl.DateTimeFormat('en-GB', { timeZone: z, timeZoneName: 'longOffset' }).formatToParts(t).find((p) => p.type === 'timeZoneName').value).join(' ');
+  const towns = require('./fixtures/towns-tz.json'), bad = towns.filter(([la, lo, z]) => sig(Tz.zoneAt(la, lo)) !== sig(z));
+  assert.ok(bad.length <= towns.length * 0.015, bad.length + ' of ' + towns.length + ' differ: ' + JSON.stringify(bad.slice(0, 5)));
+});
+test('time zone: older names and the longitude when the browser does not know a zone', () => {
+  assert.equal(Tz.usable('Europe/Kyiv', 30.5), 'Europe/Kyiv'); // Node knows it
+  assert.equal(Tz.usable('Not/AZone', 151.2), 'Etc/GMT-10'); // UTC+10
+  assert.equal(Tz.usable('Not/AZone', -73.9), 'Etc/GMT+5');
+  assert.equal(Tz.usable('Not/AZone', 7), 'Etc/GMT');
+  assert.equal(Tz.usable('', 179.9), 'Etc/GMT-12');
+  for (const z of ['Etc/GMT-12', 'Etc/GMT+12', 'Europe/Kiev', 'America/Godthab', 'Pacific/Enderbury', 'Asia/Rangoon']) assert.ok(Tz.known(z), z);
+  assert.equal(Tz.zoneAt(95, 10), 'Etc/GMT'); assert.ok(Tz.known(Tz.zoneAt(-90, 0)));
+});
+
+// ---------- hills and mountains on the horizon (src/engine/terrain.js) ----------
+const KM = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742.0176 * Math.asin(Math.sqrt(a)); };
+const DEG = 180 / Math.PI, C = 0.87 / (2 * 6371008.8);
+test('terrain horizon: a flat sea at sea level dips just below 0°', () => {
+  const h = Terrain.horizon(() => 0, 54.6, 14.5, 1.6), want = -2 * Math.sqrt(1.6 * C) * DEG; // where the line of sight grazes the sea, about 4.8 km out
+  for (const v of h) assert.ok(Math.abs(v - want) < 0.002, v + ' vs ' + want);
+  assert.equal(h.ground, 0);
+});
+test('terrain horizon: a 1000 m wall 50 km to the north, with curvature and refraction', () => {
+  const lat = 47, lon = 11, height = (la, lo) => (KM(lat, lon, la, lon) >= 50 && la > lat ? 1000 : 0), h = Terrain.horizon(height, lat, lon, 1.6);
+  const want = Math.atan((1000 - 1.6 - 50300 * 50300 * C) / 50300) * DEG; // the first ray step past 50 km lands within 0.6 km of it
+  assert.ok(Math.abs(h[0] - want) < 0.03 && Math.abs(h[719] - want) < 0.03, h[0] + ' and ' + h[719] + ' vs about ' + want.toFixed(3));
+  assert.ok(Math.abs(h[360]) < 0.1, 'south: ' + h[360]); // nothing to the south
+  assert.ok(h[180] < 0.1 && h[540] < 0.1, 'east and west'); // the wall is a band of latitude: due east and west it is never 50 km north
+});
+test('terrain horizon: from a 1000 m summit the sea horizon dips by about 0.95°', () => {
+  const lat = -20, lon = 179.9, height = (la, lo) => (KM(lat, lon, la, lo) < 1.5 ? 1000 : 0), h = Terrain.horizon(height, lat, lon, 1.6); // across the 180° meridian too
+  const want = -2 * Math.sqrt(1001.6 * C) * DEG; // where the line of sight grazes the sea, about 122 km out
+  for (const v of h) assert.ok(Math.abs(v - want) < 0.01, v + ' vs ' + want);
+  assert.equal(h.ground, 1000);
+});
+test('terrain: squares, their keys, and decoding', () => {
+  assert.equal(Terrain.squareOf(52.52, 13.4), 'N50E010'); assert.equal(Terrain.squareOf(-33.87, 151.2), 'S35E150'); assert.equal(Terrain.squareOf(-16.8, -179.9), 'S20W180'); assert.equal(Terrain.squareOf(0.1, -0.1), 'N00W005');
+  assert.deepEqual(Terrain.squaresAround(52.52, 13.4).sort(), ['N50E010', 'N50E015']); assert.deepEqual(Terrain.squaresAround(50.3, 7.5).sort(), ['N45E005', 'N50E005']); // 150 km: still north of 50°N from Berlin
+  assert.ok(Terrain.squaresAround(-16.8, -179.9).includes('S20E175')); // across the meridian
+  // a square of zigzag varints (as tools/terrain.js writes them), read back
+  const N = Terrain.N, v = new Int16Array(N * N).map((_, i) => ((i * 37) % 9000) - 500), bytes = [];
+  for (let i = 0; i < N; i++) { let prev = 0; for (let j = 0; j < N; j++) { let d = v[i * N + j] - prev; prev = v[i * N + j]; d = d >= 0 ? d * 2 : -d * 2 - 1; while (d >= 128) { bytes.push((d & 127) | 128); d >>>= 7; } bytes.push(d); } }
+  assert.deepEqual(Terrain.decode(Uint8Array.from(bytes)), v);
+  // the sampler: bilinear between cell centres, sea where a square is missing
+  const sq = new Int16Array(N * N).fill(100); sq[0] = 1000; const s = Terrain.sampler((k) => (k === 'N50E010' ? sq : null));
+  assert.equal(s(52.5, 12.5), 100); assert.equal(s(30, 0), 0);
+  assert.ok(Math.abs(s(55 - 15 / 3600, 10 + 15 / 3600) - 1000) < 1e-6); // the first cell's centre
+});
+
+// Vector map tiles (src/engine/mvt.js), on real OpenFreeMap tiles of Kitzbühel (tests/fixtures/ofm, © OpenMapTiles,
+// data © OpenStreetMap contributors, ODbL)
+const { Mvt } = require('../tools/load.js'), fs = require('fs');
+const ofm = (z, x, y) => Mvt.features(new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', 'ofm', String(z), String(x), y + '.pbf'))), z, x, y);
+test('map tiles: clipping lines and rings to the tile', () => {
+  assert.deepEqual(Mvt.clipLine([-10, 5, 10, 5], 8), [[0, 5, 8, 5]]); // across: one piece, cut at both edges
+  assert.deepEqual(Mvt.clipLine([2, 2, 4, 2, 12, 2, 12, 6, 6, 6], 8), [[2, 2, 4, 2, 8, 2], [8, 6, 6, 6]]); // out and back in: two pieces
+  assert.deepEqual(Mvt.clipLine([10, 10, 12, 12], 8), []);
+  const sq = Mvt.clipRing([-4, -4, 4, -4, 4, 4, -4, 4], 8), a = (p) => { let s = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; s += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return s / 2; };
+  assert.equal(a(sq), 16); // the quarter inside, same orientation
+  assert.equal(Mvt.clipRing([10, 10, 12, 10, 12, 12], 8), null);
+});
+test('map tiles: Kitzbühel, streets with their names, buildings with and without heights, all inside the tile', () => {
+  const f = ofm(14, 8755, 5732), by = (c) => f.filter((x) => x.c === c), bb = Mvt.tileBox(14, 8755, 5732);
+  assert.deepEqual(Mvt.tileAt(47.45, 12.38, 14), [8755, 5732]);
+  assert.ok(by('building').length > 1000 && by('road').length > 200 && by('green').length > 20 && by('water').length > 0, 'classes');
+  const names = new Set(by('road').map((x) => x.t.name).filter(Boolean));
+  for (const n of ['Kirchgasse', 'Lebenbergstraße']) assert.ok(names.has(n), n);
+  const tagged = by('building').filter((x) => x.t.height), untagged = by('building').filter((x) => !x.t.height);
+  assert.ok(tagged.length > 200 && untagged.length > 500, 'some with heights, most without');
+  assert.ok(!tagged.some((x) => x.t.height === '5'), 'the 5 m of an untagged building is left out');
+  for (const x of f) for (const r of x.rings) for (const p of r.pts) assert.ok(p[0] >= bb[0] - 1e-9 && p[0] <= bb[2] + 1e-9 && p[1] >= bb[1] - 1e-9 && p[1] <= bb[3] + 1e-9, 'inside the tile');
+  const sc = Core.buildScene(f.filter((x) => ['building', 'part', 'road', 'green', 'water'].includes(x.c)), { defaultHeight: 15 });
+  assert.ok(sc.stats.buildings > 1000 && sc.stats.tagged > 200 && sc.roads.length > 200);
+});
+test('map tiles: a street across two tiles is counted once (no overlap at the edge)', () => {
+  const a = ofm(14, 8755, 5732), b = ofm(14, 8756, 5732), edge = Mvt.tileBox(14, 8755, 5732)[3];
+  const lenOn = (f, side) => { let s = 0; for (const x of f) if (x.c === 'road') { const p = x.rings[0].pts; for (let i = 1; i < p.length; i++) if ((p[i][1] - edge) * side > 1e-7 || (p[i - 1][1] - edge) * side > 1e-7) s++; } return s; };
+  assert.equal(lenOn(a, 1), 0, 'nothing of the west tile beyond the edge'); assert.equal(lenOn(b, -1), 0, 'nothing of the east tile before it');
+  const ends = (f) => f.filter((x) => x.c === 'road').flatMap((x) => x.rings[0].pts.filter((p) => Math.abs(p[1] - edge) < 1e-9).map((p) => p[0].toFixed(5) + ' ' + x.t.highway)).sort();
+  assert.ok(ends(a).length > 5, 'streets cross'); assert.deepEqual(ends(a), ends(b), 'and meet at the edge from both sides');
+});
+test('map tiles: a damaged tile is refused quickly, never read past its end', () => {
+  const good = new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', 'ofm', '14', '8755', '5732.pbf')));
+  const bad = [good.subarray(0, 5000), good.subarray(0, good.length - 7), new TextEncoder().encode('<!doctype html><html><body>Log in to the Wi-Fi</body></html>'), Uint8Array.from({ length: 4000 }, (_, i) => (i * 7919 + 13) % 256), new Uint8Array([0x1a, 0xff, 0xff, 0xff, 0x7f])];
+  for (const b of bad) {
+    const t0 = Date.now(); let out = null, err = null; try { out = Mvt.features(b, 14, 8755, 5732); } catch (e) { err = e; }
+    assert.ok(Date.now() - t0 < 500, 'quick'); assert.ok(err ? /bad tile/.test(err.message) : Array.isArray(out), String(err));
+  }
+  assert.deepEqual(Mvt.features(new Uint8Array(0), 14, 0, 0), []); // an empty tile (none there): nothing
 });

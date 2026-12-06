@@ -1,0 +1,178 @@
+// ---------- streets and buildings outside Berlin ----------
+// Where the app has no map data of its own, the map's streets, parks, water and buildings, and the buildings a spot
+// search measures, come from OpenFreeMap's vector tiles (OpenStreetMap data in the OpenMapTiles schema; free, no key, no
+// cookies; src/engine/mvt.js reads them). Tiles come at zoom 13 (streets) and 14 (buildings), where the map is looked at,
+// always as whole squares of zoom 13 (about 3 × 3 km, 10 km², at 50°; coarser beyond 66°, so never under 3 km²): the four
+// building tiles of a square are fetched together, so the requests tell no more than the square (farGroup). That is
+// finer than the forecast's square, so the app asks once first (FM.ok: null until asked); Settings → Streets and
+// buildings outside Berlin changes the answer. Tiles are kept on the device (up to FM_MAX bytes, the least recently used
+// go first), so a place looked at at home works offline later.
+// Buildings without a height count as the average around the pin (farHeightOf): nothing in the open country, else the
+// median of the buildings nearby that have one, else 15 m in a dense city and 9 m in a town. No single trees here.
+// On a test server, ?tilesapi= points the fetches elsewhere (tiles at <tilesapi><z>/<x>/<y>.pbf).
+const FM = {
+  ok: (() => { try { const v = localStorage.getItem('moonspots-streets'); return v === '1' ? true : v === '0' ? false : null; } catch (e) { return null; } })(),
+  api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('tilesapi')) || '',
+  tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, err: '', res: null, fetched: 0
+};
+const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6, FM_MEM = 32; // (a big city's tile is several MB once read)
+const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water']); // what a skyline measures ('way' and 'wood' are only drawn)
+// The height of a building without one, from the buildings under the search circle and its 600 m margin (the box bb):
+// in the open country (buildings cover under 3% of the ground) nothing; where 25 or more have a height, their median
+// (OpenStreetMap's heights and floor counts: 8 m in Kitzbühel or a Munich suburb, 15 m in central Lisbon, 22 m in
+// Paris); else 15 m where buildings cover a quarter of the ground or more (a dense city), and 9 m (a town).
+function farHeightOf(features, bb) {
+  const ky = 111195, kx = ky * Math.cos((bb[0] + bb[2]) / 2 * Math.PI / 180), A = (bb[2] - bb[0]) * ky * (bb[3] - bb[1]) * kx, hs = []; let built = 0;
+  for (const f of features) {
+    if (f.c !== 'building' && f.c !== 'part') continue; const p = f.rings[0].pts; let la = 0, lo = 0; for (const q of p) { la += q[0]; lo += q[1]; } la /= p.length; lo /= p.length;
+    if (la < bb[0] || la > bb[2] || lo < bb[1] || lo > bb[3]) continue;
+    if (f.c === 'building') for (const r of f.rings) { let s = 0; const q = r.pts; for (let i = 0; i < q.length; i++) { const j = (i + 1) % q.length; s += q[i][1] * q[j][0] - q[j][1] * q[i][0]; } built += (r.inner ? -1 : 1) * Math.abs(s / 2) * kx * ky; }
+    if (f.t.height && !(+f.t.min_height > 0)) hs.push(+f.t.height);
+  }
+  const cover = built / A; hs.sort((a, b) => a - b);
+  if (cover < 0.03) return { h: 0, why: 'open' };
+  if (hs.length >= 25) return { h: Math.max(3, Math.min(40, Math.round(hs[hs.length >> 1]))), why: 'median', n: hs.length };
+  return cover >= 0.25 ? { h: 15, why: 'city' } : { h: 9, why: 'town' };
+}
+const farHeight = () => (S.farH ? S.farH.h : 0);
+// whether the map shows these tiles at a point: wherever the app has no map data of its own (and not before it knows
+// where that is: at start-up its index comes a moment later, and Berlin must never be asked for)
+const farAt = (lat, lon) => (!!S.baked || !!S.ready) && !inRegion(lat, lon);
+async function farTemplate() {
+  if (FM.tpl) return FM.tpl;
+  if (FM.api) return (FM.tpl = FM.api + '{z}/{x}/{y}.pbf');
+  try { const c = JSON.parse(localStorage.getItem('moonspots-ofm-tpl') || 'null'); if (c && Date.now() - c.t < 864e5) return (FM.tpl = c.tpl); } catch (e) { /* ask again */ }
+  const tj = await fetchJSON(FM_TILEJSON, { cache: 'no-cache' }, 20000), tpl = tj && tj.tiles && tj.tiles[0];
+  if (!tpl || !/\{z\}/.test(tpl)) throw new Error(TX('no tile address', 'keine Kachel-Adresse'));
+  try { localStorage.setItem('moonspots-ofm-tpl', JSON.stringify({ tpl, t: Date.now() })); } catch (e) { /* this session only */ }
+  return (FM.tpl = tpl);
+}
+// the tiles kept on the device: key → [bytes, last used]
+const farKept = () => { try { return JSON.parse(localStorage.getItem('moonspots-ofm') || '{}'); } catch (e) { return {}; } };
+function farKeep(key, bytes) {
+  const k = farKept(); k[key] = [bytes, Date.now()]; let tot = 0; for (const v of Object.values(k)) tot += v[0];
+  for (const [kk] of Object.entries(k).sort((a, b) => a[1][1] - b[1][1])) { if (tot <= FM_MAX) break; if (kk === key) continue; tot -= k[kk][0]; delete k[kk]; idb('del', 'ofm:' + kk); }
+  try { localStorage.setItem('moonspots-ofm', JSON.stringify(k)); } catch (e) { /* the list is lost: the tiles stay until overwritten */ }
+}
+// a tile's features ('z/x/y'), from memory, the device, or OpenFreeMap (then kept)
+function farTile(key) {
+  const m = FM.tiles.get(key); if (m) { m.t = Date.now(); return Promise.resolve(m); }
+  if (!FM.loading.has(key)) FM.loading.set(key, farTile0(key).finally(() => FM.loading.delete(key)));
+  return FM.loading.get(key);
+}
+async function farTile0(key) {
+  const [z, x, y] = key.split('/').map(Number);
+  let raw = await idb('get', 'ofm:' + key); const old = raw;
+  if (raw && raw.b && (farKept()[key] || [0, 0])[1] < Date.now() - 864e5) farKeep(key, raw.b.byteLength); // used again (noted at most once a day)
+  if (raw && Date.now() - raw.t > 60 * 864e5) raw = null; // older than two months: fetched again (kept if that fails)
+  if (!raw) {
+    try {
+      const r = await fetchBytes((await farTemplate()).replace('{z}', z).replace('{x}', x).replace('{y}', y), { cache: 'no-store' }, 30000);
+      if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); // (no tile: nothing there)
+      raw = { b: r.status === 404 || r.status === 204 || !r.buf ? new ArrayBuffer(0) : r.buf, t: Date.now() }; FM.fetched++; idb('put', 'ofm:' + key, raw); farKeep(key, raw.b.byteLength);
+    } catch (e) { if (!old) throw e; raw = old; }
+  }
+  let f; try { f = Mvt.features(new Uint8Array(raw.b), z, x, y); } catch (e) { idb('del', 'ofm:' + key); throw e; } // (not kept: fetched again next time)
+  const o = { f, z, t: Date.now(), xy: null };
+  FM.tiles.set(key, o);
+  if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
+  return o;
+}
+// The tiles fetched with a tile: all of those in the same square of zoom 13 (12 beyond 66°, 11 beyond 79°: never under
+// 3 km²), whatever part is needed
+function farGroup(key) {
+  const [z, x, y] = key.split('/').map(Number), lat = Math.abs(Mvt.tileBox(z, x, y)[0]), B = lat > 79 ? 11 : lat > 66 ? 12 : 13; if (z <= B) return [key];
+  const d = z - B, m = 1 << d, x0 = (x >> d) << d, y0 = (y >> d) << d, out = [];
+  for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) out.push(z + '/' + (x0 + i) + '/' + (y0 + j));
+  return out;
+}
+const farWhole = (keys) => [...new Set(keys.flatMap(farGroup))];
+// the tiles at zoom z over a box [s, w, n, e] (across the 180° meridian when e < w)
+function farKeys(z, bb) {
+  const e = bb[3] < bb[1] ? bb[3] + 360 : bb[3], [xa, ya] = Mvt.tileAt(Math.min(85, bb[2]), bb[1], z), [xb, yb] = Mvt.tileAt(Math.max(-85, bb[0]), e, z), n = Math.pow(2, z), out = [];
+  if (xb - xa > 8 || yb - ya > 8) return out; // (never more than a few at once)
+  for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) out.push(z + '/' + ((x % n) + n) % n + '/' + y);
+  return out;
+}
+// ---- on the map ----
+// Streets from zoom 13 once the map shows less than about 5 km across, buildings from zoom 14 once it shows about 1 km
+// (those of a search are drawn with its results anyway).
+const FAR_STREETS = 0.07, FAR_BUILDINGS = 0.3;
+function drawFar(c, W, H, V) {
+  const shown = S.far && sceneOK(); // a search's buildings from these tiles are on the map too
+  const off = () => { if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
+  if (V.scale < FAR_STREETS || FM.ok === false) return off();
+  const [la1, lo0] = MP.toLL(V.cx - W / 2 / V.scale, V.cy + H / 2 / V.scale), [la0, lo1] = MP.toLL(V.cx + W / 2 / V.scale, V.cy - H / 2 / V.scale), [lc, oc] = MP.toLL(V.cx, V.cy);
+  if (!farAt(lc, oc)) return off();
+  if (FM.ok !== true) { farAskShow(true); farCredit(shown); return; }
+  // the streets of the whole view; the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
+  const bb = [la0, lo0, la1, lo1], keys = farWhole(farKeys(13, bb)).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
+  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, (e) => { FM.err = e.message; FM.failed.set(k, Date.now()); }); } // (one that failed: again after 30 s)
+  const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
+  for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
+    t.xy = { ver: MP.ver, list: t.f.map((f) => ({ c: f.c, rank: f.t.rank || 0, h: f.t.height ? +f.t.height : 0, rings: f.rings.map((r) => { const a = new Float64Array(r.pts.length * 2); r.pts.forEach((p, i) => { const q = MP.toXY(p[0], p[1]); a[2 * i] = q[0]; a[2 * i + 1] = q[1]; }); return a; }) })) };
+  }
+  const path = (a, close) => { for (let i = 0; i < a.length; i += 2) { const X = sx(a[i]), Y = sy(a[i + 1]); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } if (close) c.closePath(); };
+  const fill = (cls, col, z) => { c.fillStyle = col; c.beginPath(); for (const t of have) if (t.z === z) for (const f of t.xy.list) if (f.c === cls || (cls === 'building' && f.c === 'part')) for (const r of f.rings) path(r, true); c.fill('evenodd'); };
+  fill('wood', '#11261b', 13); fill('green', '#15321f', 13); fill('water', '#14304f', 13);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [ranks, col, w] of [[[6], '#222a47', 2.5], [[4, 5], '#2a3354', 5], [[3], '#323d63', 7], [[1, 2], '#39456e', 9]]) {
+    c.strokeStyle = col; c.lineWidth = Math.max(ranks[0] === 6 ? 0.6 : 1, V.scale * w); c.beginPath();
+    for (const t of have) if (t.z === 13) for (const f of t.xy.list) if ((f.c === 'road' || f.c === 'way') && ranks.includes(f.rank)) path(f.rings[0], false);
+    c.stroke();
+  }
+  if (V.scale >= FAR_BUILDINGS) fill('building', '#2a3252', 14);
+  farCredit(have.length > 0 || shown);
+}
+// the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
+function farCredit(on) {
+  const el = $('osmc'); if (!el || el._far === on) return; el._far = on;
+  el.innerHTML = (on ? '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' : '') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+}
+// the question, on the map card, while the map is zoomed in outside Berlin and nobody has answered yet
+function farAskShow(on) { const el = $('mapAsk'); if (el && el.classList.contains('hide') === on) el.classList.toggle('hide', !on); }
+function setStreets(ok) {
+  FM.ok = ok; $('mapFar').checked = ok; try { localStorage.setItem('moonspots-streets', ok ? '1' : '0'); } catch (e) { /* this session only */ }
+  farAskShow(false); if (FM.res) { const r = FM.res; FM.res = null; r(ok); }
+  farInfo(); base = null; updateGo(); drawMap();
+}
+// a search outside Berlin before anyone answered: the question, then the search goes on (or not). A newer search, or a
+// new place, answers it "not now" for the search (the question stays, unanswered).
+function askStreets() { farAskShow(true); return new Promise((res) => { FM.res = res; }); }
+function farAskCancel() { if (FM.res) { const r = FM.res; FM.res = null; r(false); } }
+function farInfo() {
+  const el = $('mapFarInfo'); if (!el) return;
+  el.textContent = FM.ok ? TX('On: map tiles from OpenFreeMap (OpenStreetMap data), in squares of about 3 km where you look at the map; kept on this device.', 'An: Kartenkacheln von OpenFreeMap (Daten von OpenStreetMap), in Quadraten von etwa 3 km dort, wo du auf die Karte schaust; auf diesem Gerät gespeichert.')
+    : TX('Off: outside Berlin only the world map, and no spot search.', 'Aus: Außerhalb Berlins nur die Weltkarte und keine Platzsuche.');
+}
+$('mapFar').checked = FM.ok === true; farInfo();
+$('mapFar').onchange = () => setStreets($('mapFar').checked);
+$('mapYes').onclick = () => setStreets(true); $('mapNo').onclick = () => setStreets(false);
+// ---- for a search ----
+// The buildings, streets and parks under the search circle and the 600 m the skylines reach, from zoom 14
+async function loadFar(runId) {
+  if (FM.ok !== true) {
+    const yes = FM.ok === null && await askStreets(); if (runId !== S.runId) return false;
+    if (!yes && FM.ok === null) { setStatus(''); return false; } // (not answered: a newer search or place took over)
+    if (!yes) { setStatus(TX('Spot search here needs the street map (Settings → Streets and buildings outside Berlin).', 'Die Platzsuche braucht hier die Straßenkarte (Einstellungen → Straßen und Gebäude außerhalb Berlins).')); return false; }
+  }
+  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb)), key = 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(','); // (cut to this circle)
+  if (S.bakedKey === key && S.features) return true;
+  let done = 0, tiles; setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02);
+  try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
+  catch (e) { if (runId === S.runId) setStatus(TX('Could not load the streets and buildings: ', 'Straßen und Gebäude konnten nicht geladen werden: ') + e.message + (/HTTP|fetch|network/i.test(e.message) ? TX('. Check the connection and try again.', '. Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
+  if (runId !== S.runId) return false;
+  const features = [], lon0 = (bb[1] + bb[3]) / 2; // what reaches into the circle and its margin (whole squares come)
+  for (const t of tiles) for (let f of t.f) {
+    if (!FM_SCENE.has(f.c)) continue;
+    const k = Math.round((lon0 - f.rings[0].pts[0][1]) / 360) * 360; // across the 180° meridian: next to the pin (a copy; the tile keeps its own)
+    if (k) f = { c: f.c, t: f.t, rings: f.rings.map((r) => ({ inner: r.inner, pts: r.pts.map((p) => [p[0], p[1] + k]) })) };
+    let s = 90, w = 1e9, n = -90, e = -1e9; for (const p of f.rings[0].pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+    if (n >= bb[0] && s <= bb[2] && e >= bb[1] && w <= bb[3]) features.push(f);
+  }
+  if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
+  setStatus('', 0.05); await tick();
+  S.farH = farHeightOf(features, bb);
+  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
+  return true;
+}

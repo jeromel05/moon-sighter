@@ -3,8 +3,9 @@ function bboxFor(lat, lon, r) { const m = r + 600, dlat = m / 111195, dlon = m /
 function dataInfo() {
   const el = $('dataInfo');
   if (!S.features) { el.innerHTML = S.baked ? TX('Built in: ', 'Eingebaut: ') + esc(TX(S.baked.builtin.label, S.baked.builtin.label.replace(' and ', ' und '))) + ' (' + esc(S.baked.built) + ')' + TX('. The other districts download once, the first time you search there.', '. Die anderen Bezirke werden einmalig geladen, wenn du dort zum ersten Mal suchst.') : TX('No map data loaded yet.', 'Noch keine Kartendaten geladen.'); return; }
-  const sc = S.scene || Core.buildScene(S.features, { defaultHeight: S.defH }), st = sc.stats, pct = st.buildings ? Math.round(100 * st.tagged / st.buildings) : 0;
-  el.innerHTML = '<b>' + st.buildings.toLocaleString(LOCALE) + '</b> ' + TX('buildings (', 'Gebäude (') + pct + TX('% with real heights)', '% mit echter Höhe)') + (st.trees ? ', <b>' + st.trees.toLocaleString(LOCALE) + '</b> ' + TX('trees', 'Bäume') : '') + '. ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
+  const sc = S.scene || Core.buildScene(S.features, { defaultHeight: defHNow() }), st = sc.stats, pct = st.buildings ? Math.round(100 * st.tagged / st.buildings) : 0;
+  const fh = S.far && S.farH ? ' ' + (S.farH.why === 'open' ? TX('The others count as nothing: open country.', 'Die übrigen zählen nicht: offenes Land.') : TX('The others count as ', 'Die übrigen zählen als ') + S.farH.h + ' m' + (S.farH.why === 'median' ? TX(', the median of the ' + S.farH.n + ' nearby with a height.', ', der Median der ' + S.farH.n + ' in der Nähe mit Höhe.') : S.farH.why === 'city' ? TX(' (a dense city).', ' (dichte Stadt).') : TX(' (a town).', ' (Ort).'))) : '';
+  el.innerHTML = '<b>' + st.buildings.toLocaleString(LOCALE) + '</b> ' + TX('buildings (', 'Gebäude (') + pct + TX('% with real heights)', '% mit echter Höhe)') + (st.trees ? ', <b>' + st.trees.toLocaleString(LOCALE) + '</b> ' + TX('trees', 'Bäume') : '') + '.' + fh + ' ' + esc(S.source.charAt(0).toUpperCase() + S.source.slice(1)) + '.' +
     (S.source.indexOf('Demo') >= 0 ? '<div class="warn">' + TX('Synthetic demo city, not real Berlin.', 'Erfundene Demo-Stadt, nicht das echte Berlin.') + '</div>' : '');
   $('btnSave').classList.toggle('hide', S.source.indexOf('Demo') >= 0 || !!S.baked || NATIVE); // the hosted viewer and the app cannot save files
 }
@@ -14,15 +15,19 @@ async function idb(op, key, val) {
       const rq = indexedDB.open('moonspots', 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
       rq.onerror = () => res(null);
-      rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'); const r = op === 'get' ? st.get(key) : st.put(val, key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); tx.onerror = () => res(null); } catch (e) { res(null); } };
+      rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'); const r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); tx.onerror = () => res(null); } catch (e) { res(null); } };
     } catch (e) { res(null); }
   });
 }
-function buildSceneNow() { S.scene = Core.buildScene(S.features, { defaultHeight: S.defH, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = S.defH; S.sceneVer = (S.sceneVer || 0) + 1; }
+// the height of a building without one: Settings' in Berlin, outside it the average where the pin is (06-streets.js)
+const defHNow = () => (S.far ? farHeight() : S.defH);
+function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.sceneVer = (S.sceneVer || 0) + 1; }
+// the scene and its spots are drawn on the map only in the projection they were built in (Berlin's, for the app's own data)
+const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
-  S.bakedKey = (extra && extra.bakedKey) || '';
+  S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far);
   S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
   buildSceneNow();
   dataInfo();
@@ -56,6 +61,14 @@ $('file').onchange = async () => {
   $('file').value = '';
 };
 $('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), TX('Demo city (synthetic)', 'Demo-Stadt (erfunden)'), false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
+// a file's bytes ({ ok, status, buf }), given up after ms, body included (a connection that hangs must not hold a search
+// or the terrain forever); a timeout is a TypeError, like no connection
+async function fetchBytes(url, opts, ms) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); return { ok: r.ok, status: r.status, buf: r.ok ? await r.arrayBuffer() : null }; }
+  catch (e) { throw ctl.signal.aborted ? new TypeError(TX('no answer (timed out)', 'keine Antwort (Zeitüberschreitung)')) : e; }
+  finally { clearTimeout(to); }
+}
 async function fetchJSON(url, opts, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 150000);
   try { const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return await r.json(); }

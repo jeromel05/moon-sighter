@@ -20,9 +20,9 @@ module.exports = [
     const c = urls.filter((u) => new URL(u).pathname === '/clouds.json');
     return (c.length >= 1 && c.every((u) => u.split('?')[1].startsWith(GRID))) || 'forecast requests: ' + c.join(' ');
   } },
-  { requests: true, label: 'a district download names only its file', expect: (urls) => {
-    const p = urls.filter((u) => u.includes('/host/'));
-    return (p.length >= 1 && p.every((u) => /\/host\/packs\/[a-z-]+\.ndjson\.gz$/.test(u))) || 'pack requests: ' + p.join(' ');
+  { requests: true, label: 'a district download names only its file (and terrain only its square)', expect: (urls) => {
+    const p = urls.filter((u) => /^https?:/.test(u) && new URL(u).pathname.startsWith('/host/')); // (the page's own address names the test hosts)
+    return (p.length >= 1 && p.some((u) => /\/host\/packs\//.test(u)) && p.every((u) => /\/host\/packs\/[a-z-]+\.ndjson\.gz$/.test(u) || /\/host\/terrain\/[NS]\d\d[EW]\d{3}\.bin\.gz$/.test(u))) || 'pack requests: ' + p.join(' '); // a district's file, or a terrain square's
   } },
   { requests: true, label: 'no request contains the position', expect: (urls) => !urls.some((u) => u.includes('50123') || u.includes('41234')) || 'position sent' },
   { eval: "JSON.stringify(Object.assign({}, localStorage))", label: 'stored settings hold no position', expect: (v) => !/50123|41234/.test(v) || 'position stored' },

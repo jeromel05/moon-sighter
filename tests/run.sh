@@ -7,7 +7,7 @@
 # default 24 Nov 2026 21:00 Berlin time: full moon, dark; the same every run, so results do not depend on the clock).
 # Exits 1 if any test fails.
 cd "$(dirname "$0")" || exit 2
-QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp gestures calendar live find"
+QUICK="search german packs downloads sun events clouds sky skylines now location direction tabs layout privacy webapp gestures calendar live find place world terrain streets streets-edges"
 FULL="$QUICK lists race timeline dates playback captions perf"
 case "${1:-quick}" in quick) LIST=$QUICK;; full) LIST=$FULL;; *) LIST="$*";; esac
 JOBS=${JOBS:-4}; OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"; rm -f "$OUT/failed"; start=$(date +%s)
@@ -18,7 +18,7 @@ SITE=$(mktemp -d); NOW=$FAKE_NOW node make-site.js "$SITE" > /dev/null || exit 1
 HTTP=$((8800 + RANDOM % 900)); python3 serve.py $HTTP "$SITE" & SRV=$!; disown $SRV
 trap 'kill $SRV 2>/dev/null; rm -rf "$SITE"' EXIT
 for i in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$HTTP/tiles/index.json" && break; sleep 0.2; done
-URL="http://127.0.0.1:$HTTP/?cloudapi=http://127.0.0.1:$HTTP/clouds.json&geoapi=http://127.0.0.1:$HTTP/geo.json"
+URL="http://127.0.0.1:$HTTP/?cloudapi=http://127.0.0.1:$HTTP/clouds.json&geoapi=http://127.0.0.1:$HTTP/geo.json&terrainapi=http://127.0.0.1:$HTTP/host/terrain/&tilesapi=http://127.0.0.1:$HTTP/host/ofm/"
 
 port=$((9400 + RANDOM % 400))
 for t in $LIST; do

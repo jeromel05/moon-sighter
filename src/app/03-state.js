@@ -14,16 +14,54 @@ const S = {
   body: 'moon', dark: true, date: '', mode: 'now', cand: null, hor: null, track: null, vis: null, tIdx: 0, sel: -1, edge: null,
   view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, nightsAll: false, pending: true, runId: 0, nights: null, busy: false
 };
-// one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
-const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
+// The place the sky is worked out for: where the observer is (events, clouds, the compass), its time zone (every clock
+// time and date on screen) and its hemisphere. Within 60 km of central Berlin it is Berlin; elsewhere it follows the pin
+// (placeFollow in 16-place.js). On a test server, ?place=lat,lon,zone starts the pin and the place there, in that zone.
+const HOME = { lat: 52.52, lon: 13.405, tz: 'Europe/Berlin', name: 'Berlin' };
+const kmTo = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(a))); };
+const PLACE = (() => {
+  const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('place'), m = q && q.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),([\w/+-]+)$/);
+  return m && Core.setZone(m[3]) ? { test: true, home: false, lat: +m[1], lon: +m[2], tz: m[3], name: '', zl: Tz.zoneAt(+m[1], +m[2]) } : Object.assign({ test: false, home: true, zl: HOME.tz }, HOME);
+})();
+if (PLACE.test) { S.lat = PLACE.lat; S.lon = PLACE.lon; }
+const south = () => PLACE.lat < 0; // seasons, the moon's lit side and the leaves follow the hemisphere
+const placeName = () => PLACE.name || TX('here', 'hier'); // the observer's label in the 3D views
+// The map's projection: flat, in metres east and north of a centre (the same formula as the scene). Near Berlin (within
+// 150 km of it) the centre is Berlin's, fixed, which the map data, the base map and the spots are all worked out in; far
+// from it the centre is the place, and moves when the pin goes 100 km from it (mapFollow, 16-place.js). Longitudes are
+// taken the short way round, so the map works across the 180° meridian. homeXY / homeLL are always Berlin's.
+const MP = (() => {
+  const ky = 6371008.8 * Math.PI / 180, R = Math.PI / 180, w = (a) => ((a % 360) + 540) % 360 - 180, m = { lat0: 52.5, lon0: 13.4, kx: ky * Math.cos(52.5 * R), ky, home: true, ver: 0 };
+  const kxH = m.kx; m.homeXY = (la, lo) => [(lo - 13.4) * kxH, (la - 52.5) * ky]; m.homeLL = (x, y) => [52.5 + y / ky, 13.4 + x / kxH];
+  m.set = (lat0, lon0, home) => { Object.assign(m, { lat0, lon0, kx: ky * Math.max(0.05, Math.cos(lat0 * R)), home }); m.ver++; }; // (not 0 at a pole)
+  m.toXY = (la, lo) => [w(lo - m.lon0) * m.kx, (la - m.lat0) * ky]; m.toLL = (x, y) => [m.lat0 + y / ky, w(m.lon0 + x / m.kx)];
+  return m;
+})();
 let OV = null; // overview base map of the built-in region (main streets, parks, water)
 const two = (n) => (n < 10 ? '0' : '') + n;
 const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };
 const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* pointer already gone */ } };
 const compass = (az) => (GER ? ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'] : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'])[(Math.round(az / 22.5) % 16 + 16) % 16];
 function addDays(str, n) { const [y, m, d] = str.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-function nightWindow(str) { const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number); return [Core.berlinToUTC(y, m, d, 16, 0), Core.berlinToUTC(n[0], n[1], n[2], 8, 0)]; }
-function tonightStr() { const p = Core.berlinParts(Date.now()); let s = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 9 ? addDays(s, -1) : s; }
+// The night: from 16:00, or from dusk (the sun 6° down) on the hour before it if that is earlier, to 08:00, or to the
+// hour after dawn if that is later, never past noon on either side. Berlin's nights are always 16:00–08:00 (dusk comes
+// after 16:30, dawn before 07:45); in the far north in winter the night starts after lunch, and in the polar night it is
+// noon to noon. Where the sun stays up (or never sinks 6°), the night is still 16:00–08:00: the moon may show in a light sky.
+function nightWindow(str, lat = S.lat, lon = S.lon) {
+  const [y, m, d] = str.split('-').map(Number), n = addDays(str, 1).split('-').map(Number), H = 3600000, STEP = 600000;
+  const noon0 = Core.localToUTC(y, m, d, 12, 0), noon1 = Core.localToUTC(n[0], n[1], n[2], 12, 0), dark = (t) => Astro.sunPos(t, lat, lon).alt < -6;
+  let a = Core.localToUTC(y, m, d, 16, 0), b = Core.localToUTC(n[0], n[1], n[2], 8, 0);
+  // dusk falls between the last light sample and the first dark one: the hour before the light one; dawn likewise
+  for (let t = noon0; t < a; t += STEP) if (dark(t)) { a = noon0 + Math.floor(Math.max(0, t - STEP - noon0) / H) * H; break; }
+  for (let t = noon1; t > b; t -= STEP) if (dark(t)) { b = noon1 - Math.floor(Math.max(0, noon1 - t - STEP) / H) * H; break; }
+  return [a, b];
+}
+// the night under way or coming: last night's until 09:00 (an hour after Berlin's nights end), or until last night's window
+// ends if that is later (the far north in winter, where it can run to noon); then tonight's. At the place, in its zone.
+function tonightStr() {
+  const now = Date.now(), p = Core.localParts(now), s = p.y + '-' + two(p.m) + '-' + two(p.d), y = addDays(s, -1);
+  return p.h < 9 || (p.h < 12 && now < nightWindow(y, PLACE.lat, PLACE.lon)[1]) ? y : s;
+}
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
 // map, its curve on the timeline and in the spot chart and 3D, the compass when facing it, "visible"): light teal for the moon
@@ -42,17 +80,19 @@ const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18
 // sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
 function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }
 const isSun = () => S.body === 'sun', Bd = () => BODY[S.body];
-function todayStr() { const p = Core.berlinParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function todayStr() { const p = Core.localParts(Date.now()); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function curDay() { return isSun() ? todayStr() : tonightStr(); }
 // daytime: from an hour before sunrise to an hour after sunset, on whole hours
 function dayWindow(str) {
-  const [y, m, d] = str.split('-').map(Number), t0 = Core.berlinToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
-  for (let i = 0; i <= 144; i++) { const t = t0 + i * 600000; if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; } }
+  const [y, m, d] = str.split('-').map(Number), t0 = Core.localToUTC(y, m, d, 0, 0), H = 3600000; let a = -1, b = -1;
+  const t1 = Core.localToUTC(...addDays(str, 1).split('-').map(Number), 0, 0); // the next midnight (23 or 25 hours away on a clock-change day)
+  for (let t = t0; t <= t1; t += 600000) if (Astro.sunPos(t, S.lat, S.lon).alt > -0.27) { if (a < 0) a = t; b = t; }
   if (a < 0) return [t0 + 8 * H, t0 + 16 * H];
-  return [t0 + Math.floor((a - t0) / H - 1) * H, t0 + Math.ceil((b - t0) / H + 1) * H];
+  return [Math.max(t0, t0 + Math.floor((a - t0) / H - 1) * H), Math.min(t1, t0 + Math.ceil((b - t0) / H + 1) * H)]; // the midnight sun: the whole day
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
-function trackFor(ds) { const [st, en] = winFor(ds); return Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); }
+// the night's (or day's) track; hz: the terrain's horizon in its direction at each step (16-terrain.js), when there is one
+function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 // the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
 // size there, and showTab draws it once its tab opens.
@@ -72,7 +112,7 @@ function setStatus(msg, pct) {
 }
 // the floating search button shows while the pin has no results yet
 function updateGo() {
-  const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending));
+  const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
 function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }

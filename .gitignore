@@ -9,15 +9,17 @@ moonspots-release.properties
 
 # copied in by android-app/build.sh
 android-app/www/index.html
-
 # downloaded raw data and generated files
 tools/bake/raw/
 tools/bake/*.osm.pbf
 tools/starcat.json
+tools/world/raw/
 venv/
-
 # test output
 tests/chrome-prof*/
 tests/*.png
 tools/bake/failed.txt
 tools/bake/*.log
+tools/terrain/raw/
+tools/terrain/out/
+tools/terrain/build.log

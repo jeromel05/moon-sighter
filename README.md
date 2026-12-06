@@ -2,15 +2,15 @@
   <img src="docs/logo.png" width="128" alt="Moon spots logo: a full moon beside the Berlin TV tower">
 </p>
 
-<h1 align="center">Moon spots Berlin</h1>
+<h1 align="center">Moon spots</h1>
 
 <p align="center">
   <b>Where in the city can you actually see the moon tonight? And where is it sunny right now?</b><br>
-  For every street, path and park across Berlin and Potsdam, and in the towns around them, the app works out whether buildings and trees hide the moon or the sun, minute by minute.
+  For every street, path and park across Berlin and Potsdam, and in the towns around them, the app works out whether buildings and trees hide the moon or the sun, minute by minute. Anywhere else on earth it plans the night sky: the moon's and the sun's times, the nights ahead, sky events, the stars and the cloud forecast, in the place's own time.
 </p>
 
 <p align="center">
-  Runs on your phone, works offline · all of Berlin and Potsdam, one area at a time · English and German · one HTML file · Android app, and a web app for iPhone
+  Runs on your phone, works offline · all of Berlin and Potsdam, one area at a time · the sky anywhere on earth · English and German · one HTML file · Android app, and a web app for iPhone
 </p>
 
 ---
@@ -24,6 +24,8 @@ Four tabs at the bottom keep each part on its own screen: **Map** (the map, the 
 Type a street, neighbourhood or town in the field at the top of the map, or tap the map to drop the pin, or use the location button. As you type, the search runs on the phone, over the street and place names of the app's own map, and sends nothing: "Oranienstraße 25" finds Oranienstraße (house numbers are not in the map data), and of several streets with one name the nearest comes first. For more, **Search online** (the last line of the results, or Enter when nothing matched) asks OpenStreetMap's Nominatim, which also knows parks, house numbers, stations and cafés. Only then does what you typed leave the phone, with the outline of the app's whole area, never your position. **Settings → Start at my location** opens the app where you are (your location stays on the phone). The app always opens at the current date and time. The dashed circle shows the search area (1 km by default). The small compass in the corner shows which way the moon is at the chosen time. Then tap **Find moon spots here**.
 
 Kreuzberg, north Neukölln and Friedrichshain are built into the app. Zoom out to see Berlin's twelve districts, Potsdam and the towns within about 10 km of them (Falkensee, Teltow, Bernau, Königs Wusterhausen and the rest of the commuter belt). The first time you search in another area, the app offers to download its map data (4 to 14 MB). After that it works offline there too. Areas that are not on the phone yet are shaded darker. As you zoom in, the map names the neighbourhoods and towns, then the main streets, then the side streets. In Settings, the areas outside Berlin are listed under *Around Berlin*, named after their biggest towns and their county.
+
+Outside Berlin and the land around it, the streets and buildings come from [OpenFreeMap](https://openfreemap.org)'s map tiles (OpenStreetMap data), so the map shows the streets and the spot search works there too. The app asks once before it loads them (each request names a square of about 3 km where the map is looked at), keeps the tiles on the device, and Settings → *Streets and buildings outside Berlin* changes the answer; with it off, the app shows the sky only ("Sky only: the street map is off"). There are no trees in those tiles, and a building without a height counts as the median of those nearby that have one (else 15 m in a dense city, 9 m in a town), and in the open country as nothing. Before a search, *Coming nights* shows how long the moon or sun is up over the hills at the pin, in the open, and the map draws the line toward it from the pin. The rest of the app works for any place. The map shows the world (Natural Earth's land, lakes and borders) with its towns, zooms out to the whole earth, and the search field finds any town of 15,000 people or more by its own, English or German name. The timeline, the nights ahead, the events, the 3D sky (with as many stars as the sky there shows), the cloud forecast and the compass all follow the place. Times and dates are the place's own: when that is not the phone's clock, the date says whose it is ("Sydney time").
 
 <p align="center">
   <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Berlin with the twelve districts named, the pin in Kreuzberg and the Find moon spots here button">
@@ -114,15 +116,15 @@ Trees in leaf count as shade from late April to early November. With the forecas
 
 ### 8. Sky events and clouds
 
-The **Events** tab lists the year ahead for Berlin, by month, each under the day it happens (a moment in the small hours under both days of its night: "Sun 13 – Mon 14 Dec"); a dot on the tab marks a rare one (see below) within the next week. Tap an event to read more about it: its Wikipedia article, or for an eclipse its page on timeanddate.com, with the times and an animation for Berlin. The icon on the left is not part of the link: a meteor shower's (☄) plays its shooting stars over the whole app: the screen dims and meteors stream from the shower's radiant, now and then a fireball, with a card saying when and how many to expect, a link to its article and **Close**. The first time you open the tab each day in the three days before a peak, a short burst plays with a note ("☄ Geminids in 2 nights").
+The **Events** tab lists the year ahead for the place (Berlin, or wherever the map is), by month, each under the day it happens (a moment in the small hours under both days of its night: "Sun 13 – Mon 14 Dec"); a dot on the tab marks a rare one (see below) within the next week. Tap an event to read more about it: its Wikipedia article, or for an eclipse its page on timeanddate.com, with the times and an animation for Berlin. The icon on the left is not part of the link: a meteor shower's (☄) plays its shooting stars over the whole app: the screen dims and meteors stream from the shower's radiant, now and then a fireball, with a card saying when and how many to expect, a link to its article and **Close**. The first time you open the tab each day in the three days before a peak, a short burst plays with a note ("☄ Geminids in 2 nights").
 - full moons and supermoons, and the dark nights around each new moon;
-- lunar eclipses, and solar eclipses as seen from Berlin, with how much of the sun is covered;
+- lunar eclipses, and solar eclipses as seen from there, with how much of the sun is covered;
 - the moon passing close to a planet or a bright star, planets meeting each other, and a planet by a bright star (Mars near Regulus) or among the Pleiades;
 - oppositions of Mars, Jupiter and Saturn, and the best evenings or mornings for Mercury and Venus;
 - meteor showers, with an honest estimate of how many you might catch from a city park, given the moon;
 - in sun mode: solstices, equinoxes and solar eclipses.
 
-The rarer ones carry a line on how often they happen and when the last one was, worked out from the past 20 years (eclipses as seen from Berlin): "About every 3 years from Berlin · last one 3 years ago". Those that come about every 1½ years or less often (eclipses, Mars at opposition, two planets passing very close) are highlighted and marked **Rare**; supermoons come about twice a year, so they only get the line.
+The rarer ones carry a line on how often they happen and when the last one was, worked out from the past 20 years (eclipses as seen from the place): "About every 3 years from here · last one 3 years ago". Those that come about every 1½ years or less often (eclipses, Mars at opposition, two planets passing very close) are highlighted and marked **Rare**; supermoons come about twice a year, so they only get the line.
 
 The cloud and rain forecast for the next 16 days appears in several places:
 - as a band along the top of the timeline: thin high cloud (which the moon usually shines through) pale on top, thick low and mid cloud below, paler or stronger with the amount. Overcast and fog, which hide the moon, turn the band solid night blue, like a sky without a moon (never yellow, which is the sun's). Rain shows as short blue streaks below it (the likelier, the stronger);
@@ -153,19 +155,25 @@ The eye button on the map (also under **Settings**) switches to **red night mode
 | --- | --- |
 | **Moon and sun** | Positions from Meeus's lunar theory (*Astronomical Algorithms*), corrected for parallax and refraction. Matches PyEphem to within 0.01°. |
 | **Planets** | Mercury to Saturn from JPL's Keplerian elements, with brightness after Meeus. Checked against PyEphem to within 0.07°. |
-| **Stars** | 79 bright stars and 20 well-known figures, positions from PyEphem for this epoch. |
-| **Buildings** | Shapes from OpenStreetMap (Geofabrik's Brandenburg extract, which includes Berlin). In Berlin, heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Outside Berlin, heights are measured ones from Brandenburg's 3D building model (LoD2), which covers 80 to 90 % of OpenStreetMap's buildings there and takes precedence over OpenStreetMap's tags. A building with no height anywhere is guessed: sheds, garages and anything under 40 m² 3 to 3.5 m, a house 8.5 m, anything else the default height in Settings (18 m). Roof shapes are not modelled. |
-| **Trees** | In Berlin, height and crown width of every street and park tree from Berlin's tree register. Outside Berlin, OpenStreetMap's single trees (far fewer; forests are not modelled anywhere). Deciduous trees count as in leaf from 20 April to 10 November; conifers count all year. |
+| **Stars** | 94 bright stars over the whole sky and 25 well-known figures, northern and southern (the Southern Cross, the Pointers), positions from PyEphem and the Yale Bright Star Catalogue for this epoch; and the catalogue's 1,528 other stars to magnitude 5 (`tools/faint-stars.js`), shown only where the sky is dark enough for them. |
+| **Buildings** | Shapes from OpenStreetMap (Geofabrik's Brandenburg extract, which includes Berlin). In Berlin, heights mostly come from a floor count (OpenStreetMap's, or Berlin's ALKIS building register where OpenStreetMap has none), which covers about 97 % of buildings. A floor count becomes a height using the median of the 1,654 Berlin buildings that have both a floor count and a measured height: an old five-storey block is 21 m, while six to ten floors (mostly post-war) are about 3.2 m each. Around Berlin, heights are measured ones from Brandenburg's 3D building model (LoD2), which covers 80 to 90 % of OpenStreetMap's buildings there and takes precedence over OpenStreetMap's tags. A building with no height anywhere is guessed: sheds, garages and anything under 40 m² 3 to 3.5 m, a house 8.5 m, anything else the default height in Settings (18 m). Further away the buildings come from OpenFreeMap's zoom-14 tiles (OpenStreetMap's height or floor count, as OpenMapTiles' `render_height`); one without a height counts as the median of the buildings within the search area that have one (if 25 or more do: 8 m in Kitzbühel or a Munich suburb, 15 m in central Lisbon, 22 m in Paris), else 15 m where buildings cover a quarter of the ground and 9 m elsewhere, and as nothing where they cover under 3 % (open country). Roof shapes are not modelled. |
+| **Trees** | In Berlin, height and crown width of every street and park tree from Berlin's tree register. Outside Berlin, OpenStreetMap's single trees (far fewer; forests are not modelled anywhere). Deciduous trees count as in leaf from 20 April to 10 November (six months later in the southern hemisphere, all year in the tropics); conifers count all year. |
 | **Spots** | Along streets, on both pavements: 3 m in front of the buildings (at most 12 m from the middle of the street; 7 m where there are no buildings), so the sunny and the shaded side of a street show separately. Along paths and bridges, in the middle; in parks and squares, on a grid. On the map the results are drawn as one field of light. Along a street or path, each point takes the value of its nearest spot, in an even band about a pavement wide, so a stretch with the same result is one uniform band and the two sides of a street stay apart. In a park, the grid points are blended, the nearest counting most, so a lit area stays lit until a dark point says otherwise. Buildings stay dark and shade is the plain map. |
 | **Skylines** | From each spot, the highest obstacle in each of 720 directions (every 0.5°) out to 600 m, measured from 1.6 m eye height. A spot sees the moon when its whole disc clears that skyline, and is in the sun when the sun's centre does. |
-| **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates assume a limiting magnitude of about 4 in a dark corner of a park, less with the moon up. |
-| **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin; the nearest point is used. Refreshed at most every two hours. |
+| **Events** | Worked out on the phone. Eclipse shadow sizes and contact times follow Meeus; the totality times for 7 Sep 2025 match the published ones to the minute. Meteor rates follow how dark the sky is: a limiting magnitude of about 4.2 in a dark corner of a city park, up to 6.5 under a dark sky, less with the moon up. |
+| **Places** | The time zone of any place from tz-lookup (CC0, built from timezone-boundary-builder): the same clock as GeoNames at 499 of 500 sample towns. A town picked in the search keeps its GeoNames zone. Towns: GeoNames' 31,800 places of 15,000 people or more; the world map: Natural Earth 1:50m (`tools/world.js` builds both into `tiles/world.json`, 0.7 MB compressed). |
+| **Terrain** | Hills and mountains out to 150 km from a 30″ grid (about 0.9 km), with the earth's curvature and refraction (k = 0.13), from 2 km out; the moon or sun is up once it clears them, and every spot's skyline is at least the terrain's. The grid comes from the Terrain Tiles (AWS open data: SRTM, GMTED2010, ETOPO1 and national models), resampled by `tools/terrain.js` into 5° squares (1,067 with land, 171 MB; 0.16 MB each on average); Berlin's two are built in, the rest come from a static site of their own, once per square. Peaks come out 100–300 m low; nothing nearer than 2 km counts. |
+| **Sky brightness** | Estimated from the towns within 300 km (Walker's law, each town's glow capped at what a town centre of its size measures): central Berlin, Sydney and Munich are city skies (stars to about magnitude 3), Potsdam, Princeton and Tromsø town skies, the Black Forest countryside, the outback and the Scottish Highlands dark skies. Settings → Sky at night sets it by hand. |
+| **Clouds** | Hourly total, low, mid and high cloud, visibility and sunshine from [Open-Meteo](https://open-meteo.com) (which uses DWD's ICON models over Germany), for a fixed 3 × 3 grid over Berlin, and elsewhere a 3 × 3 grid over a square of half a degree (about 55 km) around the place, the same for everyone in it; the nearest point is used. Refreshed at most every two hours. |
 | **Map data** | 3,274 tiles of about 1 km covering Berlin, Potsdam and everything within 10 km of them, grouped into 21 packs: one per Berlin district, one for Potsdam and one for each county's part of the region (4 to 14 MB compressed, 182 MB in all). Spots near the outer edge of the region are marked as such, as buildings beyond it are not in the data. |
 
-**Privacy.** Everything is calculated on your device, and your location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes these requests, and none contains anything about you:
+**Privacy.** Everything is calculated on your device, and your exact location is never sent or stored. The full policy for app users is in [PRIVACY.md](PRIVACY.md) ([Deutsch](PRIVACY.de.md)). The app makes these requests:
 - **The web app itself** (the iPhone version): the page and its built-in map data from GitHub Pages, checked for a newer version when it opens online.
 - **Map data packs:** a fixed file per area on a static site. The request names the area and nothing else.
-- **Cloud and rain forecast:** for the same nine fixed points across Berlin on every phone. It can be turned off in Settings, and then the built-in districts need no network at all.
+- **Cloud and rain forecast:** around Berlin for the same nine fixed points on every phone; elsewhere, only after the user agrees once, for nine points over a square of about 55 km around the place on the map, the same for everyone in it (Play's Data safety form calls that approximate location). It can be turned off in Settings, and then the built-in districts need no network at all.
+- **Search online** (Nominatim), only on a tap: what was typed and the app's language, nothing else.
+- **Terrain** away from Berlin: one 5° square (about 550 × 350 km) at a time from the data site, kept on the device. It can be turned off in Settings.
+- **Streets and buildings** outside Berlin (OpenFreeMap), only after the user agrees once: map tiles where the map is looked at, always as whole squares of about 3 × 3 km (four building tiles together), kept on the device (up to 80 MB).
 - **Google Maps:** opened only when you tap *Google Maps* on a spot, with that spot's coordinates.
 
 Like any website, these services see the phone's IP address and the browser's standard information (Android and browser version, phone model).
@@ -192,9 +200,9 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | --- | --- |
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
-| `src/engine/` | `astro.js` (moon, sun and planet positions) and `core.js` (map data, skylines, visibility); also used by the Node tools |
+| `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass), `tz.js` (the time zone of any place, from tz-lookup), `terrain.js` (the horizon of hills and mountains) and `mvt.js` (OpenFreeMap's vector map tiles into the app's map data); also used by the Node tools |
 | `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
-| `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map. `tiles` at the root links here. |
+| `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map, and `world.json`, the world map and its towns. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
 | `web/` | The web app's files (iPhone version): `manifest.webmanifest`, the icons, and `sw.js`, the service worker that keeps the app and the tiles it used for offline use |
 | `tools/bake/` | The data pipeline: `grid.json` (the tile grid, the region and the built-in area), `osm_split.py`, `region.js`, `urls.js`, `dl.sh`, `lod2.js` (with `utm.js`), `areas.js` (the packs and the outlines on the map) |
@@ -202,6 +210,11 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
+| `tools/faint-stars.js` | Adds the fainter stars (to magnitude 5) from the Yale Bright Star Catalogue to `12-stars.js` |
+| `tools/terrain.js`, `publish-terrain.sh` | Build the terrain (5° squares at 30″ from the Terrain Tiles; the downloads stay in `tools/terrain/raw`) and publish it to the data site, under `terrain/` |
+| `tools/world.js` | Builds `tiles/world.json` (Natural Earth, GeoNames) and `src/engine/tz.js` (tz-lookup); the downloads stay in `tools/world/raw` |
+| `docs/global-plan.md` | The plan for taking the app to the whole world, and how far it has got |
+| `docs/limitations.md` | What the app does not do, or only roughly, and what would fix it |
 | `tools/icon.js <outDir>` | Draws the app icons |
 | `tools/build.js` | Joins `src/` into `index.html`; `--check` tells whether `index.html` is up to date |
 | `tests/` | Engine tests, browser tests and their test site (see below) |
@@ -252,12 +265,12 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 
 ### Tests
 
-**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, the leaf season, skylines and visibility.
+**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, 14 other time zones around every switch (half-hour and 45-minute zones, switches at midnight, Lord Howe's half-hour summer time), the leaf season in both hemispheres, the World Magnetic Model against NOAA's 100 test values, the time zone of any place against 500 GeoNames towns, skylines and visibility.
 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app
+tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world, the terrain
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -274,10 +287,13 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `tabs` | switching tabs, the back button, each tab keeping its scroll position, playback pausing behind a hidden tab |
 | `calendar` | the Events tab: each row a link to a page about the event, a planet by a bright star, the dot only for a rare event within a week, shooting stars for a meteor shower (with reduced motion too) |
 | `live` | the timeline following the clock until moved, "Now", the next night in the morning; the coming nights' lit share and best time |
-| `find` | finding a street or place by name: abbreviations, umlauts, house numbers, the nearest of several streets of one name, the keyboard, no request while typing; online when asked (a stand-in for Nominatim): parks and addresses, one request with what was typed and the whole area but never the pin, places outside the area left out |
+| `find` | finding a street or place by name: abbreviations, umlauts, house numbers, the nearest of several streets of one name, the keyboard, no request while typing; online when asked (a stand-in for Nominatim): parks and addresses, one request with what was typed and nothing else (no area, never the pin), places anywhere; the towns of the world by their own, English and German names, picking one making it the place in its own zone |
 | `gestures` | pinch and wheel zoom about the fingers and pointer, a two-finger tap, the timeline and the lists from the keyboard |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop; a small phone (320 × 568) and a browser toolbar hiding |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
+| `place` | places away from Berlin (a test-only `?place=lat,lon,zone`): Sydney, Adelaide, Singapore, Tromsø and Fiji in their own time zones; nights from dusk in the polar night and under the midnight sun; seasons, phase glyphs, the spot chart and the 3D sky the southern way round; the Southern Cross; the compass's declination; the forecast cell; Berlin unchanged |
+| `world` | the place following the pin: Sydney, the Blue Mountains, Auckland across the date line, Badajoz and Elvas across a zone border, and back to Berlin; its zone, name, tonight, events and forecast cell; the old spots cleared and no search where there is no data; the map's projection following, the world map zoomed out, a tap on Tokyo, Fiji across 180°; nothing sent or stored holding the pin; how dark the sky is, the faint stars and meteors under it, and the setting |
+| `terrain` | hills and mountains: Berlin's terrain built in (nothing fetched, flat), the spots' skylines raised to it; Kitzbühel among the Alps (one square fetched, named by its corner, kept on the device), the moon rising later over the mountains, "behind the hills", the timeline and the 3D sky; a square that cannot be fetched (a flat horizon, said plainly); Settings off and on |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
@@ -286,7 +302,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 
 ## Data and credits
 
-- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Outside Berlin through [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/); the test tiles in `tests/fixtures/ofm` are theirs too.
 - Building heights and trees in Berlin: Geoportal Berlin, ALKIS and Baumbestand, [Datenlizenz Deutschland – Zero – 2.0](https://www.govdata.de/dl-de/zero-2-0).
 - Building outlines and heights in Brandenburg: © GeoBasis-DE/LGB, 3D-Gebäudemodelle LoD2, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) (data changed: reduced to each building's ground outline and measured height).
 - Weather data by [Open-Meteo.com](https://open-meteo.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
