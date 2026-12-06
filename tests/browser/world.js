@@ -4,6 +4,10 @@
 const L = require('./lib');
 const DEV_OFF = '-new Date().getTimezoneOffset()'; // the browser's own UTC offset now (minutes)
 const placeNow = "[__ev.place.home, __ev.place.tz, __ev.place.name, __ev.place.lat, __S.date, document.getElementById('dateLabel').textContent, document.getElementById('zoneLbl').classList.contains('hide') ? '' : document.getElementById('zoneLbl').textContent]";
+// the map's projection and what the names layer wrote: [home?, its centre, places named]
+const mapNow = "drawMap(); [__ev.mp.home, Math.round(__ev.mp.lat0 * 100) / 100, Math.round(__ev.mp.lon0 * 100) / 100, __ev.names.n ? __ev.names.n.places : 0]".replace('drawMap()', '__ev.drawMap()');
+// tap the map where a place is (as a finger would), from the map's own projection and view
+const tapAt = (lat, lon) => ({ eval: `const cv = document.getElementById('map'), r = cv.getBoundingClientRect(), V = __S.view, [x, y] = __ev.mp.toXY(${lat}, ${lon}), W = cv.clientWidth, H = parseFloat(cv.style.height); const px = r.left + (x - V.cx) * V.scale + W / 2, py = r.top + H / 2 - (y - V.cy) * V.scale; for (const t of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, { clientX: px, clientY: py, pointerType: 'touch', pointerId: 7, bubbles: true })); await new Promise((res) => setTimeout(res, 300)); [Math.round(px - r.left), Math.round(py - r.top)]` });
 const searchState = "[!!__S.cand, document.getElementById('topCard').classList.contains('hide'), document.getElementById('nightsCard').classList.contains('hide'), document.getElementById('go').classList.contains('gone'), __ev.dataHere()]";
 module.exports = [
   ...L.ready, { wait: '__ev.world.towns && __ev.world.land', label: 'world data loaded', ms: 30000 },
@@ -20,13 +24,25 @@ module.exports = [
   { eval: "document.getElementById('dateLabel').parentElement.title || 'no title (the browser is on Sydney time)'", label: 'the date says whose clock it shows', expect: (v) => /Sydney time \(UTC\+11\)|browser is on Sydney time/.test(v) || v },
   { eval: "document.querySelector('#tNow b').textContent", label: 'the timeline is at 07:00 Sydney time', expect: (v) => v === '07:00' || v },
   { eval: searchState, label: 'Sydney: the old spots are gone, no search button', expect: (v) => (!v[0] && v[1] && v[2] && v[3] && !v[4]) || v },
+  { sleep: 700 }, { eval: mapNow, label: 'the map is centred on Sydney, and names it', expect: (v) => (v[0] === false && v[1] === -33.87 && v[2] === 151.21 && v[3] >= 1) || v },
   { shot: 'sydney-map', clipFrom: 'mapCard' },
+  // the whole earth: zoom out, and tap Tokyo on it; the place goes there and the map is re-centred, the pin where it was tapped
+  { eval: "__S.view.scale = 1.2e-5; __S.view.cx = 0; __S.view.cy = 0; __ev.drawMap(); 1" }, { shot: 'world-map', clipFrom: 'mapCard' },
+  { eval: mapNow, label: 'zoomed out: the biggest towns named', expect: (v) => (v[3] >= 5) || v },
+  tapAt(35.68, 139.76),
+  { eval: "const [x, y] = __ev.mp.toXY(__S.lat, __S.lon), V = __S.view, cv = document.getElementById('map'); [__ev.place.tz, __ev.place.name, __ev.mp.home, Math.round(__ev.mp.lat0), Math.round((x - V.cx) * V.scale + cv.clientWidth / 2), Math.round(parseFloat(cv.style.height) / 2 - (y - V.cy) * V.scale)]",
+    label: 'tapped Tokyo on the world map: the place and the map go there, the pin under the finger', expect: (v) => (v[0] === 'Asia/Tokyo' && v[1] === 'Tokyo' && v[2] === false && v[3] === 36) || v },
+  // Fiji, astride the 180° meridian: centred on Taveuni (179.9°W), the islands on both sides are drawn whole
+  L.pin(-16.83, -179.93), { sleep: 700 }, { eval: "__S.view.scale = 0.0015; __ev.drawMap(); [__ev.place.tz, __ev.mp.lon0]", label: 'Fiji', expect: (v) => (v[0] === 'Pacific/Fiji' && v[1] === -179.93) || v },
+  { shot: 'fiji-map', clipFrom: 'mapCard' },
+  L.pin(-33.8688, 151.2093),
   // its events: the seasons the southern way round
   { wait: '__ev.list() && __ev.list().length > 10', label: 'events worked out for Sydney', ms: 90000 },
   { eval: "__ev.list().filter((e) => e.icon === '☀').map((e) => e.ds.slice(5, 7) + ' ' + e.title).sort()", label: 'Sydney: the shortest day in June', expect: (v) => v.includes('06 Shortest day') || v },
   // its forecast: the 3 × 3 grid of its half-degree cell, nothing finer
   { wait: "__S.clouds && __S.clouds.cell === '-34,151'", label: "Sydney's forecast", ms: 20000 },
-  { requests: true, label: 'the forecast request names only the cell', expect: (urls) => { const q = urls.filter((u) => /clouds\.json/.test(u) && /latitude=-/.test(u)).map((u) => decodeURIComponent(u)); return (q.length >= 1 && q.every((x) => /latitude=-34\.1667,/.test(x) && !/8688|2093/.test(x))) || q; } },
+  { eval: "performance.getEntriesByType('resource').map((e) => decodeURIComponent(e.name)).filter((n) => /\\/clouds\\.json\\?latitude=/.test(n))", label: 'the forecast requests name only cells',
+    expect: (q) => (q.some((x) => /latitude=-34\.1667,/.test(x)) && q.every((x) => !/8688|2093|179\.93|139\.76|35\.68/.test(x))) || q }, // Sydney's cell; no pin's own digits anywhere (Fiji and Tokyo went before)
   // 10 km on, it stays the same place; 45 km on, a new one (in the same zone)
   L.pin(-33.80, 151.28), { eval: "__ev.place.lat", label: '10 km on: the same place', expect: (v) => v === -33.8688 || v },
   L.pin(-33.71, 150.31), { eval: placeNow, label: '90 km on, in the Blue Mountains: a new place', expect: (v) => (v[3] === -33.71 && v[1] === 'Australia/Sydney') || v },

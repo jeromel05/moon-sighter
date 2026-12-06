@@ -100,7 +100,7 @@ function findMatches(q) {
     if (!e) return; if (e.online) { online(e.q); return; }
     inp.value = e.name; close(); inp.blur();
     if (e.la != null) { $('preset').value = ''; setStatus(''); moveTo(e.la, e.lo); return; }
-    const [la, lo] = MP.toLL(e.x, e.y); $('preset').value = ''; setStatus(''); moveTo(la, lo);
+    const [la, lo] = MP.homeLL(e.x, e.y); $('preset').value = ''; setStatus(''); moveTo(la, lo);
   };
   inp.addEventListener('focus', () => { box.classList.add('open'); findIndex(); if (inp.value.trim()) show(); });
   inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) close(); }, 150));

@@ -6,7 +6,7 @@ function renderSpot() {
   const el = $('spotInfo'), card = $('spotCard');
   if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); drawPano(); return; }
   card.classList.remove('hide');
-  const i = S.sel, tr = S.track, [lat, lon] = MP.toLL(S.cand.x[i], S.cand.y[i]);
+  const i = S.sel, tr = S.track, [lat, lon] = S.scene.proj.toLL(S.cand.x[i], S.cand.y[i]);
   const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +

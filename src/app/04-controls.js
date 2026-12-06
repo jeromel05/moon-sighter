@@ -29,9 +29,10 @@ document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => se
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
 // hint: a town picked in the search ({ name, tz }); a pin far from the place makes it a new place (placeFollow, 16-place.js)
-function setCenter(lat, lon, hint) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (placeFollow(lat, lon, hint)) { S.tIdx = -1; refreshMoon(); } if (typeof sync3D === 'function' && cv3) sync3D(); }
+function setCenter(lat, lon, hint) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending(); if (placeFollow(lat, lon, hint)) { S.tIdx = -1; refreshMoon(); } if (typeof sync3D === 'function' && cv3) sync3D(); }
 // set the search point and glide the map there
-function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
+function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
+  flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around
 $('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').value = ''; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };

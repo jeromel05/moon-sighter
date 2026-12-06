@@ -7,11 +7,12 @@ async function loadOverview() {
   try {
     const o = await fetchJSON('tiles/overview.json', { cache: 'no-cache' }, 30000); if (!o || !/^moonspots-overview\/[123]$/.test(o.format)) return;
     const dec = (arr) => { const pts = new Float32Array(arr.length); let a = 0, b = 0, x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
-      for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.toXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      for (let i = 0; i < arr.length; i += 2) { a += arr[i]; b += arr[i + 1]; const [x, y] = MP.homeXY(o.region.s + a / o.q, o.region.w + b / o.q); pts[i] = x; pts[i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       return { pts, bb: [x0, y0, x1, y1] }; };
     OV = { roads: o.roads.map(([cls, arr, n]) => Object.assign(dec(arr), { cls, name: o.names && n >= 0 ? o.names[n] : '' })),
-      places: (o.places || []).map(([name, la, lo, rank]) => { const [x, y] = MP.toXY(la, lo); return { name, x, y, rank }; }), green: o.green.map(dec), water: o.water.map(dec),
-      districts: (o.districts || []).map((d) => { const [x, y] = MP.toXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+      places: (o.places || []).map(([name, la, lo, rank]) => { const [x, y] = MP.homeXY(la, lo); return { name, x, y, rank }; }), green: o.green.map(dec), water: o.water.map(dec),
+      districts: (o.districts || []).map((d) => { const [x, y] = MP.homeXY(d.at[0], d.at[1]), rings = d.rings.map(dec); return { name: d.name, pack: d.pack, x, y, rings, size: Math.max(...rings.map((r) => (r.bb[2] - r.bb[0]) * (r.bb[3] - r.bb[1]))) }; }).sort((a, b) => b.size - a.size) };
+    OV.bb = OV.roads.reduce((b, r) => [Math.min(b[0], r.bb[0]), Math.min(b[1], r.bb[1]), Math.max(b[2], r.bb[2]), Math.max(b[3], r.bb[3])], [1e18, 1e18, -1e18, -1e18]); // the area it covers
     markLocalDistricts();
     drawMap(); if (FIND.refresh) FIND.refresh(); // a search typed before the street list arrived
   } catch (e) { /* the map still works without it */ }
@@ -54,4 +55,4 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { place: PLACE, world: WORLD, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { place: PLACE, world: WORLD, mp: MP, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

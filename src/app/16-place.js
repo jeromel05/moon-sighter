@@ -47,6 +47,18 @@ function placeAt(lat, lon, hint) {
   const tz = (hint && hint.tz) || Tz.zoneAt(lat, lon);
   return { home: false, lat, lon, tz, name: (hint && hint.name) || townNear(lat, lon, tz), given: !!(hint && hint.name) };
 }
+// The map's projection follows the pin too: Berlin's within 150 km of Berlin, else centred near the pin (moved when the
+// pin gets 100 km from its centre, so distances stay true to a few per cent). The pin stays where it is on the screen.
+const MAP_HOME_KM = 150, MAP_MOVE_KM = 100;
+function mapFollow(lat, lon) {
+  const home = kmTo(lat, lon, 52.5, 13.4) < MAP_HOME_KM;
+  if (home ? MP.home : !MP.home && kmTo(lat, lon, MP.lat0, MP.lon0) < MAP_MOVE_KM) return false;
+  const V = S.view, [ox, oy] = MP.toXY(lat, lon);
+  if (home) MP.set(52.5, 13.4, true); else MP.set(lat, lon, false);
+  const [nx, ny] = MP.toXY(lat, lon); if (V.scale) { V.cx += nx - ox; V.cy += ny - oy; }
+  flyId++; // a glide under way was planned in the old projection
+  return true;
+}
 // the pin moved to lat, lon (hint: a town picked in the search, with its name and zone)
 function placeFollow(lat, lon, hint) {
   const near = kmTo(lat, lon, HOME.lat, HOME.lon) < NEAR_HOME_KM;

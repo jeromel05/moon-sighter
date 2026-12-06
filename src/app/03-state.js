@@ -26,8 +26,17 @@ const PLACE = (() => {
 if (PLACE.test) { S.lat = PLACE.lat; S.lon = PLACE.lon; }
 const south = () => PLACE.lat < 0; // seasons, the moon's lit side and the leaves follow the hemisphere
 const placeName = () => PLACE.name || TX('here', 'hier'); // the observer's label in the 3D views
-// one fixed map projection for Berlin (same formula as the scene), so the map works before any data is loaded
-const MP = (() => { const lat0 = 52.5, lon0 = 13.4, ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(lat0 * Math.PI / 180); return { lat0, lon0, toXY: (la, lo) => [(lo - lon0) * kx, (la - lat0) * ky], toLL: (x, y) => [lat0 + y / ky, lon0 + x / kx] }; })();
+// The map's projection: flat, in metres east and north of a centre (the same formula as the scene). Near Berlin (within
+// 150 km of it) the centre is Berlin's, fixed, which the map data, the base map and the spots are all worked out in; far
+// from it the centre is the place, and moves when the pin goes 100 km from it (mapFollow, 16-place.js). Longitudes are
+// taken the short way round, so the map works across the 180° meridian. homeXY / homeLL are always Berlin's.
+const MP = (() => {
+  const ky = 6371008.8 * Math.PI / 180, R = Math.PI / 180, w = (a) => ((a % 360) + 540) % 360 - 180, m = { lat0: 52.5, lon0: 13.4, kx: ky * Math.cos(52.5 * R), ky, home: true, ver: 0 };
+  const kxH = m.kx; m.homeXY = (la, lo) => [(lo - 13.4) * kxH, (la - 52.5) * ky]; m.homeLL = (x, y) => [52.5 + y / ky, 13.4 + x / kxH];
+  m.set = (lat0, lon0, home) => { Object.assign(m, { lat0, lon0, kx: ky * Math.max(0.05, Math.cos(lat0 * R)), home }); m.ver++; }; // (not 0 at a pole)
+  m.toXY = (la, lo) => [w(lo - m.lon0) * m.kx, (la - m.lat0) * ky]; m.toLL = (x, y) => [m.lat0 + y / ky, w(m.lon0 + x / m.kx)];
+  return m;
+})();
 let OV = null; // overview base map of the built-in region (main streets, parks, water)
 const two = (n) => (n < 10 ? '0' : '') + n;
 const fmtMin = (m) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; };

@@ -6,7 +6,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr;
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -19,15 +19,18 @@ function drawStatic(c, W, H, sc, V) {
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   const vis = (bb) => sx(bb[2]) >= 0 && sx(bb[0]) <= W && sy(bb[1]) >= 0 && sy(bb[3]) <= H;
   const poly = (list, fill, minPx) => { c.fillStyle = fill; for (const o of list) { if (!vis(o.bb) || (o.bb[2] - o.bb[0]) * V.scale < minPx && (o.bb[3] - o.bb[1]) * V.scale < minPx) continue; c.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) c.lineTo(sx(r[i]), sy(r[i + 1])); else c.moveTo(sx(r[i]), sy(r[i + 1])); } c.closePath(); } c.fill('evenodd'); } };
-  // overview of Berlin underneath, then the loaded detail; districts not on the device yet are dimmed, outside Berlin more
-  if (OV) {
+  drawWorld(c, W, H, V); // the world underneath (land in the map's own colour, so Berlin looks as it did)
+  // overview of Berlin, then the loaded detail; districts not on the device yet are dimmed, outside Berlin more. Only in
+  // Berlin's projection, and not once Berlin is a few pixels across.
+  const homeOn = MP.home && V.scale > 0.002;
+  if (OV && homeOn) {
     const line = (pts) => { c.beginPath(); for (let i = 0; i < pts.length; i += 2) { if (i) c.lineTo(sx(pts[i]), sy(pts[i + 1])); else c.moveTo(sx(pts[i]), sy(pts[i + 1])); } };
     c.fillStyle = '#14304f'; for (const o of OV.water) if (vis(o.bb)) { line(o.pts); c.fill(); }
     c.fillStyle = '#15321f'; for (const o of OV.green) if (vis(o.bb)) { line(o.pts); c.fill(); }
     const maxCls = V.scale > 0.09 ? 3 : V.scale > 0.045 ? 2 : 1; c.lineCap = 'round'; c.lineJoin = 'round';
     for (let cls = maxCls; cls >= 1; cls--) { c.strokeStyle = cls === 1 ? '#39456e' : '#2a3354'; c.lineWidth = Math.max(cls === 1 ? 1.6 : 1, V.scale * (cls === 1 ? 7 : 4)); for (const o of OV.roads) if (o.cls === cls && vis(o.bb)) { line(o.pts); c.stroke(); } }
   }
-  if (!sc) { dim(); districts(); return; }
+  if (!sc) { if (homeOn) { dim(); districts(); } return; }
   poly(sc.waters, '#14304f', 0); poly(sc.greens, '#15321f', 0);
   c.strokeStyle = '#2a3354'; c.lineWidth = Math.max(1, V.scale * 4); c.lineCap = 'round';
   for (const r of sc.roads) {
@@ -44,14 +47,14 @@ function drawStatic(c, W, H, sc, V) {
   const hs = [[0, 12, '#2a3252'], [12, 25, '#37426a'], [25, 45, '#4a5788'], [45, 1e9, '#6a79b0']];
   if (!sc._cls) sc._cls = hs.map(([lo, hi]) => sc.occ.filter((b) => b.h >= lo && b.h < hi));
   hs.forEach((h, q) => poly(sc._cls[q], h[2], 0.6));
-  dim(); districts();
+  if (homeOn) { dim(); districts(); }
   function dim() { // on a layer of its own, so neighbouring tiles join without seams
     if (!S.baked || !S.local) return; const g = S.baked.tile, L = dimCv, d = L.getContext('2d');
     if (L.width !== c.canvas.width || L.height !== c.canvas.height) { L.width = c.canvas.width; L.height = c.canvas.height; }
     d.setTransform(c.getTransform()); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
-    const cell = (k) => { const [i, j] = k.split('_').map(Number), [x0, y0] = MP.toXY(g.s0 + i * g.dlat, g.w0 + j * g.dlon), [x1, y1] = MP.toXY(g.s0 + (i + 1) * g.dlat, g.w0 + (j + 1) * g.dlon); return [sx(x0) - 0.5, sy(y1) - 0.5, sx(x1) - sx(x0) + 1, sy(y0) - sy(y1) + 1]; };
+    const cell = (k) => { const [i, j] = k.split('_').map(Number), [x0, y0] = MP.homeXY(g.s0 + i * g.dlat, g.w0 + j * g.dlon), [x1, y1] = MP.homeXY(g.s0 + (i + 1) * g.dlat, g.w0 + (j + 1) * g.dlon); return [sx(x0) - 0.5, sy(y1) - 0.5, sx(x1) - sx(x0) + 1, sy(y0) - sy(y1) + 1]; };
     const onScreen = (r) => r[0] + r[2] >= 0 && r[0] <= W && r[1] + r[3] >= 0 && r[1] <= H;
-    d.fillStyle = 'rgba(4,6,14,.62)'; d.fillRect(0, 0, W, H);
+    { const gi = g.i0 || 0, gj = g.j0 || 0, a = cell(gi + '_' + gj), b = cell((gi + g.ni - 1) + '_' + (gj + g.nj - 1)); d.fillStyle = 'rgba(4,6,14,.62)'; d.fillRect(a[0], b[1], b[0] + b[2] - a[0], a[1] + a[3] - b[1]); } // the data's grid, minus the tiles it has
     d.globalCompositeOperation = 'destination-out'; d.fillStyle = '#000'; d.beginPath(); for (const k of S.baked.have) { const r = cell(k); if (onScreen(r)) d.rect(...r); } d.fill();
     d.globalCompositeOperation = 'source-over'; d.fillStyle = 'rgba(4,6,14,.38)'; d.beginPath(); for (const k of S.baked.have) if (!S.local.has(k)) { const r = cell(k); if (onScreen(r)) d.rect(...r); } d.fill();
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L, 0, 0); c.restore();
@@ -69,6 +72,20 @@ function drawStatic(c, W, H, sc, V) {
       parts.forEach((t, q) => { const yy = y + (q - (parts.length - 1) / 2) * (fs + 2) + fs * 0.35; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(t, x, yy); c.fillStyle = d.local ? '#c8cde3' : '#8a92b4'; c.fillText(t, x, yy); }); }
     c.textAlign = 'left';
   }
+}
+// The world map (Natural Earth, tiles/world.json): the sea, the land in the map's own colour, lakes and country borders.
+// Longitudes run on past ±180° from the map's centre, so each ring is drawn at whichever of its copies 360° apart is in
+// view (the Pacific is whole, and a zoomed-out world repeats sideways).
+function drawWorld(c, W, H, V) {
+  if (!WORLD.land) return;
+  const kx = MP.kx, ky = MP.ky, s = V.scale, sx = (lon) => ((lon - MP.lon0) * kx - V.cx) * s + W / 2, sy = (lat) => H / 2 - ((lat - MP.lat0) * ky - V.cy) * s;
+  const lonL = MP.lon0 + (V.cx - W / 2 / s) / kx, lonR = MP.lon0 + (V.cx + W / 2 / s) / kx, latB = MP.lat0 + (V.cy - H / 2 / s) / ky, latT = MP.lat0 + (V.cy + H / 2 / s) / ky;
+  const shifts = (bb) => { const out = []; if (bb[3] < latB || bb[1] > latT) return out; for (let k = Math.floor((lonL - bb[2]) / 360); k <= Math.ceil((lonR - bb[0]) / 360); k++) if (bb[2] + 360 * k >= lonL && bb[0] + 360 * k <= lonR) out.push(360 * k); return out; };
+  const tiny = (bb) => (bb[2] - bb[0]) * kx * s < 1.5 && (bb[3] - bb[1]) * ky * s < 1.5;
+  const path = (r, d) => { const p = r.p; for (let i = 0; i < p.length; i += 2) { const x = sx(p[i + 1] + d), y = sy(p[i]); if (i) c.lineTo(x, y); else c.moveTo(x, y); } };
+  const fill = (list, col) => { c.fillStyle = col; c.beginPath(); for (const o of list) if (!tiny(o.bb)) for (const d of shifts(o.bb)) for (const r of o.rings) { path(r, d); c.closePath(); } c.fill('evenodd'); };
+  c.fillStyle = '#10213d'; c.fillRect(0, 0, W, H); fill(WORLD.land, '#0b1126'); fill(WORLD.lakes, '#10213d');
+  c.strokeStyle = 'rgba(130,145,200,.38)'; c.lineWidth = 1; c.beginPath(); for (const r of WORLD.borders) for (const d of shifts(r.bb)) path(r, d); c.stroke();
 }
 // The raw spots instead of the light, to see the measurements without smoothing: Settings → Advanced → "Show the
 // raw spots", or open the page with ?points (both remembered). Only the spots that see the moon (or sun) are drawn,
@@ -179,8 +196,8 @@ function drawLight(c, W, H, V) {
 const NAMES = { cv: document.createElement('canvas'), key: '' };
 const PLACE_AT = [0, 0.05, 0.09, 0.2], STREET_AT = [0, 0.06, 0.1, 0.18]; // from how many px per metre a place rank or road class is named
 function drawNames(c, W, H, V) {
-  if (!OV || !OV.places) return;
-  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + OV.roads.length + '|' + $('mapHint').classList.contains('gone');
+  const ovOn = !!(OV && OV.places && MP.home); if (!ovOn && !WORLD.towns) return;
+  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0);
   if (N.key === key && N.cx === V.cx && N.cy === V.cy && N.scale === V.scale) { c.drawImage(N.cv, 0, 0, W, H); return; }
   if (N.key === key && gestureOn) { const k = V.scale / N.scale; c.drawImage(N.cv, W / 2 - W / 2 * k + (N.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (N.cy - V.cy) * V.scale, W * k, H * k); return; }
   const b = sizeCanvas(N.cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
@@ -201,8 +218,23 @@ function layoutNames(c, W, H, V) {
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
   c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';
   // places: towns and neighbourhoods, level with the screen
-  c.textAlign = 'center'; let nP = 0;
-  if (s >= PLACE_AT[1] && s < 2) for (const rank of [1, 2, 3]) {
+  c.textAlign = 'center'; let nP = 0; const ovOn = !!(OV && OV.places && MP.home);
+  // the world's towns (tiles/world.json), the biggest first and more as you zoom in, each with a dot; near Berlin, once
+  // zoomed in, Berlin's own base map names its places instead
+  const T = WORLD.towns;
+  if (T && !(ovOn && s >= PLACE_AT[1])) {
+    const minPop = s < 3e-5 ? 4e6 : s < 1e-4 ? 1e6 : s < 4e-4 ? 2.5e5 : s < 2e-3 ? 6e4 : 0; let shown = 0;
+    c.textAlign = 'left';
+    for (let i = 0; i < T.n && T.pop[i] >= minPop && shown < 80; i++) {
+      const [px, py] = MP.toXY(T.lat[i], T.lon[i]), x = sx(px), y = sy(py); if (x < 0 || x > W || y < 0 || y > H) continue;
+      if (ovOn && s > 0.002 && px > OV.bb[0] && px < OV.bb[2] && py > OV.bb[1] && py < OV.bb[3]) continue; // Berlin's base map names its own (districts, places)
+      const big = T.pop[i] >= 1e6, nm = townName(i); c.font = (big ? '600 12px' : '500 11px') + ' system-ui';
+      const w = c.measureText(nm).width, q = rect(x - 3, y - 8, x + 7 + w, y + 8); if (!free(q)) continue;
+      taken.push(q); shown++; nP++; c.fillStyle = '#c9cfe8'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); c.fillStyle = big ? '#e3e7f7' : '#c9cfe8'; halo(nm, x + 6, y);
+    }
+    c.textAlign = 'center';
+  }
+  if (ovOn && s >= PLACE_AT[1] && s < 2) for (const rank of [1, 2, 3]) {
     if (s < PLACE_AT[rank]) break;
     c.font = (rank === 3 ? '500 11px' : rank === 2 ? '600 12px' : '650 13px') + ' system-ui'; c.fillStyle = rank === 1 ? '#e3e7f7' : '#c9cfe8';
     for (const p of OV.places) {
@@ -215,7 +247,7 @@ function layoutNames(c, W, H, V) {
   const shown = new Map(); // name -> screen points where it is written
   let nS = 0;
   for (const cls of [1, 2, 3]) {
-    if (s < STREET_AT[cls]) break;
+    if (!ovOn || s < STREET_AT[cls]) break;
     c.font = (cls === 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls === 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
     const list = OV.roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
       .sort((a, b) => (b.bb[2] - b.bb[0]) + (b.bb[3] - b.bb[1]) - (a.bb[2] - a.bb[0]) - (a.bb[3] - a.bb[1]));
@@ -264,11 +296,11 @@ function drawMap() {
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
   const { c, W, H } = fitCanvas(mapCv, Math.max(200, Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
-  const sc = S.scene, V = S.view;
+  const sc = sceneOK() ? S.scene : null, V = S.view; // (the scene only in the projection it was built in)
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   drawBase(c, W, H, sc, V);
-  if (S.cand && S.vis && S.track) {
+  if (S.cand && S.vis && S.track && sc) {
     if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     drawNames(c, W, H, V);
@@ -291,7 +323,7 @@ function drawMap() {
   if (!S.cand && !S.busy && !dataHere()) mapPill(c, W, H, TX('Sky only: no building data here', 'Nur Himmel: hier keine Gebäudedaten')); // where the search button would be
   // the pin (search centre) and its circle
   { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
-    c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]);
+    if (dataHere()) { c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]); } // the search circle, where there is something to search
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
     c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
     c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
@@ -315,7 +347,7 @@ function drawMap() {
   const pos = (e) => { const r = mapCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   // zoom by k so that the place under screen point a ends up under screen point b (the fingers' middle, or the mouse)
   const zoomAt = (a, b, k) => {
-    const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight, s = Math.max(0.006, Math.min(8, V.scale * k));
+    const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight, s = Math.max(1e-5, Math.min(8, V.scale * k)); // out to the whole earth
     const wx = V.cx + (a.x - W / 2) / V.scale, wy = V.cy - (a.y - H / 2) / V.scale;
     V.scale = s; V.cx = wx - (b.x - W / 2) / s; V.cy = wy + (b.y - H / 2) / s; gesture(); scheduleMap();
   };

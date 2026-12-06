@@ -19,6 +19,8 @@ async function idb(op, key, val) {
   });
 }
 function buildSceneNow() { S.scene = Core.buildScene(S.features, { defaultHeight: S.defH, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = S.defH; S.sceneVer = (S.sceneVer || 0) + 1; }
+// the scene and its spots are drawn on the map only in the projection they were built in (Berlin's, for the app's own data)
+const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;

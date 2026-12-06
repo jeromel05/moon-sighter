@@ -8,7 +8,7 @@ async function runAll() {
     if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
     else if (S.baked) { if (!(await loadBaked(id))) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
-    if (S.sceneH !== S.defH || !S.scene) { buildSceneNow(); dataInfo(); }
+    if (S.sceneH !== S.defH || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
@@ -17,7 +17,7 @@ async function runAll() {
     const c = sc.cover; S.edge = new Uint8Array(cand.n);
     for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
     if (S.baked && S.bakedKey) { // near the edge of the region: buildings beyond it are not in the data
-      const inCity = (x, y) => inRegion(...MP.toLL(x, y));
+      const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
       for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
     }
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
