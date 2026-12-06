@@ -2,8 +2,7 @@
 // time zone, tonight, events, forecast cell and name, and clears the old spots; where there is no map data there is no
 // spot search. Back near Berlin, everything is Berlin's again.
 const L = require('./lib');
-const DEV_OFF = '-new Date().getTimezoneOffset()'; // the browser's own UTC offset now (minutes)
-const placeNow = "[__ev.place.home, __ev.place.tz, __ev.place.name, __ev.place.lat, __S.date, document.getElementById('dateLabel').textContent, document.getElementById('zoneLbl').classList.contains('hide') ? '' : document.getElementById('zoneLbl').textContent]";
+const placeNow = "[__ev.place.home, __ev.place.tz, __ev.place.name, __ev.place.lat, __S.date, document.getElementById('dateLabel').textContent, document.getElementById('zoneLbl').classList.contains('hide') ? '' : document.getElementById('zoneLbl').textContent, -new Date().getTimezoneOffset()]"; // … and the browser's own UTC offset (minutes)
 // the map's projection and what the names layer wrote: [home?, its centre, places named]
 const mapNow = "drawMap(); [__ev.mp.home, Math.round(__ev.mp.lat0 * 100) / 100, Math.round(__ev.mp.lon0 * 100) / 100, __ev.names.n ? __ev.names.n.places : 0]".replace('drawMap()', '__ev.drawMap()');
 // tap the map where a place is (as a finger would), from the map's own projection and view
@@ -14,7 +13,7 @@ module.exports = [
   { eval: "[__ev.world.towns.n, __ev.world.land.length, __ev.townNear(-33.87, 151.21), __ev.townNear(-33.80, 151.0), __ev.townNear(0, -150)]", label: 'towns: a place takes the name of the town that dominates it, none at sea',
     expect: (v) => (v[0] > 30000 && v[1] > 1000 && v[2] === 'Sydney' && v[3] === 'Sydney' && v[4] === '') || v },
   // Berlin: the place is Berlin, the times are Berlin's (no label while the browser's clock is Berlin's too)
-  { eval: placeNow, label: 'in Berlin', expect: (v) => (v[0] === true && v[1] === 'Europe/Berlin' && v[2] === 'Berlin' && v[4] === '2026-11-24' && v[5] === 'Tonight' && (v[6] === '') === (60 === eval(DEV_OFF))) || v },
+  { eval: placeNow, label: 'in Berlin', expect: (v) => (v[0] === true && v[1] === 'Europe/Berlin' && v[2] === 'Berlin' && v[4] === '2026-11-24' && v[5] === 'Tonight' && (v[6] === '') === (v[7] === 60)) || v },
   ...L.search,
   { eval: searchState, label: 'results in Kreuzberg', expect: (v) => (v[0] && !v[1] && !v[2] && v[4]) || v },
   // a town picked near Berlin (Potsdam, from the world's towns) keeps the place Berlin, and the results
@@ -22,8 +21,9 @@ module.exports = [
   // Sydney: 07:00 on 25 November there, so tonight is still the night of the 24th; the old spots are gone, and there is
   // no map data for a spot search
   L.pin(-33.8688, 151.2093),
-  { eval: placeNow, label: 'Sydney: its zone, its name, its night', expect: (v) => (v[0] === false && v[1] === 'Australia/Sydney' && v[2] === 'Sydney' && v[3] === -33.8688 && v[4] === '2026-11-24' && v[5] === 'Tonight' && (v[6] === 'Sydney time') === (660 !== eval(DEV_OFF))) || v },
+  { eval: placeNow, label: 'Sydney: its zone, its name, its night', expect: (v) => (v[0] === false && v[1] === 'Australia/Sydney' && v[2] === 'Sydney' && v[3] === -33.8688 && v[4] === '2026-11-24' && v[5] === 'Tonight' && (v[6] === 'Sydney time') === (v[7] !== 660)) || v },
   { eval: "document.getElementById('dateLabel').parentElement.title || 'no title (the browser is on Sydney time)'", label: 'the date says whose clock it shows', expect: (v) => /Sydney time \(UTC\+11\)|browser is on Sydney time/.test(v) || v },
+  { shot: 'sydney-top', clipFrom: 'topbar' },
   { eval: "document.querySelector('#tNow b').textContent", label: 'the timeline is at 07:00 Sydney time', expect: (v) => v === '07:00' || v },
   { eval: searchState, label: 'Sydney: the old spots are gone, no search button', expect: (v) => (!v[0] && v[1] && v[2] && v[3] && !v[4]) || v },
   { sleep: 700 }, { eval: mapNow, label: 'the map is centred on Sydney, and names it', expect: (v) => (v[0] === false && v[1] === -33.87 && v[2] === 151.21 && v[3] >= 1) || v },
