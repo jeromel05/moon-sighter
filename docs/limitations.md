@@ -1,7 +1,7 @@
 # Known limitations
 
 What the app does not do, or does only roughly, and why. Kept up to date with each change; the plan for the world is in
-[global-plan.md](global-plan.md). Last updated 6 December 2026 (phase 2, terrain).
+[global-plan.md](global-plan.md). Last updated 6 December 2026 (phase 2, terrain, and its follow-ups).
 
 Each entry says what is wrong, how much it matters, and what would fix it. "Backlog" means a fix is planned but not
 scheduled; "by design" means it follows from the decisions (no budget, privacy first) and stays unless they change.
@@ -13,12 +13,14 @@ scheduled; "by design" means it follows from the decisions (no budget, privacy f
 | The terrain is a 30″ grid (about 0.9 km), resampled from zoom 8 of the Terrain Tiles. Peaks come out 100–300 m low; cliffs and narrow ridges are smoothed away. | A ridge 10 km away can stand up to about 1° too low. | A finer grid where it matters (the Alps, say), within the 1 GB the data site allows. |
 | Terrain closer than 2 km is ignored (too coarse there). | From a valley floor right under a steep slope, the horizon is underestimated, sometimes by several degrees. | Needs a finer grid near the pin; not possible at 0.9 km. |
 | The horizon is worked out at the pin, not for each spot. | Within the 1 km search circle, small: only terrain beyond 2 km counts. | Per-spot horizons, if a search area ever grows. |
-| Events (an eclipse's visibility, the rise of an eclipsed moon, solstice sunrises) use a flat horizon. | An eclipse low over the mountains can be listed as visible when it is hidden. | Pass the terrain to the events. Backlog. |
+| The events use the horizon at the place, not at the pin: central Berlin's anywhere within 60 km of it, elsewhere the spot where the place last moved (up to 25 km from the pin). | Around Berlin, nil (flat). In the mountains, an eclipse low over a ridge can be judged by the next valley's horizon. | Work the events out again for each pin; a year of events takes about half a second on a desktop and more on a phone, so not on every move. |
+| The solstices' "over the hills from … to …" gives the first and the last moment the sun is over them. | A peak that hides the sun for a while around midday is not mentioned. | List each stretch. |
+| Showers and oppositions ignore the terrain (the meteor rate counts the moon as up from its rise, even behind a ridge). | Small: the radiant must be 10° up anyway. | None planned. |
 | No ground height under each spot: buildings on a slope are measured from flat ground. | Nil around Berlin and Potsdam (flat); would matter for buildings elsewhere. | A 1–25 m elevation model baked into the map tiles. Backlog. |
 | No terrain for Antarctica or north of 85°N. | Few users. | Add the squares if ever needed. |
-| A square that cannot be fetched (offline, the first time) leaves the horizon flat until the pin moves again. | The app says so in Settings; times are then as without terrain. | Retry on the next search. |
+| A square that cannot be fetched for want of a connection leaves the horizon flat until the phone is back online, the app comes back to the screen (at most once a minute), or the pin moves. A square missing from the site (HTTP 404) is not tried again until the pin moves. | The app says so in Settings; times are then as without terrain. | None needed. |
 | Fetching terrain does not ask first, unlike the forecast. | The request names a 5° square (about 550 × 350 km) and goes to the app's own data site; it can be turned off in Settings. By design. | Add a question if the owner wants one. |
-| The horizon takes about 30–50 ms on a desktop, more on a phone, on the main thread. | A short stall when the pin moves far. | Move it to a worker. |
+| The horizon takes about 30–50 ms on a desktop, more on a phone. It runs in a worker; only where workers are missing (or fail) does the page do it. | A short stall on those phones only. | None needed. |
 
 ## The sky everywhere (phase 1)
 

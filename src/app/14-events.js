@@ -3,7 +3,18 @@
 // lunar eclipses and solar eclipses as seen from there, the moon or planets close together, oppositions and elongations, meteor showers,
 // solstices and equinoxes. Each event has a moment to jump to, and is shown in moon or sun mode.
 const HR = 3600000;
-const EV = { list: null, gen: 0 };
+const EV = { list: null, gen: 0, hor: null, hv: undefined, waiting: false };
+// The hills and mountains seen from the place (16-terrain.js): an eclipse, a planet or a pair low behind them is not
+// listed, the full moon's time is when it clears them, and the solstices say when the sun is over them.
+const evHz = (az) => (EV.hor ? EV.hor[((Math.floor(az / BIN) % NB) + NB) % NB] : 0);
+const hilly = (az) => evHz(az) >= 0.5; // hills worth naming (around Berlin, at most 0.4°: none)
+// the place's terrain has changed (worked out, turned off, or fetched after all): the events again, unless they wait for it
+function eventsTerrain() { if (EV.waiting || EV.hv === undefined || EV.hv === TERR.phVer) return; EV.list = null; renderEvents(); computeEvents(); }
+// the place's horizon, once worked out (waiting at most 8 s; without it the events take the horizon as flat)
+async function placeTerrain() {
+  const end = Date.now() + 8000;
+  while (TERR.on && !placeDone() && Date.now() < end) await Promise.race([terrainSoon(), new Promise((r) => setTimeout(r, Math.max(0, end - Date.now())))]);
+}
 const wrap180 = (a) => ((a % 360) + 540) % 360 - 180;
 const sepDeg = (a1, z1, a2, z2) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a1 * RADc) * Math.sin(a2 * RADc) + Math.cos(a1 * RADc) * Math.cos(a2 * RADc) * Math.cos((z1 - z2) * RADc)))) / RADc;
 function altAz(ra, dec, gast) { // true altitude and azimuth (deg) at the place
@@ -50,10 +61,11 @@ function lunarEclipse(tF) {
     return [root(tm - 5 * HR, tm), root(tm, tm + 5 * HR)]; };
   const part = umag > 0 ? contact(false, 1) : null, tot = umag >= 1 ? contact(false, -1) : null, span = part || contact(true, 1);
   if (!part && pmag < 0.9) return null; // shallow penumbral eclipses cannot be noticed
-  let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, PLACE.lat, PLACE.lon); if (p.alt > 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
-  if (!best) return null; // the moon is below the horizon there throughout
-  const a0 = Astro.moonPos(span[0], PLACE.lat, PLACE.lon).alt, a1 = Astro.moonPos(span[1], PLACE.lat, PLACE.lon).alt;
-  const riseSet = a0 < 0 ? TX(' The moon rises during it.', ' Der Mond geht währenddessen auf.') : a1 < 0 ? TX(' The moon sets before it ends.', ' Der Mond geht vor dem Ende unter.') : '';
+  let best = null; for (let t = span[0]; t <= span[1]; t += 300000) { const p = Astro.moonPos(t, PLACE.lat, PLACE.lon); if (p.alt > evHz(p.az) + 1 && (!best || Math.abs(t - tm) < Math.abs(best.t - tm))) best = { t, alt: p.alt, az: p.az }; }
+  if (!best) return null; // the moon is below the horizon (or behind the hills) there throughout
+  const p0 = Astro.moonPos(span[0], PLACE.lat, PLACE.lon), p1 = Astro.moonPos(span[1], PLACE.lat, PLACE.lon);
+  const riseSet = p0.alt < evHz(p0.az) ? (hilly(p0.az) ? TX(' The moon clears the hills during it.', ' Der Mond steigt währenddessen über die Hügel.') : TX(' The moon rises during it.', ' Der Mond geht währenddessen auf.'))
+    : p1.alt < evHz(p1.az) ? (hilly(p1.az) ? TX(' The moon goes behind the hills before it ends.', ' Der Mond verschwindet vor dem Ende hinter den Hügeln.') : TX(' The moon sets before it ends.', ' Der Mond geht vor dem Ende unter.')) : '';
   const ds = nightOf(best.t);
   if (tot) return { src: eclSrc('lunar', tm), t: best.t, kind: 'lunar-total', body: 'moon', icon: '🌑', title: TX('Total lunar eclipse', 'Totale Mondfinsternis'), desc: TX('The moon turns copper-red in Earth’s shadow. Totality ', 'Der Mond färbt sich im Erdschatten kupferrot. Totalität ') + hmB(tot[0]) + '–' + hmB(tot[1]) + TX(', partial from ', ', partiell von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '; ' + where(best.alt, best.az) + TX(' at ', ' um ') + hmB(best.t) + '.' + riseSet, ds };
   if (part) return { src: eclSrc('lunar', tm), t: best.t, kind: 'lunar-partial', body: 'moon', icon: '🌑', title: TX('Partial lunar eclipse', 'Partielle Mondfinsternis'), desc: TX('Earth’s shadow covers ', 'Der Erdschatten bedeckt ') + Math.round(umag * 100) + TX('% of the moon’s width at ', '% des Monddurchmessers um ') + hmB(tm) + TX(' (from ', ' (von ') + hmB(part[0]) + TX(' to ', ' bis ') + hmB(part[1]) + '); ' + where(best.alt, best.az) + '.' + riseSet, ds };
@@ -68,14 +80,15 @@ function overlap(r1, r2, d) {
 // Solar eclipse around new moon tN, as seen from the place (topocentric moon), while the sun is up
 function solarEclipse(tN) {
   const at = (t) => { const s = Astro.sunPos(t, PLACE.lat, PLACE.lon), m = Astro.moonPos(t, PLACE.lat, PLACE.lon), ss = 0.26656 / s.R, sm = Math.asin(1737.4 / (m.dist - 6378 * Math.sin(m.altTrue * RADc))) / RADc;
-    const d = sepDeg(s.altTrue, s.az, m.altTrue, m.az); return { t, s, d, ss, sm, mag: (ss + sm - d) / (2 * ss), up: s.alt > 0 }; };
+    const d = sepDeg(s.altTrue, s.az, m.altTrue, m.az); return { t, s, d, ss, sm, mag: (ss + sm - d) / (2 * ss), up: s.alt > evHz(s.az) }; };
   let best = null, first = null, last = null;
   for (let t = tN - 5 * HR; t <= tN + 5 * HR; t += 120000) { const q = at(t); if (!q.up || q.mag <= 0) continue; if (!first) first = q; last = q; if (!best || q.mag > best.mag) best = q; }
   if (!best) return null;
   if (best.t > first.t && best.t < last.t) { const tb = minimize((t) => at(t).d, best.t - 120000, best.t + 120000), q = at(tb); if (q.up && q.mag > best.mag) best = q; }
   const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
   if (pct < 1) return null;
-  const edge = last === best ? TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.') : first === best ? TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.') : '';
+  const edge = last === best ? (hilly(last.s.az) ? TX(' The sun goes behind the hills while still eclipsed.', ' Die Sonne verschwindet noch verfinstert hinter den Hügeln.') : TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.'))
+    : first === best ? (hilly(first.s.az) ? TX(' The sun clears the hills already eclipsed.', ' Die Sonne steigt schon verfinstert über die Hügel.') : TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.')) : '';
   return { src: eclSrc('solar', best.t), t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
 }
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
@@ -98,12 +111,16 @@ function pairLimit(a, b) { // how close counts as worth a look (deg)
   return 2.5;
 }
 async function computeEvents() {
-  const gen = ++EV.gen, now = Date.now(), t0 = now - 12 * HR, t1 = now + 366 * 24 * HR, list = [];
+  const gen = ++EV.gen; EV.waiting = true;
+  try { await placeTerrain(); } finally { if (gen === EV.gen) EV.waiting = false; }
+  if (gen !== EV.gen) return;
+  EV.hor = placeHor(); EV.hv = TERR.phVer;
+  const now = Date.now(), t0 = now - 12 * HR, t1 = now + 366 * 24 * HR, list = [];
   const sunLam = (t) => Astro.sunGeo(t).lam, mLam = (t) => Astro.moonGeo(t).lam;
   // full moons (supermoons) and lunar eclipses; new moons and solar eclipses
   for (const t of crossings((t) => wrap180(mLam(t) - sunLam(t) - 180), t0, t1, 6 * HR)) {
     const e = lunarEclipse(t); if (e) list.push(e);
-    const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= 0 && tr.alt[k] > 0) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
+    const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= evHz(tr.az[k - 1]) && tr.alt[k] > evHz(tr.az[k])) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
     list.push({ src: dist < 360000 ? wiki('Supermoon', 'Supermond') : wiki('Full_moon', 'Vollmond'), t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
@@ -118,11 +135,14 @@ async function computeEvents() {
   const LONG = [TX('Longest day', 'Längster Tag'), '', wiki('Summer_solstice', 'Sommersonnenwende')], SHORT = [TX('Shortest day', 'Kürzester Tag'), '', wiki('Winter_solstice', 'Wintersonnenwende')];
   const SEAS = (south() ? [AUTUMN, SHORT, SPRING, LONG] : [SPRING, LONG, AUTUMN, SHORT]).map((x, i) => [i * 90, ...x]); // the seasons are the other way round in the south
   for (const [L, title, txt, src] of SEAS) for (const t of crossings((t) => wrap180(sunLam(t) - L), t0, t1, 24 * HR)) {
-    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, hi = -90, lo = 90, th = 0;
-    for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, PLACE.lat, PLACE.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } if (p.alt < lo) lo = p.alt; }
+    const ds = calDay(t), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0); let a = -1, b = -1, ha = -1, hb = -1, hi = -90, lo = 90, th = 0;
+    for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, p = Astro.sunPos(tt, PLACE.lat, PLACE.lon); if (p.alt > -0.27) { if (a < 0) a = tt; b = tt; } if (p.alt > evHz(p.az) - 0.27) { if (ha < 0) ha = tt; hb = tt; } if (p.alt > hi) { hi = p.alt; th = tt; } if (p.alt < lo) lo = p.alt; }
+    // over the hills, when that is 5 minutes or more after sunrise or before sunset
+    const hills = !EV.hor || a < 0 || (a === d0 && b === d0 + 288 * 300000) ? '' : ha < 0 ? TX(' Behind the hills all day.', ' Den ganzen Tag hinter den Hügeln.')
+      : ha - a >= 300000 || b - hb >= 300000 ? TX(' Over the hills from ', ' Über den Hügeln von ') + hmB(ha) + TX(' to ', ' bis ') + hmB(hb) + '.' : '';
     list.push({ src, t: th, body: 'sun', icon: '☀', title, desc: txt || (a < 0 ? TX('The sun stays below the horizon all day: the polar night.', 'Die Sonne bleibt den ganzen Tag unter dem Horizont: Polarnacht.')
       : a === d0 && b === d0 + 288 * 300000 ? TX('The sun does not set: daylight all day and all night, the sun between ', 'Die Sonne geht nicht unter: Tag und Nacht hell, die Sonne zwischen ') + Math.round(lo) + TX('° and ', '° und ') + Math.round(hi) + TX('° high.', '° hoch.')
-      : TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')), ds });
+      : TX('Sunrise ', 'Sonnenaufgang ') + hmB(a) + TX(', sunset ', ', Untergang ') + hmB(b) + ': ' + fmtMin((b - a) / 60000) + TX(' of daylight, and the sun at most ', ' Tageslicht, die Sonne höchstens ') + Math.round(hi) + TX('° high.', '° hoch.')) + hills, ds });
   }
   await tick(); if (gen !== EV.gen) return;
   // planets: oppositions of Mars, Jupiter, Saturn; greatest elongations of Mercury and Venus
@@ -139,7 +159,7 @@ async function computeEvents() {
       if (e1 > e0 && e1 >= e2) { const tm = t - 24 * HR, east = wrap180(pl(tm, n).lam - sunLam(tm)) > 0, ds = calDay(tm), [y, m, d] = ds.split('-').map(Number), d0 = Core.localToUTC(y, m, d, 0, 0);
         let when = null; // the planet when the sun is 6° below the horizon (dusk or dawn)
         for (let k = 0; k <= 288; k++) { const tt = d0 + k * 300000, sg = Astro.sunGeo(tt), s = altAz(sg.ra, sg.dec, sg.gast); if (s.alt < -6 && ((east && k > 144) || (!east && k < 144))) { const p = pl(tt, n); when = Object.assign({ t: tt }, altAz(p.ra, p.dec, sg.gast)); if (!east) continue; break; } }
-        if (when && when.alt > (n === 'Mercury' ? 5 : 3)) list.push({ src: wiki('Elongation_(astronomy)', 'Elongation_(Astronomie)'), t: when.t, body: 'moon', icon: '🪐', title: plName(n) + (east ? TX(' in the evening sky', ' am Abendhimmel') : TX(' in the morning sky', ' am Morgenhimmel')), desc: plName(n) + TX(' is at its farthest from the sun (', ' steht am weitesten von der Sonne entfernt (') + Math.round(e1) + '°): ' + where(when.alt, when.az) + TX(' at ', ' um ') + hmB(when.t) + (east ? TX(', after sunset.', ', nach Sonnenuntergang.') : TX(', before sunrise.', ', vor Sonnenaufgang.')) + (n === 'Mercury' ? TX(' The best chance this season to catch it.', ' Die beste Gelegenheit dieser Saison, ihn zu sehen.') : ''), ds: east ? ds : addDays(ds, -1) });
+        if (when && when.alt - evHz(when.az) > (n === 'Mercury' ? 5 : 3)) list.push({ src: wiki('Elongation_(astronomy)', 'Elongation_(Astronomie)'), t: when.t, body: 'moon', icon: '🪐', title: plName(n) + (east ? TX(' in the evening sky', ' am Abendhimmel') : TX(' in the morning sky', ' am Morgenhimmel')), desc: plName(n) + TX(' is at its farthest from the sun (', ' steht am weitesten von der Sonne entfernt (') + Math.round(e1) + '°): ' + where(when.alt, when.az) + TX(' at ', ' um ') + hmB(when.t) + (east ? TX(', after sunset.', ', nach Sonnenuntergang.') : TX(', before sunrise.', ', vor Sonnenaufgang.')) + (n === 'Mercury' ? TX(' The best chance this season to catch it.', ' Die beste Gelegenheit dieser Saison, ihn zu sehen.') : ''), ds: east ? ds : addDays(ds, -1) });
       }
       e0 = e1; e1 = e2;
     }
@@ -150,7 +170,7 @@ async function computeEvents() {
   for (let j = 0; j < 366; j++) {
     const ds = addDays(d0, j), sc = nightScan(ds), best = new Map();
     for (const s of sc) for (let a = 0; a < s.objs.length; a++) for (let b = a + 1; b < s.objs.length; b++) {
-      const A = s.objs[a], Bo = s.objs[b], lim = pairLimit(A, Bo); if (!lim || A.alt < 6 || Bo.alt < 6 || (Bo.m > 2.2 && !Bo.star) || A.m > 2.2) continue; // the named stars always count
+      const A = s.objs[a], Bo = s.objs[b], lim = pairLimit(A, Bo); if (!lim || A.alt - evHz(A.az) < 6 || Bo.alt - evHz(Bo.az) < 6 || (Bo.m > 2.2 && !Bo.star) || A.m > 2.2) continue; // the named stars always count
       if (s.sun > -6 && !(A.m < -3 || Bo.m < -1.5)) continue; // twilight: only with the moon, Venus or Jupiter
       const d = sepDeg(A.alt, A.az, Bo.alt, Bo.az), key = A.n + '|' + Bo.n, o = best.get(key);
       if (!o || d < o.d) best.set(key, { d, t: s.t, A, B: Bo, lim });

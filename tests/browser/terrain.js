@@ -7,6 +7,8 @@ const terrNow = "[!!__ev.terr.hor, __ev.terr.hor ? Math.round(__ev.terr.hor.grou
 const fetched = "performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\\/host\\/terrain\\//.test(n)).map((n) => n.split('/host/terrain/')[1])";
 const waitTerr = (label) => ({ wait: "__ev.terr.tried && Math.abs(__ev.terr.tried[0] - __S.lat) < 1e-9 && !/Loading/.test(" + info + ")", label, ms: 20000 }); // worked out (or failed) for this pin
 // the first moment the moon is up, by the plain horizon and over the hills
+// the events worked out with the place's horizon (or with none, once it is known there is none)
+const waitEvents = (where) => ({ wait: "__ev.list() && __ev.evHv() === __ev.terr.phVer && __ev.evHor()", label: where + ': events with the terrain', ms: 30000 });
 const rise = "const tr = __S.track, first = (f) => { for (let k = 0; k < tr.n; k++) if (f(k)) return k; return -1; }; [first((k) => tr.alt[k] > -0.27), first((k) => tr.alt[k] > (tr.hz ? tr.hz[k] : 0) - 0.27)]";
 module.exports = [
   ...L.ready,
@@ -20,10 +22,29 @@ module.exports = [
   // a search straight after moving the pin uses that pin's terrain: once done, the results stay current
   L.pin(52.5075, 13.4300, true), { wait: "__S.cand && __S.vis && !__S.busy && document.querySelector('#nights .it')", label: 'search', ms: 120000 }, { sleep: 600 },
   { eval: "[__S.pending, document.getElementById('go').classList.contains('gone'), Math.abs(__ev.terr.at[0] - 52.5075) < 1e-9]", label: 'moved and searched at once: still current', expect: (v) => (v[0] === false && v[1] && v[2]) || v },
+  // the horizons are worked out in a worker, not on the page
+  { eval: "[__ev.tw.used, __ev.tw.page]", label: 'the horizon in a worker', expect: (v) => (v[0] > 0 && v[1] === 0) || v },
+  // the events are the place's (central Berlin here, not the pin): its horizon too, flat, so no hills in their texts
+  waitEvents('Berlin'),
+  { eval: "[Math.max(...__ev.evHor()), __ev.list().some((e) => /hills/.test(e.desc)), __ev.terr.phAt[0]]", label: 'Berlin: the events see no hills', expect: (v) => (v[0] < 0.5 && !v[1] && v[2] === 52.52) || v },
+  // no connection the first time: a flat horizon, said plainly; back online, the square is fetched after all
+  { eval: "window.__f0 = window.fetch; window.fetch = (u, o) => (/\\/host\\/terrain\\//.test(String(u)) ? Promise.reject(new TypeError('Failed to fetch')) : window.__f0(u, o)); 1" },
+  L.pin(47.4464, 12.3922), waitTerr('Kitzbühel, offline'),
+  { eval: "[!!__ev.terr.hor, __ev.terr.net, " + info + "]", label: 'offline: flat, and said so', expect: (v) => (!v[0] && v[1] === true && /Not available here \(Failed to fetch\)/.test(v[2])) || v },
+  { eval: "window.fetch = window.__f0; window.dispatchEvent(new Event('online')); 1" },
+  { wait: "!!__ev.terr.hor && !/Loading/.test(" + info + ")", label: 'back online: fetched after all', ms: 20000 },
   // Kitzbühel, among the Alps: the square is fetched (named by its corner, nothing else), the ridges stand several degrees high
-  L.pin(47.4464, 12.3922), waitTerr('Kitzbühel terrain'),
   { eval: terrNow, label: 'Kitzbühel: in a valley about 760 m up, ridges well above 5°', expect: (v) => (v[0] && v[1] > 650 && v[1] < 1100 && v[2] > 5 && /highest ridge/.test(v[3])) || v },
   { eval: fetched, label: 'one request, for the square N45E010 only', expect: (v) => (v.length === 1 && v[0] === 'N45E010.bin.gz') || v },
+  // the events again with the place's mountains: the shortest day says when the sun is over them
+  waitEvents('Kitzbühel'),
+  { eval: "const e = __ev.list().find((x) => /Shortest day/.test(x.title)); [Math.max(...__ev.evHor()), e && e.desc]", label: 'Kitzbühel: the shortest day, over the hills from … to …', expect: (v) => (v[0] > 5 && /Over the hills from \d\d:\d\d to \d\d:\d\d\./.test(v[1])) || v },
+  // an eclipse low in the east: the moon now clears the mountains during it (from Berlin it "rises during it")
+  { eval: "[__ev.lunarEclipse(Date.parse('2025-09-07T18:09:00Z')), __ev.solarEclipse(Date.parse('2026-08-12T17:37:00Z'))].map((e) => e && e.desc)", label: 'Kitzbühel: eclipses behind the mountains',
+    expect: (v) => (/The moon clears the hills during it\./.test(v[0]) && (v[1] === null || /behind the hills|sets/.test(v[1]))) || v },
+  // without a worker the page works it out, to the same horizon
+  { eval: "window.__h1 = Array.from(__ev.terr.hor); __ev.tw.off = true; __ev.terr.at = null; await __ev.terrainUpdate(); const r = [__ev.tw.page, Array.from(__ev.terr.hor).every((x, i) => x === __h1[i])]; __ev.tw.off = false; r",
+    label: 'without the worker: on the page, the same horizon', expect: (v) => (v[0] > 0 && v[1]) || v },
   // the moon rises later over the mountains than over a flat horizon; the timeline and its line say so
   L.setDate('2026-12-03'),
   { eval: rise, label: 'the moon clears the mountains later than it rises', expect: (v) => (v[0] >= 0 && v[1] > v[0] + 3) || v },

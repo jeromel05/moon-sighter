@@ -34,6 +34,12 @@ Decided by the owner on 6 December 2026: the app is called **Moon spots**; it as
 - **No question before fetching terrain**, unlike the forecast: the square is ten times coarser than the forecast's and goes to the same kind of host as the app itself. It can be turned off in Settings, and the privacy policy says so.
 - **Among hills (0.5° or more)** the 3D caption gives when the moon or sun clears them instead of its rise and set; around Berlin (at most 0.4°) it keeps rise and set.
 
+Follow-ups (6 December 2026), each tested in the browser test `terrain`:
+
+- **The events see the terrain.** They use the horizon at the place (worked out once per place, not per pin move, as a year of events takes about half a second on a desktop, more on a phone): an eclipse, a planet at elongation or a close pair hidden by the hills is not listed or says so ("The moon clears the hills during it", "The sun goes behind the hills while still eclipsed"), the full moon's time is when it clears them, and the solstices and equinoxes add "Over the hills from 08:50 to 14:00" where that is 5 minutes or more from sunrise or sunset. Around Berlin (at most 0.4°) nothing changes in the texts.
+- **The horizon in a worker**, so the page does not stall; the page does it only without workers or if the worker fails.
+- **Tried again** after a failed download: when the phone is back online or the app comes back to the screen.
+
 Known limits of phase 2, and of the earlier phases: see [limitations.md](limitations.md).
 
 ## Decisions
