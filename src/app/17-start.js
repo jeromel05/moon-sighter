@@ -17,6 +17,8 @@ async function loadOverview() {
   } catch (e) { /* the map still works without it */ }
 }
 setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
+setTimeout(loadWorld, 400); // the world map and its towns (16-place.js)
+zoneLabel();
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
@@ -30,6 +32,7 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
         [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
         dataInfo(); drawMap();
         loadOverview(); // light base map for picking a place
+        updateGo(); // the search button only where the map data reaches
         idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
         S.packReady = loadPackState(); await S.packReady;
       }
@@ -51,4 +54,4 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { place: PLACE, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { place: PLACE, world: WORLD, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

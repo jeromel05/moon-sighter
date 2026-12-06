@@ -15,11 +15,13 @@ const S = {
   view: { cx: 0, cy: 0, scale: 0 }, resumeAfter: 30 * 60000, nightsAll: false, pending: true, runId: 0, nights: null, busy: false
 };
 // The place the sky is worked out for: where the observer is (events, clouds, the compass), its time zone (every clock
-// time and date on screen) and its hemisphere. The map data is Berlin's, so for now that is Berlin, in Berlin's time
-// zone. On a test server, ?place=lat,lon,zone puts the observer and the pin anywhere (the map data stays Berlin's).
+// time and date on screen) and its hemisphere. Within 60 km of central Berlin it is Berlin; elsewhere it follows the pin
+// (placeFollow in 16-place.js). On a test server, ?place=lat,lon,zone starts the pin and the place there, in that zone.
+const HOME = { lat: 52.52, lon: 13.405, tz: 'Europe/Berlin', name: 'Berlin' };
+const kmTo = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(a))); };
 const PLACE = (() => {
   const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('place'), m = q && q.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),([\w/+-]+)$/);
-  return m && Core.setZone(m[3]) ? { test: true, lat: +m[1], lon: +m[2], tz: m[3], name: '' } : { test: false, lat: 52.52, lon: 13.405, tz: Core.zone(), name: 'Berlin' };
+  return m && Core.setZone(m[3]) ? { test: true, home: false, lat: +m[1], lon: +m[2], tz: m[3], name: '', zl: Tz.zoneAt(+m[1], +m[2]) } : Object.assign({ test: false, home: true, zl: HOME.tz }, HOME);
 })();
 if (PLACE.test) { S.lat = PLACE.lat; S.lon = PLACE.lon; }
 const south = () => PLACE.lat < 0; // seasons, the moon's lit side and the leaves follow the hemisphere
@@ -46,10 +48,10 @@ function nightWindow(str, lat = S.lat, lon = S.lon) {
   return [a, b];
 }
 // the night under way or coming: last night's until 09:00 (an hour after Berlin's nights end), or until last night's window
-// ends if that is later (the far north in winter, where it can run to noon); then tonight's
+// ends if that is later (the far north in winter, where it can run to noon); then tonight's. At the place, in its zone.
 function tonightStr() {
   const now = Date.now(), p = Core.localParts(now), s = p.y + '-' + two(p.m) + '-' + two(p.d), y = addDays(s, -1);
-  return p.h < 9 || (p.h < 12 && now < nightWindow(y)[1]) ? y : s;
+  return p.h < 9 || (p.h < 12 && now < nightWindow(y, PLACE.lat, PLACE.lon)[1]) ? y : s;
 }
 // what the page looks for: the moon at night, or direct sun by day. The skylines are the same; only the track differs.
 // col: the body itself (its icon, its disc in 3D). seen / rgb: wherever it means "seen" or traces its path (its light on the
@@ -100,7 +102,7 @@ function setStatus(msg, pct) {
 }
 // the floating search button shows while the pin has no results yet
 function updateGo() {
-  const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending));
+  const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
 function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }

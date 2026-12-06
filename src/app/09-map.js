@@ -243,6 +243,12 @@ function layoutNames(c, W, H, V) {
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   return { places: nP, streets: nS };
 }
+// a short message at the bottom of the map, where the search button is when there is one
+function mapPill(c, W, H, t) {
+  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
+  c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
+  c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
+}
 const MAP_BELOW = 222;
 // The screen's height for sizing the map: the small viewport height (100svh, the screen with a browser's toolbars shown).
 // innerHeight grows and shrinks as Safari or Chrome hide their toolbars on scrolling, and the map would jump with it,
@@ -267,10 +273,7 @@ function drawMap() {
     const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     drawNames(c, W, H, V);
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)
-      const t = (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter');
-      c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
-      c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
-      c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
+      mapPill(c, W, H, (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter'));
     }
     if (S.sel >= 0) {
       const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
@@ -285,6 +288,7 @@ function drawMap() {
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
   } else drawNames(c, W, H, V);
+  if (!S.cand && !S.busy && !dataHere()) mapPill(c, W, H, TX('Sky only: no building data here', 'Nur Himmel: hier keine Gebäudedaten')); // where the search button would be
   // the pin (search centre) and its circle
   { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
     c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]);

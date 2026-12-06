@@ -81,7 +81,7 @@ body.sun{--moon:#ffb547;--ok:#ffb547}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
 .seg button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:#0e1427;font-size:14px;white-space:nowrap}
 @media (max-width:400px){#topbar{gap:4px;padding:8px 0}.seg button{padding:0 7px}.datebar{gap:3px}.datebar .ic{min-width:34px;width:34px}.datepick{min-width:0;padding:0 8px}}
-.datepick{white-space:nowrap;overflow:hidden}.datebar{min-width:0}#dateLabel{overflow:hidden;text-overflow:ellipsis}
+.datepick{white-space:nowrap;overflow:hidden}.datepick.zoned{flex-direction:column;line-height:1.1}#zoneLbl{font-size:10px;font-weight:500;color:#97a0c0;max-width:100%;overflow:hidden;text-overflow:ellipsis}.datebar{min-width:0}#dateLabel{overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--moon);color:#1a1630;font-weight:650}
 .ask{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0e1427;font-size:14px}
 .list .it.ev{justify-content:flex-start;align-items:flex-start}.evi{flex:0 0 22px;text-align:center}.evt{flex:1;min-width:0}.evt .muted{margin-top:2px}

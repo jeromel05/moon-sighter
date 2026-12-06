@@ -151,7 +151,7 @@ async function loadBaked(runId) {
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
-    if (!keys.length) { setStatus(TX('Moon spots covers Berlin, Potsdam and the towns around them. Pick a place there.', 'Moon spots gibt es für Berlin, Potsdam und die Orte darum herum. Wähle dort einen Ort.')); return false; }
+    if (!keys.length) { setStatus(TX('Spots can be searched in Berlin, Potsdam and the towns around them. Elsewhere the app shows the sky.', 'Plätze lassen sich in Berlin, Potsdam und den Orten darum herum suchen. Anderswo zeigt die App den Himmel.')); return false; }
     const miss = keys.filter((k) => !S.local.has(k));
     if (!miss.length || guard++ > 3) break;
     const packs = packsFor(miss), ask = packs.filter((p) => !DL.has(p.id)); // a district already downloading (from Settings) is just waited for

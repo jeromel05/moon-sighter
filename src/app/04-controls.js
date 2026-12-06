@@ -28,9 +28,10 @@ document.querySelectorAll('#bodySeg button').forEach((b) => b.onclick = () => se
 { const o = document.createElement('option'); o.value = ''; o.textContent = TX('Choose a place …', 'Ort wählen …'); o.disabled = true; o.hidden = true; $('preset').appendChild(o); }
 PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p[0]; $('preset').appendChild(o); });
 $('preset').onchange = () => { if ($('preset').value === '') return; const p = PRESETS[+$('preset').value]; moveTo(p[1], p[2]); };
-function setCenter(lat, lon) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (typeof sync3D === 'function' && cv3) sync3D(); }
+// hint: a town picked in the search ({ name, tz }); a pin far from the place makes it a new place (placeFollow, 16-place.js)
+function setCenter(lat, lon, hint) { S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); markPending(); if (placeFollow(lat, lon, hint)) { S.tIdx = -1; refreshMoon(); } if (typeof sync3D === 'function' && cv3) sync3D(); }
 // set the search point and glide the map there
-function moveTo(lat, lon) { setCenter(lat, lon); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
+function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon); flyTo(x, y, Math.max(S.view.scale, fitScale() * 0.7)); }
 $('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').value = ''; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
@@ -64,7 +65,6 @@ function findMe(atStart) {
       navigator.geolocation.getCurrentPosition((p) => {
         const la = p.coords.latitude, lo = p.coords.longitude; unfind();
         if (atStart && S.lat + ',' + S.lon !== pin0) return done(true); // the pin was moved meanwhile: leave it
-        if (S.baked && !inRegion(la, lo)) { setStatus(TX('You are outside the area the app covers (Berlin, Potsdam and around), so the map stays where it was.', 'Du bist außerhalb des Gebiets der App (Berlin, Potsdam und Umgebung), daher bleibt die Karte, wo sie war.')); return done(true); }
         $('preset').value = ''; moveTo(la, lo); done(true);
       }, fail, { timeout: NATIVE ? 20000 : 8000, maximumAge: 120000 });
     } catch (e) { fail(e); }

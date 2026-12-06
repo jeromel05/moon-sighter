@@ -24,7 +24,7 @@
   <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on">🌙 Moon</button><button data-b="sun">☀ Sun</button></div>
   <div class="datebar">
     <button id="prev" class="ic" aria-label="Previous day">‹</button>
-    <div class="datepick"><span id="dateLabel">Tonight</span><input type="date" id="date" aria-label="Choose a date"></div>
+    <div class="datepick"><span id="dateLabel">Tonight</span><small id="zoneLbl" class="hide"></small><input type="date" id="date" aria-label="Choose a date"></div>
     <button id="next" class="ic" aria-label="Next day">›</button>
   </div>
 </header>
@@ -211,6 +211,7 @@
 @@include app/14-events.js
 @@include app/15-clouds.js
 @@include app/16-tabs.js
+@@include app/16-place.js
 @@include app/17-start.js
 @@include app/18-webapp.js
 @@include app/19-find.js
