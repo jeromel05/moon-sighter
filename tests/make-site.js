@@ -48,7 +48,7 @@ const clouds = grid.map(([la, lo], g) => {
 });
 fs.writeFileSync(path.join(OUT, 'clouds.json'), JSON.stringify(clouds));
 // a stand-in for OpenStreetMap's Nominatim (load the app with ?geoapi=…/geo.json): whatever is asked, a park, an address,
-// and a place far outside the app's area, which the app must leave out
+// and a place far from Berlin (the search covers the world)
 fs.writeFileSync(path.join(OUT, 'geo.json'), JSON.stringify([
   { lat: '52.4966', lon: '13.4374', category: 'leisure', type: 'park', name: 'Görlitzer Park', display_name: 'Görlitzer Park, Kreuzberg, Berlin', address: { park: 'Görlitzer Park', suburb: 'Kreuzberg', city: 'Berlin' } },
   { lat: '52.5011', lon: '13.4196', category: 'place', type: 'house', name: '', display_name: '25, Oranienstraße, Kreuzberg, Berlin', address: { house_number: '25', road: 'Oranienstraße', suburb: 'Kreuzberg', city: 'Berlin' } },

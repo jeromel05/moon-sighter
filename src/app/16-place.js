@@ -21,6 +21,8 @@ async function loadWorld() {
     if (typeof worldLoaded === 'function') worldLoaded();
   } catch (e) { /* the app works without it: no town names */ }
 }
+// the world arrived: draw it, and search its towns (a search typed meanwhile is redone)
+function worldLoaded() { drawMap(); if (FIND.refresh) FIND.refresh(); }
 // towns within km of a point (from the 1° grid), as [index, km]
 function townsNear(lat, lon, km) {
   const T = WORLD.towns; if (!T) return [];
