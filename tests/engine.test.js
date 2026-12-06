@@ -1,7 +1,7 @@
 // Engine tests in Node (no browser): node --test tests/
 // Positions are compared with PyEphem (tests/fixtures/ephem.json, made by tests/fixtures/make-ephem.py).
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const { Astro, Core, Magnetic } = require('../tools/load.js');
+const { Astro, Core, Magnetic, Tz } = require('../tools/load.js');
 const REF = require('./fixtures/ephem.json'), [LAT, LON] = REF.site;
 const angDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
@@ -309,4 +309,28 @@ test('magnetic field and declination match the WMM2025 test values', () => {
   assert.ok(Math.abs(dec(52.52, 13.405) - 5) < 1, 'Berlin ' + dec(52.52, 13.405));
   assert.ok(dec(-33.87, 151.21) > 12 && dec(-33.87, 151.21) < 14, 'Sydney ' + dec(-33.87, 151.21));
   assert.ok(dec(40.71, -74.01) < -12 && dec(40.71, -74.01) > -14, 'New York ' + dec(40.71, -74.01));
+});
+
+// ---------- the time zone of any place (src/engine/tz.js) ----------
+test('time zone of a place: the hard ones', () => {
+  const cases = [[52.52, 13.405, 'Europe/Berlin'], [-33.87, 151.21, 'Australia/Sydney'], [-34.93, 138.6, 'Australia/Adelaide'], [27.7, 85.32, 'Asia/Kathmandu'],
+    [-31.55, 159.08, 'Australia/Lord_Howe'], [-43.95, -176.55, 'Pacific/Chatham'], [-18.14, 178.44, 'Pacific/Fiji'], [-16.8, -179.97, 'Pacific/Fiji'], [-16.8, 180.03, 'Pacific/Fiji'],
+    [69.65, 18.96, 'Europe/Oslo'], [40.76, -73.98, 'America/New_York'], [1.29, 103.85, 'Asia/Singapore'], [19.43, -99.13, 'America/Mexico_City'], [21.31, -157.86, 'Pacific/Honolulu'],
+    [64.15, -21.94, 'Atlantic/Reykjavik'], [-34.6, -58.38, 'America/Argentina/Buenos_Aires'], [35.68, 139.76, 'Asia/Tokyo'], [28.61, 77.21, 'Asia/Kolkata']];
+  for (const [la, lo, z] of cases) assert.equal(Tz.zoneAt(la, lo), z, la + ', ' + lo);
+});
+test('time zone of a place: the same clock as GeoNames at 98.5% of 500 towns', () => {
+  const T = [Date.UTC(2026, 0, 15), Date.UTC(2026, 3, 1), Date.UTC(2026, 6, 15), Date.UTC(2026, 9, 28), Date.UTC(2026, 10, 3)];
+  const sig = (z) => T.map((t) => new Intl.DateTimeFormat('en-GB', { timeZone: z, timeZoneName: 'longOffset' }).formatToParts(t).find((p) => p.type === 'timeZoneName').value).join(' ');
+  const towns = require('./fixtures/towns-tz.json'), bad = towns.filter(([la, lo, z]) => sig(Tz.zoneAt(la, lo)) !== sig(z));
+  assert.ok(bad.length <= towns.length * 0.015, bad.length + ' of ' + towns.length + ' differ: ' + JSON.stringify(bad.slice(0, 5)));
+});
+test('time zone: older names and the longitude when the browser does not know a zone', () => {
+  assert.equal(Tz.usable('Europe/Kyiv', 30.5), 'Europe/Kyiv'); // Node knows it
+  assert.equal(Tz.usable('Not/AZone', 151.2), 'Etc/GMT-10'); // UTC+10
+  assert.equal(Tz.usable('Not/AZone', -73.9), 'Etc/GMT+5');
+  assert.equal(Tz.usable('Not/AZone', 7), 'Etc/GMT');
+  assert.equal(Tz.usable('', 179.9), 'Etc/GMT-12');
+  for (const z of ['Etc/GMT-12', 'Etc/GMT+12', 'Europe/Kiev', 'America/Godthab', 'Pacific/Enderbury', 'Asia/Rangoon']) assert.ok(Tz.known(z), z);
+  assert.equal(Tz.zoneAt(95, 10), 'Etc/GMT'); assert.ok(Tz.known(Tz.zoneAt(-90, 0)));
 });

@@ -4,7 +4,7 @@
 // (IndexedDB), and the cloud forecast always comes from the network, so neither passes through here.
 const APP_V = 'dev', TILES_V = 'dev';
 const APP = 'moonspots-app-' + APP_V, TILES = 'moonspots-tiles-' + TILES_V, BASE = new URL('./', self.location).pathname;
-const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tiles/index.json', 'tiles/overview.json'];
+const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'tiles/index.json', 'tiles/overview.json', 'tiles/world.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('moonspots-') && k !== APP && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

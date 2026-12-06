@@ -17,6 +17,8 @@ Written 5 December 2026. Today the app covers Berlin, Potsdam and the towns with
 
 Left for phase 1, as planned: looking up the time zone of any place, the map projection centred on the place, the world map, light pollution, and the privacy policy for the forecast cell.
 
+**Phase 1 is under way** on the same branch; its steps are listed under Phases below.
+
 ## Decisions
 
 | Question | Decision |
@@ -91,6 +93,18 @@ No new data, no change for Berlin users. Every Berlin result stays the same; the
 9. **Tests.** Engine tests and browser tests at Sydney, Singapore, Tromsø, Fiji (next to the 180° meridian) and Adelaide.
 
 ### Phase 1: the sky everywhere
+
+Built in these steps, each tested before the next:
+
+1. **Time zone of any place**, offline: `src/engine/tz.js`, the [tz-lookup](https://github.com/photostructure/tz-lookup) data (CC0, about 72 KB, built from timezone-boundary-builder). Against GeoNames' own zone for each of its 172,000 towns it gives a different UTC offset at 0.71% of them, nearly all within a few km of a border (using the nearest listed town instead does not do better: 0.68–0.77%). A town picked from the list uses its GeoNames zone. Zones newer than an old phone's browser fall back to an older name with the same clock, or else to the hour from the longitude.
+2. **World data file**, `tiles/world.json`, made by `tools/world.js`: Natural Earth 1:50m land, lakes and borders (public domain, about 100,000 points), and the GeoNames towns of 15,000 people or more (CC BY 4.0, about 33,000): name, country, region, population, time zone, and the Latin-script names of the larger ones (München for Munich). It ships with the app and the site, like the Berlin overview, and the web app keeps it offline.
+3. **The place follows the pin.** Within 60 km of central Berlin the place stays Berlin (nothing changes there). Elsewhere it is the pin, moved again when the pin goes more than 25 km away or into another time zone. A new place brings its time zone, tonight's date, events, forecast cell, compass declination, hemisphere and name (the nearest listed town within 25 km). When the place's clock is not the phone's, the app says whose time it shows. Outside the map data there is no spot search: the app is a moon and sun planner there.
+4. **The map anywhere.** The projection is Berlin's while the pin is within 150 km of Berlin; elsewhere it is centred on the place and re-centred when the pin moves 100 km, with longitudes wrapped across the 180° meridian. The world map lies under Berlin's detail, the map zooms out to the whole earth, and towns are named.
+5. **Search the world.** The towns are in the offline search. The online search (Nominatim, only on a tap) asks without a country or area limit.
+6. **Light pollution.** The sky's brightness is estimated on the phone from the towns around (Walker's law, each town's glow capped at what a town centre of its size measures), in four classes from city to dark sky, and can be set by hand in Settings. The faintest star shown and the meteor rates follow it, and the star catalogue goes down to magnitude 5 so a dark sky looks it. The World Atlas of sky brightness (Falchi et al.) is not used: it is CC BY-NC, 2.9 GB, and given out on request.
+7. **Texts, privacy policy and store listing** no longer say only Berlin; the policy names the forecast cell.
+
+What each step covers:
 
 - The pin can go anywhere on earth. Where there is no building data, the app works as a moon and sun planner: timeline, nights, events, stars, clouds, compass. Spot search stays for areas with data.
 - Time zone looked up offline for any place.
