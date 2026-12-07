@@ -6,6 +6,7 @@
 # <site>/terrain/<square>.bin.gz (16-terrain.js, TERR.host). No .nojekyll: GitHub Pages must keep rendering privacy.md as <site>/privacy.
 #   tools/publish-terrain.sh
 set -e
+. "$(dirname "$0")/git-identity.sh"   # commit as this repo's noreply address, never the global email
 OUT=$(cd "$(dirname "$0")" && pwd)/terrain/out; REPO=${REPO:-jeromel05/moon-spots-data}; W=$(mktemp -d)
 [ -f "$OUT/index.json" ] || { echo "no $OUT/index.json: run node tools/terrain.js first"; exit 1; }
 n=$(ls "$OUT"/*.bin.gz | wc -l | tr -d ' '); [ "$n" -gt 800 ] || { echo "only $n squares in $OUT: build the whole world first (node tools/terrain.js)"; exit 1; }

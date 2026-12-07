@@ -4,6 +4,7 @@
 # grows with old data. The terrain (terrain/, from publish-terrain.sh) is kept as it is. Packs from the previous build stay online for copies of the app that have not been updated yet.
 #   tools/publish-data.sh --privacy   only updates the privacy policy pages, as a small commit on top (the packs stay as they are)
 set -e
+. "$(dirname "$0")/git-identity.sh"   # commit as this repo's noreply address, never the global email
 OUT=$1; REPO=${REPO:-jeromel05/moon-spots-data}; W=$(mktemp -d)
 L='s/(PRIVACY\.de\.md)/(privacy-de)/; s/(PRIVACY\.md)/(privacy)/'   # the privacy policy at <site>/privacy and <site>/privacy-de
 if [ "$OUT" = --privacy ]; then
