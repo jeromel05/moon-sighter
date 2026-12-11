@@ -31,8 +31,9 @@ module.exports = [
   // the forecast from the test site
   { eval: "({ pts: __S.clouds.pts.length, hours: __S.clouds.pts[0].c.length, info: document.getElementById('cloudInfo').textContent, now: document.querySelector('#tNow .t2').textContent, icon: !!document.querySelector('#tNow .t2 .ico') })", label: 'clouds', expect: (v) => (v.pts === 9 && v.hours === 384 && /^Updated \d\d:\d\d · covers the next 16 days$/.test(v.info) && /^\d+% \w/.test(v.now) && v.icon) || JSON.stringify(v) },
   { eval: "const d = __ev.list().find((e) => /New moon/.test(e.title)); d.title + ': ' + d.desc", label: 'a new-moon event', expect: (v) => /^New moon: dark nights: From \d+ \w+ to \d+ \w+ the moon is out of the way/.test(v) || v },
-  // the test forecast has fog every morning from 04:00 to 07:00 UTC
-  L.setDate(new Date(Date.now() + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => /fog \(300 m visibility\)$/.test(v) || v),
+  // the test forecast has fog every morning from 04:00 to 07:00 UTC (tomorrow by the tests' clock, as the forecast: the
+  // real date runs out of the forecast's 16 days)
+  L.setDate(new Date((process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) : Date.now()) + 86400000).toISOString().slice(0, 10)), L.atTime('06:00', (v) => /fog \(300 m visibility\)$/.test(v) || v),
   L.setDate('2026-11-24'), // back to tonight for the search below
   { eval: "const e = document.querySelector('#events .it a.evl'); [e.tagName, /^https:\\/\\/en\\.wikipedia\\.org\\/wiki\\//.test(e.href)]", label: 'the first event links to its page', expect: (v) => (v[0] === 'A' && v[1]) || v },
   ...L.search,

@@ -182,4 +182,11 @@ body.skytab #v3box{height:auto}
 .qres button.on,.qres button:hover{background:#1b2543}.qres small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
 .qres .none{padding:10px;color:var(--mu);font-size:13px}
 .maphint{top:58px}
+/* the bigger map: the map card over the whole screen (above the tab bar), the legend, progress and questions still under
+   the map, which takes the rest. The red mode's filter moves from main to the card: a filter on main would make the card
+   fixed to main instead of the screen. */
+.mapbig{left:auto;right:14px;top:66px;width:40px;height:40px}.mapbig svg{color:var(--tx)}
+#mapCard.max{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow-y:auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#mapCard.max>*{flex:none}#mapCard.max>.mapwrap{flex:1 1 0;min-height:200px;overflow:hidden}
+body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transform would hold the card while it runs) */body.red.mapmax main{filter:none}body.red #mapCard.max{filter:grayscale(1) brightness(.8)}
 .qres button.online{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.qres button.online .ico{margin-right:.35em}

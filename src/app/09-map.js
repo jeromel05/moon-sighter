@@ -1,5 +1,6 @@
 // ---------- map ----------
 const mapCv = $('map');
+const MAXMAP = { on: false, y: 0, later: false, inert: null }; // the bigger map (at the end of this file)
 // Static layers (water, parks, streets, trees, buildings) are drawn once into an offscreen canvas per view.
 // While a pan or zoom gesture is running the cached image is just moved and scaled; it is redrawn once the gesture stops.
 let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv = document.createElement('canvas');
@@ -211,9 +212,9 @@ function layoutNames(c, W, H, V) {
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass (right), the search field (top), the search button or
-  // message (bottom), the credit (bottom right), the hint (under the search field)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
+  // the buttons on the map: location and red mode (left), the compass and the bigger map under it (right), the search field
+  // (top), the search button or message (bottom), the credit (bottom right), the hint (under the search field)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W - 60, 60, W, 112), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
   if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 50, W / 2 + 135, 96)); // "Tap the map to pick a place""
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
@@ -307,7 +308,7 @@ function drawMap() {
   // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
   // and the chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
-  const { c, W, H } = fitCanvas(mapCv, Math.max(200, Math.round(Math.min(side * 1.05, room))));
+  const { c, W, H } = fitCanvas(mapCv, Math.max(200, MAXMAP.on ? mapCv.parentElement.clientHeight : Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = sceneOK() ? S.scene : null, V = S.view; // (the scene only in the projection it was built in)
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
@@ -408,3 +409,37 @@ function select(i, center) {
   renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
 }
 
+// ---------- the bigger map ----------
+// The button under the compass puts the map card over the whole screen for a closer look (the legend, the progress and
+// the questions stay under the map); the button again, Escape or the back button put it back where it was. It takes a
+// history step, so Android's back button closes it instead of leaving the app.
+const MAX_ICON = ['<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'];
+function mapBigButton() {
+  const b = $('mapBig'), on = MAXMAP.on;
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MAX_ICON[on ? 1 : 0] + '</svg>';
+  b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? TX('Smaller map', 'Karte verkleinern') : TX('Larger map', 'Karte vergrößern'));
+}
+// how: 'pop' (the history already moved: back closes it, forward opens it again), 'drop' (leaving the map tab: the step
+// becomes the new tab's), else the button
+const maxStep = () => !!(history.state && history.state.mapmax);
+function mapMax(on, how) {
+  if (on === MAXMAP.on) return;
+  // (right after the tab bar's return to the map, its step back may still be under way: the step is taken once it lands)
+  if (on) { MAXMAP.y = window.scrollY; if (how !== 'pop') { if (TABS.skipPop) MAXMAP.later = true; else history.pushState({ mapmax: true }, ''); } }
+  else if (MAXMAP.later) MAXMAP.later = false;
+  else if (maxStep() && how !== 'pop') { if (how === 'drop') history.replaceState(null, ''); else history.back(); }
+  MAXMAP.on = on; document.body.classList.toggle('mapmax', on); $('mapCard').classList.toggle('max', on); mapBigButton();
+  // the rest of the page is under the card: out of reach of the keyboard and screen readers too (inert), until it is back
+  if (on) { MAXMAP.inert = []; for (let el = $('mapCard'); el && el !== document.body; el = el.parentElement) for (const sib of el.parentElement.children) if (sib !== el && !sib.inert) { sib.inert = true; MAXMAP.inert.push(sib); } }
+  else { for (const el of MAXMAP.inert || []) el.inert = false; MAXMAP.inert = null; }
+  drawMap();
+  if (!on) window.scrollTo(0, MAXMAP.y); // the page shrank under the card while it was out of it
+}
+mapBigButton();
+if (maxStep()) history.replaceState(null, ''); // a reload while it was big starts small: its step is no longer one
+$('mapBig').onclick = () => mapMax(!MAXMAP.on);
+window.addEventListener('popstate', () => {
+  if (TABS.skipPop) { if (MAXMAP.later) { MAXMAP.later = false; history.pushState({ mapmax: true }, ''); } return; } // the tab bar's own step back
+  if (MAXMAP.on !== maxStep()) mapMax(maxStep(), 'pop');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MAXMAP.on && !e.defaultPrevented) mapMax(false); });

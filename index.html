@@ -199,6 +199,13 @@ body.skytab #v3box{height:auto}
 .qres button.on,.qres button:hover{background:#1b2543}.qres small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
 .qres .none{padding:10px;color:var(--mu);font-size:13px}
 .maphint{top:58px}
+/* the bigger map: the map card over the whole screen (above the tab bar), the legend, progress and questions still under
+   the map, which takes the rest. The red mode's filter moves from main to the card: a filter on main would make the card
+   fixed to main instead of the screen. */
+.mapbig{left:auto;right:14px;top:66px;width:40px;height:40px}.mapbig svg{color:var(--tx)}
+#mapCard.max{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;overflow-y:auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#mapCard.max>*{flex:none}#mapCard.max>.mapwrap{flex:1 1 0;min-height:200px;overflow:hidden}
+body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transform would hold the card while it runs) */body.red.mapmax main{filter:none}body.red #mapCard.max{filter:grayscale(1) brightness(.8)}
 .qres button.online{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.qres button.online .ico{margin-right:.35em}
 </style>
 </head>
@@ -220,6 +227,7 @@ body.skytab #v3box{height:auto}
     <canvas id="map" style="touch-action:none" role="img" aria-label="Map. Tap to move the pin, or tap a lit street to choose a spot."></canvas>
     <button id="loc" class="fab" aria-label="Use my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <button id="redBtn" class="fab fab2" aria-label="Red night mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+    <button id="mapBig" class="fab mapbig" type="button" aria-label="Larger map" aria-pressed="false"></button>
     <div class="msearch" id="msearch" role="search">
       <svg class="msico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       <input id="q" type="search" placeholder="Street or place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search for a street or place" role="combobox" aria-expanded="false" aria-controls="qres" aria-autocomplete="list">
@@ -1685,7 +1693,7 @@ const DE_TEXT = [
   ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
-const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#bodySeg', 'Suchen nach'],
+const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#mapBig', 'Karte vergrößern'], ['#bodySeg', 'Suchen nach'],
   ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche'],
   ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
@@ -2736,6 +2744,7 @@ setInterval(liveTick, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
 // ---------- map ----------
 const mapCv = $('map');
+const MAXMAP = { on: false, y: 0, later: false, inert: null }; // the bigger map (at the end of this file)
 // Static layers (water, parks, streets, trees, buildings) are drawn once into an offscreen canvas per view.
 // While a pan or zoom gesture is running the cached image is just moved and scaled; it is redrawn once the gesture stops.
 let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv = document.createElement('canvas');
@@ -2947,9 +2956,9 @@ function layoutNames(c, W, H, V) {
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass (right), the search field (top), the search button or
-  // message (bottom), the credit (bottom right), the hint (under the search field)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
+  // the buttons on the map: location and red mode (left), the compass and the bigger map under it (right), the search field
+  // (top), the search button or message (bottom), the credit (bottom right), the hint (under the search field)
+  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W - 60, 60, W, 112), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
   if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 50, W / 2 + 135, 96)); // "Tap the map to pick a place""
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
@@ -3043,7 +3052,7 @@ function drawMap() {
   // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
   // and the chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
   const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
-  const { c, W, H } = fitCanvas(mapCv, Math.max(200, Math.round(Math.min(side * 1.05, room))));
+  const { c, W, H } = fitCanvas(mapCv, Math.max(200, MAXMAP.on ? mapCv.parentElement.clientHeight : Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = sceneOK() ? S.scene : null, V = S.view; // (the scene only in the projection it was built in)
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
@@ -3144,6 +3153,40 @@ function select(i, center) {
   renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
 }
 
+// ---------- the bigger map ----------
+// The button under the compass puts the map card over the whole screen for a closer look (the legend, the progress and
+// the questions stay under the map); the button again, Escape or the back button put it back where it was. It takes a
+// history step, so Android's back button closes it instead of leaving the app.
+const MAX_ICON = ['<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'];
+function mapBigButton() {
+  const b = $('mapBig'), on = MAXMAP.on;
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MAX_ICON[on ? 1 : 0] + '</svg>';
+  b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? TX('Smaller map', 'Karte verkleinern') : TX('Larger map', 'Karte vergrößern'));
+}
+// how: 'pop' (the history already moved: back closes it, forward opens it again), 'drop' (leaving the map tab: the step
+// becomes the new tab's), else the button
+const maxStep = () => !!(history.state && history.state.mapmax);
+function mapMax(on, how) {
+  if (on === MAXMAP.on) return;
+  // (right after the tab bar's return to the map, its step back may still be under way: the step is taken once it lands)
+  if (on) { MAXMAP.y = window.scrollY; if (how !== 'pop') { if (TABS.skipPop) MAXMAP.later = true; else history.pushState({ mapmax: true }, ''); } }
+  else if (MAXMAP.later) MAXMAP.later = false;
+  else if (maxStep() && how !== 'pop') { if (how === 'drop') history.replaceState(null, ''); else history.back(); }
+  MAXMAP.on = on; document.body.classList.toggle('mapmax', on); $('mapCard').classList.toggle('max', on); mapBigButton();
+  // the rest of the page is under the card: out of reach of the keyboard and screen readers too (inert), until it is back
+  if (on) { MAXMAP.inert = []; for (let el = $('mapCard'); el && el !== document.body; el = el.parentElement) for (const sib of el.parentElement.children) if (sib !== el && !sib.inert) { sib.inert = true; MAXMAP.inert.push(sib); } }
+  else { for (const el of MAXMAP.inert || []) el.inert = false; MAXMAP.inert = null; }
+  drawMap();
+  if (!on) window.scrollTo(0, MAXMAP.y); // the page shrank under the card while it was out of it
+}
+mapBigButton();
+if (maxStep()) history.replaceState(null, ''); // a reload while it was big starts small: its step is no longer one
+$('mapBig').onclick = () => mapMax(!MAXMAP.on);
+window.addEventListener('popstate', () => {
+  if (TABS.skipPop) { if (MAXMAP.later) { MAXMAP.later = false; history.pushState({ mapmax: true }, ''); } return; } // the tab bar's own step back
+  if (MAXMAP.on !== maxStep()) mapMax(maxStep(), 'pop');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MAXMAP.on && !e.defaultPrevented) mapMax(false); });
 // ---------- spot detail ----------
 function spotWindows(i) {
   const tr = S.track, n = tr.n; return Core.windows(tr, S.vis.clr.subarray(i * n, (i + 1) * n), n, S.vis.active);
@@ -4344,6 +4387,9 @@ function showTab(t, fromHistory) {
   // the Sky tab scrolls inside the page (main) on a short screen, the others with the window: both are kept and restored
   const main = document.querySelector('main');
   if (t === TABS.cur) { if (!fromHistory) { window.scrollTo({ top: 0, behavior: 'smooth' }); if (main.scrollTop) main.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+  if (t !== 'map' && MAXMAP.on) { // (the page under the bigger map is out of reach, but just in case): its step becomes this tab's
+    mapMax(false, 'drop'); if (!fromHistory) { history.replaceState({ tab: t }, '', '#' + t); fromHistory = true; }
+  }
   if (!fromHistory) {
     if (t === 'map') { if (history.state && history.state.tab) { TABS.skipPop = true; history.back(); } } // undo the step taken when leaving the map
     else if (TABS.cur === 'map') history.pushState({ tab: t }, '', '#' + t);
@@ -4712,7 +4758,7 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is

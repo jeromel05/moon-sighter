@@ -7,6 +7,9 @@ function showTab(t, fromHistory) {
   // the Sky tab scrolls inside the page (main) on a short screen, the others with the window: both are kept and restored
   const main = document.querySelector('main');
   if (t === TABS.cur) { if (!fromHistory) { window.scrollTo({ top: 0, behavior: 'smooth' }); if (main.scrollTop) main.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+  if (t !== 'map' && MAXMAP.on) { // (the page under the bigger map is out of reach, but just in case): its step becomes this tab's
+    mapMax(false, 'drop'); if (!fromHistory) { history.replaceState({ tab: t }, '', '#' + t); fromHistory = true; }
+  }
   if (!fromHistory) {
     if (t === 'map') { if (history.state && history.state.tab) { TABS.skipPop = true; history.back(); } } // undo the step taken when leaving the map
     else if (TABS.cur === 'map') history.pushState({ tab: t }, '', '#' + t);
