@@ -30,11 +30,16 @@ function terrainSquare(k) {
 }
 async function terrainSquare0(k) {
   if (!TERR.have.has(k)) { TERR.squares.set(k, null); return null; } // open sea
-  let raw = null;
-  if (TERR.builtin.has(k)) { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'force-cache' }); if (r.ok) raw = await r.arrayBuffer(); }
-  if (!raw) raw = await idb('get', 'terrain:' + k);
-  if (!raw) { const r = await fetchBytes(TERR.host + k + '.bin.gz', { cache: 'no-store' }, 30000); if (!r.ok) throw new Error('HTTP ' + r.status); raw = r.buf; idb('put', 'terrain:' + k, raw); }
-  const h = Terrain.decode(await gunzip(raw)); TERR.squares.set(k, h);
+  // only a square that reads well is used and kept: a hotel's log-in page can come in its place, with HTTP 200
+  const read = async (raw) => Terrain.decode(await gunzip(raw)); let h = null;
+  if (TERR.builtin.has(k)) try { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'no-cache' }); if (r.ok) h = await read(await r.arrayBuffer()); } catch (e) { /* from the store or the data site, below */ }
+  if (!h) { const raw = await idb('get', 'terrain:' + k); if (raw) try { h = await read(raw); } catch (e) { idb('del', 'terrain:' + k); } } // (a damaged one kept by an older version: fetched again)
+  if (!h) {
+    const r = await fetchBytes(TERR.host + k + '.bin.gz', { cache: 'no-store' }, 30000); if (!r.ok) throw new Error('HTTP ' + r.status);
+    try { h = await read(r.buf); } catch (e) { const err = new Error(TX('the answer was not terrain data', 'die Antwort waren keine Geländedaten')); err.again = true; throw err; }
+    idb('put', 'terrain:' + k, r.buf);
+  }
+  TERR.squares.set(k, h);
   if (TERR.squares.size > 12) for (const key of TERR.squares.keys()) { if (TERR.squares.size <= 12) break; TERR.squares.delete(key); } // a few in memory
   return h;
 }
@@ -110,7 +115,7 @@ async function terrainUpdate0() {
     const sq = new Map(); for (const p of pts) for (const k of Terrain.squaresAround(p[0], p[1])) if (!sq.has(k)) sq.set(k, await terrainSquare(k));
     if (gen !== TERR.gen) return; // the pin moved on meanwhile
     res = await terrainHorizons(pts, sq, S.eye);
-  } catch (e) { err = e.message; net = e instanceof TypeError; } // TypeError: no connection (then tried again, below)
+  } catch (e) { err = e.message; net = e instanceof TypeError || !!e.again; } // no connection, or something else answered (then tried again, below)
   if (gen !== TERR.gen) return;
   if (needPin) { TERR.hor = res ? res[0] : null; TERR.at = res ? pin : null; TERR.err = err; TERR.net = net; TERR.ver++; TERR.tried = pin; }
   if (needPl) { const h = res ? res[same ? 0 : pts.length - 1] : null; if (h || TERR.ph) TERR.phVer++; TERR.ph = h; TERR.phAt = pl; TERR.phErr = net; }

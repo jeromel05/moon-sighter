@@ -673,7 +673,8 @@ const Core = (function () {
         const p = Astro.sunPos(t, lat, lon);
         if (prev && Math.max(p.alt, prev.alt) > -1) for (const b of [bearing, bearing + 180]) {
           const d0 = w180(prev.az - b), d1 = w180(p.az - b);
-          if (d0 <= 0 && d1 > 0 && d1 - d0 < 30) { // the sun's azimuth passes the street's direction b
+          // the sun's azimuth passes the street's direction b: rightwards in the north, leftwards in the south, either in the tropics
+          if (((d0 <= 0 && d1 > 0) || (d0 >= 0 && d1 < 0)) && Math.abs(d1 - d0) < 30) {
             const f = -d0 / (d1 - d0), alt = prev.alt + f * (p.alt - prev.alt), h = horizonAt(b % 360);
             if (alt > h + 0.3 && alt < Math.max(h, 0) + 6) hits.push({ j, set: (b % 360) > 180, t: prev.t + f * (t - prev.t), alt });
           }

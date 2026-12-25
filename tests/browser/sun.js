@@ -12,6 +12,11 @@ module.exports = [
   { eval: 'window.__june = ' + share + '; 1' },
   L.setDate('2026-12-21'), L.atTime('12:00'), { eval: share + " + '% in the sun'", label: '21 Dec 12:00 (sun 14° high)', expect: (v) => (parseInt(v) >= 15 && parseInt(v) < 60) || v },
   { eval: share + ' < window.__june', label: 'less sun in December', expect: (v) => v === true },
+  // the clock time stays from one date to the next, though the day starts hours earlier in June than in December (it moved
+  // with the sunrise before: noon in December became 08:00 in June); and back again
+  { eval: "const tm = () => document.querySelector('#tNow b').textContent, d = document.getElementById('date'), out = [tm()]; for (const ds of ['2027-03-20', '2027-06-21', '2027-09-22', '2026-12-21']) { d.value = ds; d.onchange(); out.push(tm()); } out", label: 'noon stays noon all year', expect: (v) => v.every((t) => t === '12:00') || v },
+  { eval: "const d = document.getElementById('date'); d.value = '2027-06-21'; d.onchange(); 1" }, L.atTime('21:00'),
+  { eval: "const d = document.getElementById('date'), tr0 = __S.track; d.value = '2026-12-21'; d.onchange(); [document.querySelector('#tNow b').textContent, __S.tIdx === __S.track.n - 1]", label: 'an evening that is dark in December: its last daylight', expect: (v) => (/^1[567]:\d\d$/.test(v[0]) && v[1]) || v },
   // the best-spots list follows the time: nothing in the sun before sunrise, a ranked list once it is up
   L.setDate('2026-06-21'), L.atTime('04:00'), { eval: "[document.querySelectorAll('#top .it').length, document.getElementById('top').innerText]", label: 'best spots at 04:00', expect: (v) => (v[0] === 0 && /No spot here is in the sun at this time/.test(v[1])) || JSON.stringify(v) },
   L.atTime('13:00'), { eval: "document.querySelectorAll('#top .it').length", label: 'best spots at 13:00', expect: (v) => v >= 3 || v },

@@ -40,10 +40,19 @@ $('btnSave').onclick = () => {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   setStatus(TX('Saved moon-spots-data.json (', 'moon-spots-data.json gespeichert (') + mb(blob.size) + TX('). Send it to your phone and use “Load file…” there.', '). Schick sie aufs Handy und nimm dort „Datei laden …“.'));
 };
-function coversArea() {
+// whether the loaded data reaches under the search circle, and m metres beyond it
+function coversArea(m = 0) {
   if (!S.scene) return false;
-  const [x, y] = S.scene.proj.toXY(S.lat, S.lon), c = S.scene.cover, r = S.radius;
+  const [x, y] = S.scene.proj.toXY(S.lat, S.lon), c = S.scene.cover, r = S.radius + m;
   return x - r >= c[0] - 1 && x + r <= c[2] + 1 && y - r >= c[1] - 1 && y + r <= c[3] + 1;
+}
+// Whether a search can use the loaded data as it is: the skylines reach 600 m beyond the circle, so the data must too
+// (or be all there is around this pin, at the edge of the region). A file or the demo city: under the circle is enough,
+// there is no more of it. An older district that was updated since ('old') is read again.
+function dataFits() {
+  if (!S.scene || S.bakedKey === 'old') return false;
+  if (!S.bakedKey) return coversArea();
+  return S.bakedKey === (S.far ? farCut().key : tilesAround().keys.join(',')) || coversArea(600);
 }
 function centreOnData() { // move the centre into the loaded data if it is outside
   const c = S.scene.cover, [x, y] = S.scene.proj.toXY(S.lat, S.lon);

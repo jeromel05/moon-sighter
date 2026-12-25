@@ -92,7 +92,14 @@ function dayWindow(str) {
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 // the night's (or day's) track; hz: the terrain's horizon in its direction at each step (16-terrain.js), when there is one
-function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
+function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); tr.ds = ds; if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
+// The step of a new track at the clock time that step k of the old one had: a night (or day) starts at a different hour
+// through the year, so the same step number would be another time. A time outside the new night: its nearest end.
+function sameTimeIdx(old, k, tr) {
+  let t = old.t[k];
+  if (tr.ds !== old.ds) { const p = Core.localParts(t), [y, m, d] = (calDay(t) === old.ds ? tr.ds : addDays(tr.ds, 1)).split('-').map(Number); t = Core.localToUTC(y, m, d, p.h, p.mi); }
+  return Math.max(0, Math.min(tr.n - 1, Math.round((t - tr.t[0]) / (tr.stepMin * 60000))));
+}
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 // the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
 // size there, and showTab draws it once its tab opens.
@@ -115,7 +122,8 @@ function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
-function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }
+// (pendVer: a search under way can tell that the pin or a setting changed after it started)
+function markPending() { S.pending = true; S.pendVer = (S.pendVer || 0) + 1; if (typeof updateGo === 'function') updateGo(); }
 const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? TX('Tomorrow', 'Morgen') : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }

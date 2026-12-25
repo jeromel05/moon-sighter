@@ -6,13 +6,14 @@ async function runAll() {
   farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
-    if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
-    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
+    if (!S.baked && S.indexP && !dataFits()) { setStatus(TX('Loading the map data …', 'Lade die Kartendaten …'), 0.01); await S.indexP; if (id !== S.runId) return; } // a slow start: where the app has data is not known yet
+    if (dataFits()) { /* loaded data already covers the circle */ }
+    else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
     else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
-    const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
+    const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon), ver = S.pendVer;
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
@@ -27,7 +28,8 @@ async function runAll() {
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
     mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
     S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
-    S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
+    // the pin (or a setting) changed while this was worked out: the results are for where it was, and the search button stays
+    S.cxy = [cx, cy]; S.pending = S.pendVer !== ver; if (!S.pending) flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
     setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
@@ -122,16 +124,16 @@ function defaultTimeIdx(track, vis) {
 }
 // the moon for the chosen night, before any spots are known
 function refreshMoon() {
-  S.track = trackFor(S.date);
-  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, null);
+  const was = S.track; S.track = trackFor(S.date);
+  S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, null);
   renderMoonSummary(); renderTime();
   if (!S.hor) computeNights(); // the coming nights from the pin, until there are spots
 }
 function refreshNight() {
-  S.track = trackFor(S.date);
+  const was = S.track; S.track = trackFor(S.date);
   S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
   S.vis = visFor(S.track, S.hor);
-  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, S.vis);
+  S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, S.vis);
   renderMoonSummary(); renderTime(); renderTop(); renderSpot();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }

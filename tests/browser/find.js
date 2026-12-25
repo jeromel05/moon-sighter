@@ -48,6 +48,13 @@ module.exports = [
   { eval: "const i = document.getElementById('q'); i.value = 'kathmandu'; i.dispatchEvent(new Event('input')); document.querySelector('#qres button').click(); await new Promise((r) => setTimeout(r, 400)); [__ev.place.name, __ev.place.tz, document.getElementById('latlon').value]",
     label: 'Kathmandu picked: the place, in its own zone', expect: (v) => (v[0] === 'Kathmandu' && v[1] === 'Asia/Kathmandu' && /^27\.7\d+, 85\.3\d+$/.test(v[2])) || v },
   L.pin(52.49871, 13.42653),
+  // letters that are no accented one, typed as on any keyboard; other scripts are not found offline, but can be asked online
+  type('plock', 'Płock', (v) => v.some((x) => /^Płock \/ .*Poland$/.test(x)) || v),
+  type('Płock', 'and as it is written', (v) => v.some((x) => /^Płock \/ .*Poland$/.test(x)) || v), type('Wrocław', 'and the other way round', (v) => /^Wroc[lł]aw \/ /.test(v[0]) || v),
+  type('diyarbakir', 'Diyarbakır', (v) => v.some((x) => /^Diyarbakır \/ /.test(x)) || v), type('lillestrom', 'Lillestrøm', (v) => v.some((x) => /^Lillestrøm \/ /.test(x)) || v),
+  type('marsa el bahar', 'nothing, no error'),
+  type('Москва', 'another script: offered online', (v) => v.some((x) => /^Search online for “Москва”/.test(x)) || v), type('東京', 'and this one', (v) => v.some((x) => /^Search online for “東京”/.test(x)) || v),
+  { eval: "const i = document.getElementById('q'); i.value = ''; i.dispatchEvent(new Event('input')); i.blur(); 1" },
   // a search from there finds spots
   ...L.search,
   L.noErrors

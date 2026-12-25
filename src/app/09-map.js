@@ -7,7 +7,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.ready;
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -278,8 +278,8 @@ function layoutNames(c, W, H, V) {
   return { places: nP, streets: nS };
 }
 // a short message at the bottom of the map, where the search button is when there is one
-function mapPill(c, W, H, t) {
-  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
+function mapPill(c, W, H, t, top) {
+  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = top ? 68 : H - 52;
   c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
   c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
 }
@@ -335,6 +335,7 @@ function drawMap() {
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
     c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
     c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
+  if (farFailed() && $('mapHint').classList.contains('gone')) mapPill(c, W, H, TX('Some streets did not load', 'Straßen teils nicht geladen'), true); // under the search box: the search button is at the bottom
   // compass with the moon's (or sun's) direction
   const tr = S.track; c.save(); c.translate(W - 34, 34); c.fillStyle = 'rgba(11,17,38,.8)'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = '#27304e'; c.stroke();
   c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -13);

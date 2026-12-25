@@ -88,11 +88,12 @@ function solarEclipse(tN) {
   for (let t = tN - 5 * HR; t <= tN + 5 * HR; t += 120000) { const q = at(t); if (!q.up || q.mag <= 0) continue; if (!first) first = q; last = q; if (!best || q.mag > best.mag) best = q; }
   if (!best) return null;
   if (best.t > first.t && best.t < last.t) { const tb = minimize((t) => at(t).d, best.t - 120000, best.t + 120000), q = at(tb); if (q.up && q.mag > best.mag) best = q; }
-  const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
+  const full = best.d <= Math.abs(best.sm - best.ss), total = full && best.sm >= best.ss; // the moon wholly over the sun, or wholly inside it (a ring of sun left)
+  const cov = 100 * overlap(best.ss, best.sm, best.d), pct = total ? 100 : Math.min(99, Math.round(cov)); // (99.7% is not total)
   if (pct < 1) return null;
   const edge = last === best ? (hilly(last.s.az) ? TX(' The sun goes behind the hills while still eclipsed.', ' Die Sonne verschwindet noch verfinstert hinter den Hügeln.') : TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.'))
     : first === best ? (hilly(first.s.az) ? TX(' The sun clears the hills already eclipsed.', ' Die Sonne steigt schon verfinstert über die Hügel.') : TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.')) : '';
-  return { src: eclSrc('solar', best.t), t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
+  return { src: eclSrc('solar', best.t), t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: total ? TX('Total solar eclipse', 'Totale Sonnenfinsternis') : full ? TX('Annular solar eclipse', 'Ringförmige Sonnenfinsternis') : TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
 }
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
 const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];

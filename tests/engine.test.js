@@ -123,6 +123,15 @@ test('sun along a street: an east–west street lines up near the equinoxes, a n
   assert.ok(se.length === 1 && month(se[0].first) === 5 && month(se[0].last) === 7, JSON.stringify(se));
 });
 
+test('sun along a street: south of the equator too, where the sun goes the other way round', () => {
+  const day0 = Core.localToUTC(2027, 1, 1, 0, 0), flat = () => 1.5, month = (j) => new Date(day0 + j * 864e5).getUTCMonth() + 1;
+  const days = (lat, lon, b, h) => Core.sunAlignments(Astro, lat, lon, b, flat, day0 - h * 3600000, 365).map((r) => (r.set ? 'set ' : 'rise ') + month(r.best.j));
+  for (const [lat, lon, h] of [[-33.87, 151.21, 9], [-33.92, 18.42, 1], [-34.6, -58.38, -4]]) { // Sydney, Cape Town, Buenos Aires
+    assert.deepEqual(days(lat, lon, 90, h).sort(), ['rise 3', 'rise 9', 'set 3', 'set 9'], 'an east–west street at ' + lat);
+    assert.deepEqual(days(lat, lon, 0, h), [], 'a north–south one at ' + lat);
+  }
+});
+
 // a street running east–west at y = 0 between two 20 m blocks whose walls stand 10 m from its middle
 function streetScene() {
   const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];

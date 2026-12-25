@@ -250,7 +250,7 @@ function drawOrbit(c, W, H) {
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = '<div>' + TX('The moon is now ', 'Der Mond steht jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
+    $('v3cap').innerHTML = '<div>' + TX('The moon is now ', 'Der Mond steht jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + esc(PLACE.name || TX('This place', 'Dieser Ort')) + (Math.abs(S.lat) < TROPIC ? TX(' sees arcs of about the same length all month.', ' sieht den ganzen Monat etwa gleich lange Bögen.') : dec >= 0 === S.lat >= 0 ? TX(' sees high, long arcs.', ' sieht hohe, lange Bögen.') : TX(' sees low, short arcs.', ' sieht flache, kurze Bögen.')) + '</div>';
   }
 }
 function fit3() { // the canvas fills its box, which takes the height the controls leave on the Sky tab
@@ -258,10 +258,14 @@ function fit3() { // the canvas fills its box, which takes the height the contro
   if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); V3.w = w; V3.h = h; V3.dpr = dpr; }
   const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
 }
+// The moon north of the equator (yellow) goes high over the northern hemisphere and low over the southern; near the
+// equator (under 10°) its arcs hardly change.
+const TROPIC = 10;
 function legend3() {
+  const high = TX('high arcs', 'hohe Bögen'), low = TX('low arcs', 'flache Bögen'), [n, s] = Math.abs(S.lat) < TROPIC ? [TX('north of the equator', 'nördlich des Äquators'), TX('south of it', 'südlich davon')] : S.lat >= 0 ? [high, low] : [low, high];
   $('v3leg').innerHTML = V3.view === 'sky'
     ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'folgt') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + '<label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Stars', 'Sterne') + '</label>'
-    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
+    : '<span><i class="ln"></i>' + n + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + s + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + esc(PLACE.name || TX('This place', 'Dieser Ort')) + TX(' sees it', ' sieht ihn') + '</span>';
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
 function draw3D() {

@@ -13,9 +13,13 @@
 const FM = {
   ok: (() => { try { const v = localStorage.getItem('moonspots-streets'); return v === '1' ? true : v === '0' ? false : null; } catch (e) { return null; } })(),
   api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('tilesapi')) || '',
-  tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, err: '', res: null, fetched: 0
+  tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, res: null, fetched: 0,
+  view: null, retry: 0, tplP: null // the tiles the map shows now; the timer that tries failed ones again; the tile address on its way
 };
-const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6, FM_MEM = 32; // (a big city's tile is several MB once read)
+const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6;
+// Tiles in memory (a big city's is several MB once read): those the map shows, however many, and up to FM_MEM in all. A
+// view of more than FM_VIEW is too wide for streets; a search (up to 1.5 km and its margin) may need more near the poles.
+const FM_MEM = 32, FM_VIEW = 96, FM_SEARCH = 400;
 const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way' and 'wood' are only drawn)
 // Reading the tiles (a big city's take about 40 ms each on a desktop, several times that on a phone) runs in a worker of
 // its own, which hands them back packed in typed arrays (Mvt.pack: moved, not copied). The map draws from those arrays;
@@ -71,9 +75,11 @@ function farHeightOf(features, bb) {
 }
 const farHeight = () => (S.farH ? S.farH.h : 0);
 // whether the map shows these tiles at a point: wherever the app has no map data of its own (and not before it knows
-// where that is: at start-up its index comes a moment later, and Berlin must never be asked for)
-const farAt = (lat, lon) => (!!S.baked || !!S.ready) && !inRegion(lat, lon);
-async function farTemplate() {
+// where that is: at start-up its index comes a moment later, on a slow connection much later, and Berlin must never be
+// asked for; S.noTiles: there is no index, 17-start.js)
+const farAt = (lat, lon) => (!!S.baked || !!S.noTiles) && !inRegion(lat, lon);
+function farTemplate() { return FM.tplP || (FM.tplP = farTemplate0().finally(() => { FM.tplP = null; })); } // (one request, however many tiles wait for it)
+async function farTemplate0() {
   if (FM.tpl) return FM.tpl;
   if (FM.api) return (FM.tpl = FM.api + '{z}/{x}/{y}.pbf');
   try { const c = JSON.parse(localStorage.getItem('moonspots-ofm-tpl') || 'null'); if (c && Date.now() - c.t < 864e5) return (FM.tpl = c.tpl); } catch (e) { /* ask again */ }
@@ -110,7 +116,8 @@ async function farTile0(key) {
   let p; try { p = await farRead(raw.b, z, x, y); } catch (e) { idb('del', 'ofm:' + key); throw e; } // (a damaged tile is not kept: fetched again next time)
   const o = { p, z, t: Date.now(), xy: null };
   FM.tiles.set(key, o);
-  if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
+  // the least recently used go, but never one the map shows: it would be read again for the next frame, and push out another
+  if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].filter(([k]) => k !== key && !(FM.view && FM.view.has(k))).sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
   return o;
 }
 // The tiles fetched with a tile: all of those in the same square of zoom 13 (12 beyond 66°, 11 beyond 79°: never under
@@ -122,10 +129,10 @@ function farGroup(key) {
   return out;
 }
 const farWhole = (keys) => [...new Set(keys.flatMap(farGroup))];
-// the tiles at zoom z over a box [s, w, n, e] (across the 180° meridian when e < w)
-function farKeys(z, bb) {
+// the tiles at zoom z over a box [s, w, n, e] (across the 180° meridian when e < w); none if there are more than max
+function farKeys(z, bb, max = FM_SEARCH) {
   const e = bb[3] < bb[1] ? bb[3] + 360 : bb[3], [xa, ya] = Mvt.tileAt(Math.min(85, bb[2]), bb[1], z), [xb, yb] = Mvt.tileAt(Math.max(-85, bb[0]), e, z), n = Math.pow(2, z), out = [];
-  if (xb - xa > 8 || yb - ya > 8) return out; // (never more than a few at once)
+  if ((xb - xa + 1) * (yb - ya + 1) > max) return out;
   for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) out.push(z + '/' + ((x % n) + n) % n + '/' + y);
   return out;
 }
@@ -135,14 +142,18 @@ function farKeys(z, bb) {
 const FAR_STREETS = 0.07, FAR_BUILDINGS = 0.3;
 function drawFar(c, W, H, V) {
   const shown = S.far && sceneOK(); // a search's buildings from these tiles are on the map too
-  const off = () => { if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
+  const off = () => { FM.view = null; if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
   if (V.scale < FAR_STREETS || FM.ok === false) return off();
   const [la1, lo0] = MP.toLL(V.cx - W / 2 / V.scale, V.cy + H / 2 / V.scale), [la0, lo1] = MP.toLL(V.cx + W / 2 / V.scale, V.cy - H / 2 / V.scale), [lc, oc] = MP.toLL(V.cx, V.cy);
   if (!farAt(lc, oc)) return off();
+  // the streets of the whole view
+  const seen = farKeys(13, [la0, lo0, la1, lo1], FM_VIEW); if (!seen.length) return off(); // (too wide a view)
   if (FM.ok !== true) { farAskShow(true); farCredit(shown); return; }
-  // the streets of the whole view; the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
-  const bb = [la0, lo0, la1, lo1], keys = farWhole(farKeys(13, bb)).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
-  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, (e) => { FM.err = e.message; FM.failed.set(k, Date.now()); }); } // (one that failed: again after 30 s)
+  // the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
+  const keys = farWhole(seen).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
+  FM.view = new Set(keys);
+  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); } // (one that failed: again after 30 s)
+  if (farFailed() && !FM.retry) FM.retry = setTimeout(farRetry, 30500);
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
     const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
@@ -160,6 +171,10 @@ function drawFar(c, W, H, V) {
   if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
   farCredit(have.length > 0 || shown);
 }
+// tiles that could not be loaded: the map says so (drawMap), and asks again after half a minute, or once back online
+const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));
+function farRetry() { clearTimeout(FM.retry); FM.retry = 0; if (!FM.failed.size) return; FM.ver++; scheduleMap(); }
+window.addEventListener('online', () => { FM.failed.clear(); FM.ver++; scheduleMap(); });
 // the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
 function farCredit(on) {
   const el = $('osmc'); if (!el || el._far === on) return; el._far = on;
@@ -186,13 +201,17 @@ $('mapFar').onchange = () => setStreets($('mapFar').checked);
 $('mapYes').onclick = () => setStreets(true); $('mapNo').onclick = () => setStreets(false);
 // ---- for a search ----
 // The buildings, streets and parks under the search circle and the 600 m the skylines reach, from zoom 14
+function farCut() { // the box, the tiles over it, and the name of the data cut to it
+  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb));
+  return { bb, keys, key: 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(',') };
+}
 async function loadFar(runId) {
   if (FM.ok !== true) {
     const yes = FM.ok === null && await askStreets(); if (runId !== S.runId) return false;
     if (!yes && FM.ok === null) { setStatus(''); return false; } // (not answered: a newer search or place took over)
     if (!yes) { setStatus(TX('Spot search here needs the street map (Settings → Streets and buildings outside Berlin).', 'Die Platzsuche braucht hier die Straßenkarte (Einstellungen → Straßen und Gebäude außerhalb Berlins).')); return false; }
   }
-  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb)), key = 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(','); // (cut to this circle)
+  const { bb, keys, key } = farCut();
   if (S.bakedKey === key && S.features) return true;
   let done = 0, tiles; setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02);
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }

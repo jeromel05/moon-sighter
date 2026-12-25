@@ -1249,7 +1249,8 @@ const Core = (function () {
         const p = Astro.sunPos(t, lat, lon);
         if (prev && Math.max(p.alt, prev.alt) > -1) for (const b of [bearing, bearing + 180]) {
           const d0 = w180(prev.az - b), d1 = w180(p.az - b);
-          if (d0 <= 0 && d1 > 0 && d1 - d0 < 30) { // the sun's azimuth passes the street's direction b
+          // the sun's azimuth passes the street's direction b: rightwards in the north, leftwards in the south, either in the tropics
+          if (((d0 <= 0 && d1 > 0) || (d0 >= 0 && d1 < 0)) && Math.abs(d1 - d0) < 30) {
             const f = -d0 / (d1 - d0), alt = prev.alt + f * (p.alt - prev.alt), h = horizonAt(b % 360);
             if (alt > h + 0.3 && alt < Math.max(h, 0) + 6) hits.push({ j, set: (b % 360) > 180, t: prev.t + f * (t - prev.t), alt });
           }
@@ -1815,7 +1816,14 @@ function dayWindow(str) {
 }
 const winFor = (ds) => (isSun() ? dayWindow(ds) : nightWindow(ds));
 // the night's (or day's) track; hz: the terrain's horizon in its direction at each step (16-terrain.js), when there is one
-function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
+function trackFor(ds) { const [st, en] = winFor(ds), tr = Core.makeTrack(Astro, st, en, 5, S.lat, S.lon, S.body); tr.ds = ds; if (TERR.hor) { tr.hz = new Float32Array(tr.n); for (let k = 0; k < tr.n; k++) tr.hz[k] = terrainAt(tr.az[k]); } return tr; }
+// The step of a new track at the clock time that step k of the old one had: a night (or day) starts at a different hour
+// through the year, so the same step number would be another time. A time outside the new night: its nearest end.
+function sameTimeIdx(old, k, tr) {
+  let t = old.t[k];
+  if (tr.ds !== old.ds) { const p = Core.localParts(t), [y, m, d] = (calDay(t) === old.ds ? tr.ds : addDays(tr.ds, 1)).split('-').map(Number); t = Core.localToUTC(y, m, d, p.h, p.mi); }
+  return Math.max(0, Math.min(tr.n - 1, Math.round((t - tr.t[0]) / (tr.stepMin * 60000))));
+}
 function visFor(tr, hor) { return Core.visibility(tr, S.cand, hor, !isSun() && S.dark, Bd().disc); }
 // the open tab ('map', 'sky', 'events' or 'settings'; see 16-tabs.js). A canvas on a hidden tab is not drawn: it has no
 // size there, and showTab draws it once its tab opens.
@@ -1838,7 +1846,8 @@ function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
-function markPending() { S.pending = true; if (typeof updateGo === 'function') updateGo(); }
+// (pendVer: a search under way can tell that the pin or a setting changed after it started)
+function markPending() { S.pending = true; S.pendVer = (S.pendVer || 0) + 1; if (typeof updateGo === 'function') updateGo(); }
 const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? TX('Tomorrow', 'Morgen') : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
@@ -1879,13 +1888,17 @@ $('preset').onchange = () => { if ($('preset').value === '') return; const p = P
 // phone's location (hint.gps) never is, and neither is the start-up's own.
 const PIN_KEY = 'moonspots-place';
 function setCenter(lat, lon, hint) {
+  lat = Math.max(-89.99, Math.min(89.99, lat)); // (a tap above the top of the world map; at the pole itself there is no east or west)
   S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
   if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
   if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainSoon, 150); }
 // set the search point and glide the map there
 function moveTo(lat, lon, hint) { setCenter(lat, lon, hint); $('mapHint').classList.add('gone'); const [x, y] = MP.toXY(lat, lon), v = S.view.scale;
   flyTo(x, y, dataHere() ? Math.max(v, fitScale() * 0.7) : v > 0.003 && v < 0.05 ? v : 0.012); } // with no map data, wide enough to show the towns around
-$('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (m) { $('preset').value = ''; moveTo(parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))); } else setCenter(S.lat, S.lon); };
+$('latlon').onchange = () => { const m = $('latlon').value.match(/(-?\d+(?:[.,]\d+)?)\s*[, ;]\s*(-?\d+(?:[.,]\d+)?)/); if (!m) { setCenter(S.lat, S.lon); return; }
+  const la = parseFloat(m[1].replace(',', '.')), lo = parseFloat(m[2].replace(',', '.'));
+  if (Math.abs(la) > 90 || Math.abs(lo) > 180) { $('latlon').value = S.lat.toFixed(4) + ', ' + S.lon.toFixed(4); setStatus(TX('No such place: the latitude goes from -90 to 90, the longitude from -180 to 180.', 'Diesen Ort gibt es nicht: Die Breite geht von -90 bis 90, die Länge von -180 bis 180.')); return; }
+  $('preset').value = ''; moveTo(la, lo); };
 $('radius').onchange = () => { S.radius = +$('radius').value; markPending(); drawMap(); };
 $('spacing').onchange = () => { S.spacing = +$('spacing').value; markPending(); };
 $('defh').onchange = () => { S.defH = +$('defh').value; markPending(); };
@@ -1974,10 +1987,19 @@ $('btnSave').onclick = () => {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   setStatus(TX('Saved moon-spots-data.json (', 'moon-spots-data.json gespeichert (') + mb(blob.size) + TX('). Send it to your phone and use “Load file…” there.', '). Schick sie aufs Handy und nimm dort „Datei laden …“.'));
 };
-function coversArea() {
+// whether the loaded data reaches under the search circle, and m metres beyond it
+function coversArea(m = 0) {
   if (!S.scene) return false;
-  const [x, y] = S.scene.proj.toXY(S.lat, S.lon), c = S.scene.cover, r = S.radius;
+  const [x, y] = S.scene.proj.toXY(S.lat, S.lon), c = S.scene.cover, r = S.radius + m;
   return x - r >= c[0] - 1 && x + r <= c[2] + 1 && y - r >= c[1] - 1 && y + r <= c[3] + 1;
+}
+// Whether a search can use the loaded data as it is: the skylines reach 600 m beyond the circle, so the data must too
+// (or be all there is around this pin, at the edge of the region). A file or the demo city: under the circle is enough,
+// there is no more of it. An older district that was updated since ('old') is read again.
+function dataFits() {
+  if (!S.scene || S.bakedKey === 'old') return false;
+  if (!S.bakedKey) return coversArea();
+  return S.bakedKey === (S.far ? farCut().key : tilesAround().keys.join(',')) || coversArea(600);
 }
 function centreOnData() { // move the centre into the loaded data if it is outside
   const c = S.scene.cover, [x, y] = S.scene.proj.toXY(S.lat, S.lon);
@@ -2059,7 +2081,7 @@ function offerUpdate() {
 }
 $('updYes').onclick = async () => {
   $('updAsk').classList.add('hide'); if (DL.size) return;
-  try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
+  try { await fetchPacks(outdated(), null); setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
@@ -2078,13 +2100,24 @@ function downloadPack(p, onFrac) {
   if (onFrac) d.fns.add(onFrac);
   return d.p;
 }
+// A connection can go quiet without breaking: a download that brings nothing for 30 s (while the app is on screen: in the
+// background a phone pauses it) is given up, so it cannot hold a search, or its own Retry button, for good.
+const DLW = { ms: 30000 };
 async function fetchPack(p, onFrac) {
+  const ctl = new AbortController(); let dog = 0;
+  const alive = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < DLW.ms ? alive() : ctl.abort()), DLW.ms); };
+  alive();
+  try { return await fetchPack0(p, onFrac, ctl.signal, alive); }
+  catch (e) { throw ctl.signal.aborted ? new Error(TX('it stopped halfway, check the connection', 'er blieb hängen, prüfe die Verbindung')) : e; }
+  finally { clearTimeout(dog); }
+}
+async function fetchPack0(p, onFrac, signal, alive) {
   if (typeof DecompressionStream === 'undefined') throw new Error(TX('this browser cannot unpack the download', 'dieser Browser kann den Download nicht entpacken'));
   const url = new URL(S.baked.host + p.file, location.href).href;
-  let r; try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store' }); } // one retry for a dropped connection
+  let r; try { r = await fetch(url, { cache: 'no-store', signal }); } catch (e) { if (signal.aborted) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store', signal }); } // one retry for a dropped connection
   if (!r.ok) throw new Error(r.status === 404 ? TX('the data site does not have this district yet', 'die Datenseite hat diesen Bezirk noch nicht') : 'HTTP ' + r.status);
   let got = 0, parts = [], batch = []; const seen = new Set(), wrote = [], recv = [];
-  const count = new TransformStream({ transform(ch, ctl) { got += ch.byteLength; recv.push(ch); onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
+  const count = new TransformStream({ transform(ch, ctl) { alive(); got += ch.byteLength; recv.push(ch); onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
   // unpack here unless the server already did (gzip files start with 1f 8b)
   const raw = r.body.pipeThrough(count).getReader(), first = await raw.read(), gz = !!first.value && first.value[0] === 0x1f && first.value[1] === 0x8b;
   const src = new ReadableStream({ start(ctl) { if (first.value) ctl.enqueue(first.value); if (first.done) ctl.close(); }, async pull(ctl) { const x = await raw.read(); if (x.done) ctl.close(); else ctl.enqueue(x.value); } });
@@ -2096,7 +2129,7 @@ async function fetchPack(p, onFrac) {
     for (;;) {
       const { value, done } = await rd.read();
       if (value) { let a = 0, nl; while ((nl = value.indexOf('\n', a)) >= 0) { parts.push(value.slice(a, nl)); line(parts.join('')); parts = []; a = nl + 1; } if (a < value.length) parts.push(value.slice(a)); }
-      if (batch.length >= 6 || done) await flush();
+      if (batch.length >= 6 || done) await flush(); alive(); // (slow storage is not a quiet connection)
       if (done) break;
     }
     if (p.tiles.some((k) => !seen.has(k))) throw new Error(TX('the download was incomplete', 'der Download war unvollständig'));
@@ -2115,6 +2148,7 @@ async function fetchPack(p, onFrac) {
   if (old) { const keep = others(), now = new Set(p.tiles); await pdo('tiles', 'readwrite', (st) => { for (const k of old.tiles) if (!now.has(k) && !keep.has(k)) st.delete(k); }); }
   await pdo('packs', 'readwrite', (st) => st.put(rec, p.id));
   S.packsHave.set(p.id, rec);
+  if (old && S.bakedKey && !S.far) { S.bakedKey = 'old'; markPending(); } // the results are from the older tiles: a search reads the new ones
 }
 async function removePack(id) {
   const rec = S.packsHave.get(id); if (!rec) return;
@@ -2154,8 +2188,10 @@ async function fetchPacks(packs, runId) {
   packsChanged();
 }
 async function getTile(k) {
+  // (no-cache: the browser's own copy only if the site says it is still the current one, or new map data would come mixed
+  // with old; offline, the service worker has them)
   if (S.bundled.has(k)) { // a dropped connection (busy server) gets two more tries
-    for (let a = 0; ; a++) { try { return await fetchJSON('tiles/t_' + k + '.json', { cache: 'force-cache' }, 120000); } catch (e) { if (a >= 2 || e.status) throw e; await new Promise((r) => setTimeout(r, 400 * (a + 1))); } }
+    for (let a = 0; ; a++) { try { return await fetchJSON('tiles/t_' + k + '.json', { cache: 'no-cache' }, 120000); } catch (e) { if (a >= 2 || e.status) throw e; await new Promise((r) => setTimeout(r, 400 * (a + 1))); } }
   }
   const txt = await pdo('tiles', 'readonly', (st) => st.get(k));
   if (txt == null) { const e = new Error('tile ' + k + ' missing'); e.missing = k; throw e; }
@@ -2242,9 +2278,13 @@ function renderPacks() {
 const FM = {
   ok: (() => { try { const v = localStorage.getItem('moonspots-streets'); return v === '1' ? true : v === '0' ? false : null; } catch (e) { return null; } })(),
   api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('tilesapi')) || '',
-  tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, err: '', res: null, fetched: 0
+  tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, res: null, fetched: 0,
+  view: null, retry: 0, tplP: null // the tiles the map shows now; the timer that tries failed ones again; the tile address on its way
 };
-const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6, FM_MEM = 32; // (a big city's tile is several MB once read)
+const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6;
+// Tiles in memory (a big city's is several MB once read): those the map shows, however many, and up to FM_MEM in all. A
+// view of more than FM_VIEW is too wide for streets; a search (up to 1.5 km and its margin) may need more near the poles.
+const FM_MEM = 32, FM_VIEW = 96, FM_SEARCH = 400;
 const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way' and 'wood' are only drawn)
 // Reading the tiles (a big city's take about 40 ms each on a desktop, several times that on a phone) runs in a worker of
 // its own, which hands them back packed in typed arrays (Mvt.pack: moved, not copied). The map draws from those arrays;
@@ -2300,9 +2340,11 @@ function farHeightOf(features, bb) {
 }
 const farHeight = () => (S.farH ? S.farH.h : 0);
 // whether the map shows these tiles at a point: wherever the app has no map data of its own (and not before it knows
-// where that is: at start-up its index comes a moment later, and Berlin must never be asked for)
-const farAt = (lat, lon) => (!!S.baked || !!S.ready) && !inRegion(lat, lon);
-async function farTemplate() {
+// where that is: at start-up its index comes a moment later, on a slow connection much later, and Berlin must never be
+// asked for; S.noTiles: there is no index, 17-start.js)
+const farAt = (lat, lon) => (!!S.baked || !!S.noTiles) && !inRegion(lat, lon);
+function farTemplate() { return FM.tplP || (FM.tplP = farTemplate0().finally(() => { FM.tplP = null; })); } // (one request, however many tiles wait for it)
+async function farTemplate0() {
   if (FM.tpl) return FM.tpl;
   if (FM.api) return (FM.tpl = FM.api + '{z}/{x}/{y}.pbf');
   try { const c = JSON.parse(localStorage.getItem('moonspots-ofm-tpl') || 'null'); if (c && Date.now() - c.t < 864e5) return (FM.tpl = c.tpl); } catch (e) { /* ask again */ }
@@ -2339,7 +2381,8 @@ async function farTile0(key) {
   let p; try { p = await farRead(raw.b, z, x, y); } catch (e) { idb('del', 'ofm:' + key); throw e; } // (a damaged tile is not kept: fetched again next time)
   const o = { p, z, t: Date.now(), xy: null };
   FM.tiles.set(key, o);
-  if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
+  // the least recently used go, but never one the map shows: it would be read again for the next frame, and push out another
+  if (FM.tiles.size > FM_MEM) { const old = [...FM.tiles.entries()].filter(([k]) => k !== key && !(FM.view && FM.view.has(k))).sort((a, b) => a[1].t - b[1].t); for (const [k] of old.slice(0, FM.tiles.size - FM_MEM)) FM.tiles.delete(k); }
   return o;
 }
 // The tiles fetched with a tile: all of those in the same square of zoom 13 (12 beyond 66°, 11 beyond 79°: never under
@@ -2351,10 +2394,10 @@ function farGroup(key) {
   return out;
 }
 const farWhole = (keys) => [...new Set(keys.flatMap(farGroup))];
-// the tiles at zoom z over a box [s, w, n, e] (across the 180° meridian when e < w)
-function farKeys(z, bb) {
+// the tiles at zoom z over a box [s, w, n, e] (across the 180° meridian when e < w); none if there are more than max
+function farKeys(z, bb, max = FM_SEARCH) {
   const e = bb[3] < bb[1] ? bb[3] + 360 : bb[3], [xa, ya] = Mvt.tileAt(Math.min(85, bb[2]), bb[1], z), [xb, yb] = Mvt.tileAt(Math.max(-85, bb[0]), e, z), n = Math.pow(2, z), out = [];
-  if (xb - xa > 8 || yb - ya > 8) return out; // (never more than a few at once)
+  if ((xb - xa + 1) * (yb - ya + 1) > max) return out;
   for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) out.push(z + '/' + ((x % n) + n) % n + '/' + y);
   return out;
 }
@@ -2364,14 +2407,18 @@ function farKeys(z, bb) {
 const FAR_STREETS = 0.07, FAR_BUILDINGS = 0.3;
 function drawFar(c, W, H, V) {
   const shown = S.far && sceneOK(); // a search's buildings from these tiles are on the map too
-  const off = () => { if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
+  const off = () => { FM.view = null; if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
   if (V.scale < FAR_STREETS || FM.ok === false) return off();
   const [la1, lo0] = MP.toLL(V.cx - W / 2 / V.scale, V.cy + H / 2 / V.scale), [la0, lo1] = MP.toLL(V.cx + W / 2 / V.scale, V.cy - H / 2 / V.scale), [lc, oc] = MP.toLL(V.cx, V.cy);
   if (!farAt(lc, oc)) return off();
+  // the streets of the whole view
+  const seen = farKeys(13, [la0, lo0, la1, lo1], FM_VIEW); if (!seen.length) return off(); // (too wide a view)
   if (FM.ok !== true) { farAskShow(true); farCredit(shown); return; }
-  // the streets of the whole view; the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
-  const bb = [la0, lo0, la1, lo1], keys = farWhole(farKeys(13, bb)).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
-  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, (e) => { FM.err = e.message; FM.failed.set(k, Date.now()); }); } // (one that failed: again after 30 s)
+  // the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
+  const keys = farWhole(seen).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
+  FM.view = new Set(keys);
+  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); } // (one that failed: again after 30 s)
+  if (farFailed() && !FM.retry) FM.retry = setTimeout(farRetry, 30500);
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
     const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
@@ -2389,6 +2436,10 @@ function drawFar(c, W, H, V) {
   if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
   farCredit(have.length > 0 || shown);
 }
+// tiles that could not be loaded: the map says so (drawMap), and asks again after half a minute, or once back online
+const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));
+function farRetry() { clearTimeout(FM.retry); FM.retry = 0; if (!FM.failed.size) return; FM.ver++; scheduleMap(); }
+window.addEventListener('online', () => { FM.failed.clear(); FM.ver++; scheduleMap(); });
 // the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
 function farCredit(on) {
   const el = $('osmc'); if (!el || el._far === on) return; el._far = on;
@@ -2415,13 +2466,17 @@ $('mapFar').onchange = () => setStreets($('mapFar').checked);
 $('mapYes').onclick = () => setStreets(true); $('mapNo').onclick = () => setStreets(false);
 // ---- for a search ----
 // The buildings, streets and parks under the search circle and the 600 m the skylines reach, from zoom 14
+function farCut() { // the box, the tiles over it, and the name of the data cut to it
+  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb));
+  return { bb, keys, key: 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(',') };
+}
 async function loadFar(runId) {
   if (FM.ok !== true) {
     const yes = FM.ok === null && await askStreets(); if (runId !== S.runId) return false;
     if (!yes && FM.ok === null) { setStatus(''); return false; } // (not answered: a newer search or place took over)
     if (!yes) { setStatus(TX('Spot search here needs the street map (Settings → Streets and buildings outside Berlin).', 'Die Platzsuche braucht hier die Straßenkarte (Einstellungen → Straßen und Gebäude außerhalb Berlins).')); return false; }
   }
-  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb)), key = 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(','); // (cut to this circle)
+  const { bb, keys, key } = farCut();
   if (S.bakedKey === key && S.features) return true;
   let done = 0, tiles; setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02);
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
@@ -2453,13 +2508,14 @@ async function runAll() {
   farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
   const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
   try {
-    if (S.scene && coversArea()) { /* loaded data already covers the circle */ }
-    else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
-    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!coversArea()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
+    if (!S.baked && S.indexP && !dataFits()) { setStatus(TX('Loading the map data …', 'Lade die Kartendaten …'), 0.01); await S.indexP; if (id !== S.runId) return; } // a slow start: where the app has data is not known yet
+    if (dataFits()) { /* loaded data already covers the circle */ }
+    else if (S.baked && tilesAround().keys.length) { if (!(await loadBaked(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } }
+    else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
     else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
     if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
-    const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon);
+    const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon), ver = S.pendVer;
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
@@ -2474,7 +2530,8 @@ async function runAll() {
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
     mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
     S.horBare = sk.hor; S.horLeaf = sk.horL; S.hor = horFor(S.date);
-    S.cxy = [cx, cy]; S.pending = false; flyTo(cx, cy, fitScale());
+    // the pin (or a setting) changed while this was worked out: the results are for where it was, and the search button stays
+    S.cxy = [cx, cy]; S.pending = S.pendVer !== ver; if (!S.pending) flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
     setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
@@ -2569,16 +2626,16 @@ function defaultTimeIdx(track, vis) {
 }
 // the moon for the chosen night, before any spots are known
 function refreshMoon() {
-  S.track = trackFor(S.date);
-  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, null);
+  const was = S.track; S.track = trackFor(S.date);
+  S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, null);
   renderMoonSummary(); renderTime();
   if (!S.hor) computeNights(); // the coming nights from the pin, until there are spots
 }
 function refreshNight() {
-  S.track = trackFor(S.date);
+  const was = S.track; S.track = trackFor(S.date);
   S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
   S.vis = visFor(S.track, S.hor);
-  if (S.tIdx < 0 || S.tIdx >= S.track.n) S.tIdx = defaultTimeIdx(S.track, S.vis);
+  S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, S.vis);
   renderMoonSummary(); renderTime(); renderTop(); renderSpot();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }
@@ -2751,7 +2808,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.ready;
+  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -3022,8 +3079,8 @@ function layoutNames(c, W, H, V) {
   return { places: nP, streets: nS };
 }
 // a short message at the bottom of the map, where the search button is when there is one
-function mapPill(c, W, H, t) {
-  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = H - 52;
+function mapPill(c, W, H, t, top) {
+  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = top ? 68 : H - 52;
   c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
   c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
 }
@@ -3079,6 +3136,7 @@ function drawMap() {
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
     c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
     c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
+  if (farFailed() && $('mapHint').classList.contains('gone')) mapPill(c, W, H, TX('Some streets did not load', 'Straßen teils nicht geladen'), true); // under the search box: the search button is at the bottom
   // compass with the moon's (or sun's) direction
   const tr = S.track; c.save(); c.translate(W - 34, 34); c.fillStyle = 'rgba(11,17,38,.8)'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = '#27304e'; c.stroke();
   c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -13);
@@ -3792,7 +3850,7 @@ function drawOrbit(c, W, H) {
   if (!V3.playing || now - V3.capAt > 300) { // throttle text updates while playing
     V3.capAt = now; V3.capKey = '';
     const dec = g.dec / RADc, mp = Astro.moonPos(V3.t, S.lat, S.lon);
-    $('v3cap').innerHTML = '<div>' + TX('The moon is now ', 'Der Mond steht jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + (dec >= 0 ? TX('Berlin sees high, long arcs.', 'Berlin sieht hohe, lange Bögen.') : TX('Berlin sees low, short arcs.', 'Berlin sieht flache, kurze Bögen.')) + '</div>';
+    $('v3cap').innerHTML = '<div>' + TX('The moon is now ', 'Der Mond steht jetzt ') + '<b>' + Math.abs(dec).toFixed(0) + '° ' + (dec >= 0 ? TX('north', 'nördlich') : TX('south', 'südlich')) + '</b>' + TX(' of the equator:', ' des Äquators:') + '</div><div>' + esc(PLACE.name || TX('This place', 'Dieser Ort')) + (Math.abs(S.lat) < TROPIC ? TX(' sees arcs of about the same length all month.', ' sieht den ganzen Monat etwa gleich lange Bögen.') : dec >= 0 === S.lat >= 0 ? TX(' sees high, long arcs.', ' sieht hohe, lange Bögen.') : TX(' sees low, short arcs.', ' sieht flache, kurze Bögen.')) + '</div>';
   }
 }
 function fit3() { // the canvas fills its box, which takes the height the controls leave on the Sky tab
@@ -3800,10 +3858,14 @@ function fit3() { // the canvas fills its box, which takes the height the contro
   if (w !== V3.w || h !== V3.h || dpr !== V3.dpr) { cv3.width = Math.round(w * dpr); cv3.height = Math.round(h * dpr); V3.w = w; V3.h = h; V3.dpr = dpr; }
   const c = cv3.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return { c, W: w, H: h };
 }
+// The moon north of the equator (yellow) goes high over the northern hemisphere and low over the southern; near the
+// equator (under 10°) its arcs hardly change.
+const TROPIC = 10;
 function legend3() {
+  const high = TX('high arcs', 'hohe Bögen'), low = TX('low arcs', 'flache Bögen'), [n, s] = Math.abs(S.lat) < TROPIC ? [TX('north of the equator', 'nördlich des Äquators'), TX('south of it', 'südlich davon')] : S.lat >= 0 ? [high, low] : [low, high];
   $('v3leg').innerHTML = V3.view === 'sky'
     ? '<span><i class="ln ok"></i>' + TX('path', 'Weg') + '</span><span><i class="ln dash ok"></i>' + TX('to come', 'folgt') + '</span><span><i class="ln" style="background:#f0647e"></i>' + TX('hidden', 'verdeckt') + '</span><span><i class="ln day"></i>' + TX('daylight', 'Tageslicht') + '</span>' + '<label><input type="checkbox" id="v3stars"' + (V3.stars ? ' checked' : '') + '> ' + TX('Stars', 'Sterne') + '</label>'
-    : '<span><i class="ln"></i>' + TX('high arcs', 'hohe Bögen') + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + TX('low arcs', 'flache Bögen') + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + TX('Berlin sees it', 'Berlin sieht ihn') + '</span>';
+    : '<span><i class="ln"></i>' + n + '</span><span><i class="ln" style="background:#6fa8ff"></i>' + s + '</span><span><i class="ln" style="background:' + BODY.moon.seen + '"></i>' + esc(PLACE.name || TX('This place', 'Dieser Ort')) + TX(' sees it', ' sieht ihn') + '</span>';
   const k = $('v3stars'); if (k) k.onchange = () => { V3.stars = k.checked; draw3D(); };
 }
 function draw3D() {
@@ -3991,11 +4053,12 @@ function solarEclipse(tN) {
   for (let t = tN - 5 * HR; t <= tN + 5 * HR; t += 120000) { const q = at(t); if (!q.up || q.mag <= 0) continue; if (!first) first = q; last = q; if (!best || q.mag > best.mag) best = q; }
   if (!best) return null;
   if (best.t > first.t && best.t < last.t) { const tb = minimize((t) => at(t).d, best.t - 120000, best.t + 120000), q = at(tb); if (q.up && q.mag > best.mag) best = q; }
-  const pct = Math.round(100 * overlap(best.ss, best.sm, best.d));
+  const full = best.d <= Math.abs(best.sm - best.ss), total = full && best.sm >= best.ss; // the moon wholly over the sun, or wholly inside it (a ring of sun left)
+  const cov = 100 * overlap(best.ss, best.sm, best.d), pct = total ? 100 : Math.min(99, Math.round(cov)); // (99.7% is not total)
   if (pct < 1) return null;
   const edge = last === best ? (hilly(last.s.az) ? TX(' The sun goes behind the hills while still eclipsed.', ' Die Sonne verschwindet noch verfinstert hinter den Hügeln.') : TX(' The sun sets while still eclipsed.', ' Die Sonne geht noch verfinstert unter.'))
     : first === best ? (hilly(first.s.az) ? TX(' The sun clears the hills already eclipsed.', ' Die Sonne steigt schon verfinstert über die Hügel.') : TX(' The sun rises already eclipsed.', ' Die Sonne geht schon verfinstert auf.')) : '';
-  return { src: eclSrc('solar', best.t), t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
+  return { src: eclSrc('solar', best.t), t: best.t, kind: 'solar', body: 'sun', icon: '◐', title: total ? TX('Total solar eclipse', 'Totale Sonnenfinsternis') : full ? TX('Annular solar eclipse', 'Ringförmige Sonnenfinsternis') : TX('Partial solar eclipse', 'Partielle Sonnenfinsternis'), desc: TX('The moon covers ', 'Der Mond bedeckt ') + pct + TX('% of the sun at ', '% der Sonne um ') + hmB(best.t) + ', ' + where(best.s.alt, best.s.az) + TX(' (from ', ' (von ') + hmB(first.t) + TX(' to ', ' bis ') + hmB(last.t) + ').' + edge + TX(' Never look at the sun without eclipse glasses.', ' Schau nie ohne Finsternisbrille in die Sonne.'), ds: calDay(best.t) };
 }
 // close pairs of the moon, planets and bright stars on each night, while both are well up in a dark sky
 const PAIRSTARS = ['Regulus', 'Spica', 'Antares', 'Aldebaran', 'Alcyone'];
@@ -4429,7 +4492,7 @@ async function loadWorld() {
     const dec = (r) => { const p = new Float32Array(r.length); let a = 0, o = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { a += r[i]; o += r[i + 1]; p[i] = a / w.q; p[i + 1] = o / w.q; if (p[i + 1] < x0) x0 = p[i + 1]; if (p[i + 1] > x1) x1 = p[i + 1]; if (p[i] < y0) y0 = p[i]; if (p[i] > y1) y1 = p[i]; } return { p, bb: [x0, y0, x1, y1] }; };
     const poly = (rs) => { const rings = rs.map(dec); return { rings, bb: [Math.min(...rings.map((r) => r.bb[0])), Math.min(...rings.map((r) => r.bb[1])), Math.max(...rings.map((r) => r.bb[2])), Math.max(...rings.map((r) => r.bb[3]))] }; };
     WORLD.land = w.land.map(poly); WORLD.lakes = w.lakes.map(poly); WORLD.borders = w.borders.map(dec); WORLD.ver = (WORLD.ver || 0) + 1;
-    if (!PLACE.home && !PLACE.name && !PLACE.given) { PLACE.name = townNear(PLACE.lat, PLACE.lon, PLACE.tz); zoneLabel(); V3.capKey = ''; draw3D(); }
+    if (!PLACE.home && !PLACE.name && !PLACE.given) { PLACE.name = townNear(PLACE.lat, PLACE.lon, PLACE.tz); zoneLabel(); legend3(); V3.capKey = ''; draw3D(); }
     if (typeof worldLoaded === 'function') worldLoaded();
   } catch (e) { /* the app works without it: no town names */ }
 }
@@ -4495,7 +4558,7 @@ function setPlace(p) {
   const c = cloudGrid(PLACE.lat, PLACE.lon); if (c.cell !== CLOUD.cell) { CLOUD.grid = c.grid; CLOUD.cell = c.cell; S.clouds = null; loadClouds(); }
   if (south() !== hemi) V3.ang.sky = V3D.sky.slice(); // look toward the equator
   if (wasCur) { S.date = curDay(); $('date').value = S.date; }
-  if (S.date) dateLabel(); zoneLabel(); V3.capKey = ''; skyUpdate(true);
+  if (S.date) dateLabel(); zoneLabel(); legend3(); V3.capKey = ''; skyUpdate(true);
   EV.list = null; EV.gen++; renderEvents(); computeEvents();
 }
 // the spots, lists and the chosen spot of the last search go (a search under way is given up)
@@ -4582,11 +4645,16 @@ function terrainSquare(k) {
 }
 async function terrainSquare0(k) {
   if (!TERR.have.has(k)) { TERR.squares.set(k, null); return null; } // open sea
-  let raw = null;
-  if (TERR.builtin.has(k)) { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'force-cache' }); if (r.ok) raw = await r.arrayBuffer(); }
-  if (!raw) raw = await idb('get', 'terrain:' + k);
-  if (!raw) { const r = await fetchBytes(TERR.host + k + '.bin.gz', { cache: 'no-store' }, 30000); if (!r.ok) throw new Error('HTTP ' + r.status); raw = r.buf; idb('put', 'terrain:' + k, raw); }
-  const h = Terrain.decode(await gunzip(raw)); TERR.squares.set(k, h);
+  // only a square that reads well is used and kept: a hotel's log-in page can come in its place, with HTTP 200
+  const read = async (raw) => Terrain.decode(await gunzip(raw)); let h = null;
+  if (TERR.builtin.has(k)) try { const r = await fetch('tiles/terrain/' + k + '.bin.gz', { cache: 'no-cache' }); if (r.ok) h = await read(await r.arrayBuffer()); } catch (e) { /* from the store or the data site, below */ }
+  if (!h) { const raw = await idb('get', 'terrain:' + k); if (raw) try { h = await read(raw); } catch (e) { idb('del', 'terrain:' + k); } } // (a damaged one kept by an older version: fetched again)
+  if (!h) {
+    const r = await fetchBytes(TERR.host + k + '.bin.gz', { cache: 'no-store' }, 30000); if (!r.ok) throw new Error('HTTP ' + r.status);
+    try { h = await read(r.buf); } catch (e) { const err = new Error(TX('the answer was not terrain data', 'die Antwort waren keine Geländedaten')); err.again = true; throw err; }
+    idb('put', 'terrain:' + k, r.buf);
+  }
+  TERR.squares.set(k, h);
   if (TERR.squares.size > 12) for (const key of TERR.squares.keys()) { if (TERR.squares.size <= 12) break; TERR.squares.delete(key); } // a few in memory
   return h;
 }
@@ -4662,7 +4730,7 @@ async function terrainUpdate0() {
     const sq = new Map(); for (const p of pts) for (const k of Terrain.squaresAround(p[0], p[1])) if (!sq.has(k)) sq.set(k, await terrainSquare(k));
     if (gen !== TERR.gen) return; // the pin moved on meanwhile
     res = await terrainHorizons(pts, sq, S.eye);
-  } catch (e) { err = e.message; net = e instanceof TypeError; } // TypeError: no connection (then tried again, below)
+  } catch (e) { err = e.message; net = e instanceof TypeError || !!e.again; } // no connection, or something else answered (then tried again, below)
   if (gen !== TERR.gen) return;
   if (needPin) { TERR.hor = res ? res[0] : null; TERR.at = res ? pin : null; TERR.err = err; TERR.net = net; TERR.ver++; TERR.tried = pin; }
   if (needPl) { const h = res ? res[same ? 0 : pts.length - 1] : null; if (h || TERR.ph) TERR.phVer++; TERR.ph = h; TERR.phAt = pl; TERR.phErr = net; }
@@ -4723,25 +4791,29 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
 setTimeout(loadWorld, 400); // the world map and its towns (16-place.js)
 setTimeout(terrainSoon, 300); terrainInfo(); // the hills around the first place (16-terrain.js)
 zoneLabel();
+// The index of the built-in tiles next to this page (S.baked). Until it is in (or known not to be there: S.noTiles, a page
+// opened on its own), a search waits for it, and the map asks nobody else for streets.
+async function loadIndex() {
+  for (let a = 0; ; a++) {
+    let ix;
+    try { ix = await fetchJSON('tiles/index.json', { cache: 'no-store' }, 60000); }
+    catch (e) { if (a < 3 && !e.status && !(e instanceof SyntaxError) && location.protocol !== 'file:') { await new Promise((r) => setTimeout(r, 1000 * (a + 1))); continue; } } // a dropped connection
+    if (!ix || ix.format !== 'moonspots-tiles/2') { S.noTiles = true; drawMap(); return; }
+    S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
+    try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
+    [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
+    dataInfo(); drawMap();
+    loadOverview(); // light base map for picking a place
+    updateGo(); // the search button only where the map data reaches
+    idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
+    S.packReady = loadPackState(); return;
+  }
+}
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
-  try { // built-in tiles next to this page?
-    const r = await race(fetch('tiles/index.json', { cache: 'no-store' }), 4000);
-    if (r && r.ok) {
-      const ix = await r.json();
-      if (ix && ix.format === 'moonspots-tiles/2') {
-        S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
-        try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
-        [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
-        dataInfo(); drawMap();
-        loadOverview(); // light base map for picking a place
-        updateGo(); // the search button only where the map data reaches
-        idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
-        S.packReady = loadPackState(); await S.packReady;
-      }
-    }
-  } catch (e) { /* none */ }
+  S.indexP = loadIndex().catch(() => { if (!S.baked) S.noTiles = true; });
+  await race(S.indexP, 4000); if (S.packReady) await S.packReady; // slower than that: the page starts, and the index is taken when it comes
   if ($('startHere').checked) findMe(true); // Settings: start at my location
   // back in the app after a while (Android keeps it running in the background): show the current date and time again
   let hiddenAt = 0;
@@ -4750,7 +4822,7 @@ zoneLabel();
     if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
   });
   S.ready = true; // startup done (the tests wait for this)
-  if (S.baked && !S.features) return;
+  await S.indexP; if (S.baked) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
     if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || TX('bundled OpenStreetMap data', 'mitgelieferte OpenStreetMap-Daten'), false, d); centreOnData(); setStatus(TX('Data ready. Tap “Find moon spots here”.', 'Daten bereit. Tippe auf „Hier Mondplätze finden“.')); return; }
@@ -4758,7 +4830,7 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is
@@ -4798,10 +4870,12 @@ if (WEB_ON && !WEB.standalone && IOS) showInstall('ios');
 // view or the phone's position, so it finds places anywhere. On a test server, ?geoapi= points it elsewhere.
 const GEO = { busy: '', api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('geoapi')) || 'https://nominatim.openstreetmap.org/search', cache: new Map(), at: 0 };
 const FIND = { idx: null, hits: [], on: -1 };
-// lower case, without accents, ß as ss, and ä / ae alike, so "Strasse", "strasse" and "Straße" match; squash drops the
+// lower case, without accents, ß as ss, letters that are no accented one as they are usually typed (ł as l, ø as o, ı as i),
+// and ä / ae alike, so "Strasse", "strasse" and "Straße" match, and "Plock" finds Płock; squash drops the
 // spaces and punctuation too, so "Wienerstr." finds "Wiener Straße"
-const fold = (s) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
-const squash = (s) => s.replace(/[^a-z0-9]/g, '');
+const LETTERS = { ß: 'ss', ł: 'l', ø: 'o', đ: 'd', ð: 'd', ı: 'i', ħ: 'h', æ: 'ae', œ: 'oe', ĳ: 'ij', ə: 'e', ǝ: 'e', þ: 'th' };
+const fold = (s) => s.toLowerCase().replace(/[ßłøđðıħæœĳəǝþ]/g, (c) => LETTERS[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+const squash = (s) => s.replace(/[^\p{L}\p{N}]|\p{Lm}/gu, ''); // (any script's letters: "Москва" and "東京" can be searched online)
 function findIndex() {
   const haveOV = !!(OV && OV.places), T = WORLD.towns, key = haveOV + '|' + !!T; // rebuilt when the other list arrives
   if (FIND.idx && FIND.key === key) return FIND.idx; if (!haveOV && !T) return null;

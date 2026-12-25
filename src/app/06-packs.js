@@ -43,7 +43,7 @@ function offerUpdate() {
 }
 $('updYes').onclick = async () => {
   $('updAsk').classList.add('hide'); if (DL.size) return;
-  try { await fetchPacks(outdated(), null); S.bakedKey = ''; setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
+  try { await fetchPacks(outdated(), null); setStatus(TX('Map data updated.', 'Kartendaten aktualisiert.')); }
   catch (e) { packsChanged(); setStatus(TX('Update failed: ', 'Aktualisierung fehlgeschlagen: ') + e.message + '.'); }
 };
 $('updNo').onclick = () => { S.updLater = true; $('updAsk').classList.add('hide'); };
@@ -62,13 +62,24 @@ function downloadPack(p, onFrac) {
   if (onFrac) d.fns.add(onFrac);
   return d.p;
 }
+// A connection can go quiet without breaking: a download that brings nothing for 30 s (while the app is on screen: in the
+// background a phone pauses it) is given up, so it cannot hold a search, or its own Retry button, for good.
+const DLW = { ms: 30000 };
 async function fetchPack(p, onFrac) {
+  const ctl = new AbortController(); let dog = 0;
+  const alive = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < DLW.ms ? alive() : ctl.abort()), DLW.ms); };
+  alive();
+  try { return await fetchPack0(p, onFrac, ctl.signal, alive); }
+  catch (e) { throw ctl.signal.aborted ? new Error(TX('it stopped halfway, check the connection', 'er blieb hängen, prüfe die Verbindung')) : e; }
+  finally { clearTimeout(dog); }
+}
+async function fetchPack0(p, onFrac, signal, alive) {
   if (typeof DecompressionStream === 'undefined') throw new Error(TX('this browser cannot unpack the download', 'dieser Browser kann den Download nicht entpacken'));
   const url = new URL(S.baked.host + p.file, location.href).href;
-  let r; try { r = await fetch(url, { cache: 'no-store' }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store' }); } // one retry for a dropped connection
+  let r; try { r = await fetch(url, { cache: 'no-store', signal }); } catch (e) { if (signal.aborted) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await fetch(url, { cache: 'no-store', signal }); } // one retry for a dropped connection
   if (!r.ok) throw new Error(r.status === 404 ? TX('the data site does not have this district yet', 'die Datenseite hat diesen Bezirk noch nicht') : 'HTTP ' + r.status);
   let got = 0, parts = [], batch = []; const seen = new Set(), wrote = [], recv = [];
-  const count = new TransformStream({ transform(ch, ctl) { got += ch.byteLength; recv.push(ch); onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
+  const count = new TransformStream({ transform(ch, ctl) { alive(); got += ch.byteLength; recv.push(ch); onFrac(Math.min(1, got / p.bytes)); ctl.enqueue(ch); } });
   // unpack here unless the server already did (gzip files start with 1f 8b)
   const raw = r.body.pipeThrough(count).getReader(), first = await raw.read(), gz = !!first.value && first.value[0] === 0x1f && first.value[1] === 0x8b;
   const src = new ReadableStream({ start(ctl) { if (first.value) ctl.enqueue(first.value); if (first.done) ctl.close(); }, async pull(ctl) { const x = await raw.read(); if (x.done) ctl.close(); else ctl.enqueue(x.value); } });
@@ -80,7 +91,7 @@ async function fetchPack(p, onFrac) {
     for (;;) {
       const { value, done } = await rd.read();
       if (value) { let a = 0, nl; while ((nl = value.indexOf('\n', a)) >= 0) { parts.push(value.slice(a, nl)); line(parts.join('')); parts = []; a = nl + 1; } if (a < value.length) parts.push(value.slice(a)); }
-      if (batch.length >= 6 || done) await flush();
+      if (batch.length >= 6 || done) await flush(); alive(); // (slow storage is not a quiet connection)
       if (done) break;
     }
     if (p.tiles.some((k) => !seen.has(k))) throw new Error(TX('the download was incomplete', 'der Download war unvollständig'));
@@ -99,6 +110,7 @@ async function fetchPack(p, onFrac) {
   if (old) { const keep = others(), now = new Set(p.tiles); await pdo('tiles', 'readwrite', (st) => { for (const k of old.tiles) if (!now.has(k) && !keep.has(k)) st.delete(k); }); }
   await pdo('packs', 'readwrite', (st) => st.put(rec, p.id));
   S.packsHave.set(p.id, rec);
+  if (old && S.bakedKey && !S.far) { S.bakedKey = 'old'; markPending(); } // the results are from the older tiles: a search reads the new ones
 }
 async function removePack(id) {
   const rec = S.packsHave.get(id); if (!rec) return;
@@ -138,8 +150,10 @@ async function fetchPacks(packs, runId) {
   packsChanged();
 }
 async function getTile(k) {
+  // (no-cache: the browser's own copy only if the site says it is still the current one, or new map data would come mixed
+  // with old; offline, the service worker has them)
   if (S.bundled.has(k)) { // a dropped connection (busy server) gets two more tries
-    for (let a = 0; ; a++) { try { return await fetchJSON('tiles/t_' + k + '.json', { cache: 'force-cache' }, 120000); } catch (e) { if (a >= 2 || e.status) throw e; await new Promise((r) => setTimeout(r, 400 * (a + 1))); } }
+    for (let a = 0; ; a++) { try { return await fetchJSON('tiles/t_' + k + '.json', { cache: 'no-cache' }, 120000); } catch (e) { if (a >= 2 || e.status) throw e; await new Promise((r) => setTimeout(r, 400 * (a + 1))); } }
   }
   const txt = await pdo('tiles', 'readonly', (st) => st.get(k));
   if (txt == null) { const e = new Error('tile ' + k + ' missing'); e.missing = k; throw e; }

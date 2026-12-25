@@ -8,10 +8,12 @@
 // view or the phone's position, so it finds places anywhere. On a test server, ?geoapi= points it elsewhere.
 const GEO = { busy: '', api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('geoapi')) || 'https://nominatim.openstreetmap.org/search', cache: new Map(), at: 0 };
 const FIND = { idx: null, hits: [], on: -1 };
-// lower case, without accents, ß as ss, and ä / ae alike, so "Strasse", "strasse" and "Straße" match; squash drops the
+// lower case, without accents, ß as ss, letters that are no accented one as they are usually typed (ł as l, ø as o, ı as i),
+// and ä / ae alike, so "Strasse", "strasse" and "Straße" match, and "Plock" finds Płock; squash drops the
 // spaces and punctuation too, so "Wienerstr." finds "Wiener Straße"
-const fold = (s) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
-const squash = (s) => s.replace(/[^a-z0-9]/g, '');
+const LETTERS = { ß: 'ss', ł: 'l', ø: 'o', đ: 'd', ð: 'd', ı: 'i', ħ: 'h', æ: 'ae', œ: 'oe', ĳ: 'ij', ə: 'e', ǝ: 'e', þ: 'th' };
+const fold = (s) => s.toLowerCase().replace(/[ßłøđðıħæœĳəǝþ]/g, (c) => LETTERS[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+const squash = (s) => s.replace(/[^\p{L}\p{N}]|\p{Lm}/gu, ''); // (any script's letters: "Москва" and "東京" can be searched online)
 function findIndex() {
   const haveOV = !!(OV && OV.places), T = WORLD.towns, key = haveOV + '|' + !!T; // rebuilt when the other list arrives
   if (FIND.idx && FIND.key === key) return FIND.idx; if (!haveOV && !T) return null;

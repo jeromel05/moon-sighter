@@ -24,25 +24,29 @@ setTimeout(() => { renderEvents(); computeEvents(); loadClouds(); }, 200);
 setTimeout(loadWorld, 400); // the world map and its towns (16-place.js)
 setTimeout(terrainSoon, 300); terrainInfo(); // the hills around the first place (16-terrain.js)
 zoneLabel();
+// The index of the built-in tiles next to this page (S.baked). Until it is in (or known not to be there: S.noTiles, a page
+// opened on its own), a search waits for it, and the map asks nobody else for streets.
+async function loadIndex() {
+  for (let a = 0; ; a++) {
+    let ix;
+    try { ix = await fetchJSON('tiles/index.json', { cache: 'no-store' }, 60000); }
+    catch (e) { if (a < 3 && !e.status && !(e instanceof SyntaxError) && location.protocol !== 'file:') { await new Promise((r) => setTimeout(r, 1000 * (a + 1))); continue; } } // a dropped connection
+    if (!ix || ix.format !== 'moonspots-tiles/2') { S.noTiles = true; drawMap(); return; }
+    S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
+    try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
+    [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
+    dataInfo(); drawMap();
+    loadOverview(); // light base map for picking a place
+    updateGo(); // the search button only where the map data reaches
+    idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
+    S.packReady = loadPackState(); return;
+  }
+}
 (async function boot() {
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
-  try { // built-in tiles next to this page?
-    const r = await race(fetch('tiles/index.json', { cache: 'no-store' }), 4000);
-    if (r && r.ok) {
-      const ix = await r.json();
-      if (ix && ix.format === 'moonspots-tiles/2') {
-        S.baked = ix; S.bundled = new Set(ix.builtin.have); S.haveSet = new Set(ix.have); S.local = new Set(S.bundled); S.packsHave = new Map();
-        try { $('hostName').textContent = new URL(ix.host, location.href).host; } catch (e) { /* keep the generic name */ }
-        [...$('preset').options].forEach((o) => { const p = o.value !== '' && PRESETS[+o.value]; if (p && inBaked(p[1], p[2])) o.textContent = p[0] + TX(' · built in', ' · eingebaut'); });
-        dataInfo(); drawMap();
-        loadOverview(); // light base map for picking a place
-        updateGo(); // the search button only where the map data reaches
-        idb('put', 'features', null); // older versions kept the last downloaded area here; it is never used now
-        S.packReady = loadPackState(); await S.packReady;
-      }
-    }
-  } catch (e) { /* none */ }
+  S.indexP = loadIndex().catch(() => { if (!S.baked) S.noTiles = true; });
+  await race(S.indexP, 4000); if (S.packReady) await S.packReady; // slower than that: the page starts, and the index is taken when it comes
   if ($('startHere').checked) findMe(true); // Settings: start at my location
   // back in the app after a while (Android keeps it running in the background): show the current date and time again
   let hiddenAt = 0;
@@ -51,7 +55,7 @@ zoneLabel();
     if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
   });
   S.ready = true; // startup done (the tests wait for this)
-  if (S.baked && !S.features) return;
+  await S.indexP; if (S.baked) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
     if (r && r.ok) { const d = Core.dataFromAny(await r.json()); adoptFeatures(d.features, d.source || TX('bundled OpenStreetMap data', 'mitgelieferte OpenStreetMap-Daten'), false, d); centreOnData(); setStatus(TX('Data ready. Tap “Find moon spots here”.', 'Daten bereit. Tippe auf „Hier Mondplätze finden“.')); return; }
@@ -59,4 +63,4 @@ zoneLabel();
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts

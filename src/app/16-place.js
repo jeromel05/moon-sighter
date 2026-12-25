@@ -17,7 +17,7 @@ async function loadWorld() {
     const dec = (r) => { const p = new Float32Array(r.length); let a = 0, o = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { a += r[i]; o += r[i + 1]; p[i] = a / w.q; p[i + 1] = o / w.q; if (p[i + 1] < x0) x0 = p[i + 1]; if (p[i + 1] > x1) x1 = p[i + 1]; if (p[i] < y0) y0 = p[i]; if (p[i] > y1) y1 = p[i]; } return { p, bb: [x0, y0, x1, y1] }; };
     const poly = (rs) => { const rings = rs.map(dec); return { rings, bb: [Math.min(...rings.map((r) => r.bb[0])), Math.min(...rings.map((r) => r.bb[1])), Math.max(...rings.map((r) => r.bb[2])), Math.max(...rings.map((r) => r.bb[3]))] }; };
     WORLD.land = w.land.map(poly); WORLD.lakes = w.lakes.map(poly); WORLD.borders = w.borders.map(dec); WORLD.ver = (WORLD.ver || 0) + 1;
-    if (!PLACE.home && !PLACE.name && !PLACE.given) { PLACE.name = townNear(PLACE.lat, PLACE.lon, PLACE.tz); zoneLabel(); V3.capKey = ''; draw3D(); }
+    if (!PLACE.home && !PLACE.name && !PLACE.given) { PLACE.name = townNear(PLACE.lat, PLACE.lon, PLACE.tz); zoneLabel(); legend3(); V3.capKey = ''; draw3D(); }
     if (typeof worldLoaded === 'function') worldLoaded();
   } catch (e) { /* the app works without it: no town names */ }
 }
@@ -83,7 +83,7 @@ function setPlace(p) {
   const c = cloudGrid(PLACE.lat, PLACE.lon); if (c.cell !== CLOUD.cell) { CLOUD.grid = c.grid; CLOUD.cell = c.cell; S.clouds = null; loadClouds(); }
   if (south() !== hemi) V3.ang.sky = V3D.sky.slice(); // look toward the equator
   if (wasCur) { S.date = curDay(); $('date').value = S.date; }
-  if (S.date) dateLabel(); zoneLabel(); V3.capKey = ''; skyUpdate(true);
+  if (S.date) dateLabel(); zoneLabel(); legend3(); V3.capKey = ''; skyUpdate(true);
   EV.list = null; EV.gen++; renderEvents(); computeEvents();
 }
 // the spots, lists and the chosen spot of the last search go (a search under way is given up)
