@@ -404,6 +404,13 @@ test('map tiles: Kitzbühel, streets with their names, buildings with and withou
   const sc = Core.buildScene(f.filter((x) => ['building', 'part', 'road', 'green', 'water'].includes(x.c)), { defaultHeight: 15 });
   assert.ok(sc.stats.buildings > 1000 && sc.stats.tagged > 200 && sc.roads.length > 200);
 });
+test('map tiles: the names to write along the streets, with their rank, cable cars left out', () => {
+  const f = ofm(14, 8755, 5732).filter((x) => x.c === 'name'), bb = Mvt.tileBox(14, 8755, 5732), rank = (n) => Math.min(...f.filter((x) => x.t.name === n).map((x) => x.t.rank)); // (a street may have a service way of its name)
+  assert.ok(f.length > 100, 'names'); assert.equal(rank('Kirchgasse'), 4); assert.equal(rank('Kirchberger Straße'), 2);
+  assert.ok(f.every((x) => x.t.name && x.t.rank >= 1 && x.t.rank <= 6 && x.rings.length === 1 && x.rings[0].pts.length >= 2), 'each a named line');
+  assert.ok(!f.some((x) => /bahn( |$)/.test(x.t.name)), 'no cable cars');
+  for (const x of f) for (const p of x.rings[0].pts) assert.ok(p[0] >= bb[0] - 1e-9 && p[0] <= bb[2] + 1e-9 && p[1] >= bb[1] - 1e-9 && p[1] <= bb[3] + 1e-9, 'inside the tile');
+});
 test('map tiles: a street across two tiles is counted once (no overlap at the edge)', () => {
   const a = ofm(14, 8755, 5732), b = ofm(14, 8756, 5732), edge = Mvt.tileBox(14, 8755, 5732)[3];
   const lenOn = (f, side) => { let s = 0; for (const x of f) if (x.c === 'road') { const p = x.rings[0].pts; for (let i = 1; i < p.length; i++) if ((p[i][1] - edge) * side > 1e-7 || (p[i - 1][1] - edge) * side > 1e-7) s++; } return s; };

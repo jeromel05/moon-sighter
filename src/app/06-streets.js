@@ -20,7 +20,7 @@ const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6
 // Tiles in memory (a big city's is several MB once read): those the map shows, however many, and up to FM_MEM in all. A
 // view of more than FM_VIEW is too wide for streets; a search (up to 1.5 km and its margin) may need more near the poles.
 const FM_MEM = 32, FM_VIEW = 96, FM_SEARCH = 400;
-const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way' and 'wood' are only drawn)
+const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way', 'wood' and 'name' are only drawn)
 // Reading the tiles (a big city's take about 40 ms each on a desktop, several times that on a phone) runs in a worker of
 // its own, which hands them back packed in typed arrays (Mvt.pack: moved, not copied). The map draws from those arrays;
 // a search unpacks only what lies under its circle. Without workers, or if the worker fails or does not answer within
@@ -155,9 +155,7 @@ function drawFar(c, W, H, V) {
   for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); } // (one that failed: again after 30 s)
   if (farFailed() && !FM.retry) FM.retry = setTimeout(farRetry, 30500);
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
-  for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
-    const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
-  }
+  have.forEach(farXY);
   const ring = (t, r, close) => { const a = t.xy.a, R = t.p.ring; for (let k = R[r]; k < R[r + 1]; k++) { const X = sx(a[2 * k]), Y = sy(a[2 * k + 1]); if (k === R[r]) c.moveTo(X, Y); else c.lineTo(X, Y); } if (close) c.closePath(); };
   const cl = (names) => names.map((n) => Mvt.CLASSES.indexOf(n));
   const fill = (names, col, z) => { const want = cl(names); c.fillStyle = col; c.beginPath(); for (const t of have) if (t.z === z) { const P = t.p; for (let i = 0; i < P.n; i++) if (want.includes(P.cls[i])) for (let r = P.feat[i]; r < P.feat[i + 1]; r++) ring(t, r, true); } c.fill('evenodd'); };
@@ -170,6 +168,67 @@ function drawFar(c, W, H, V) {
   }
   if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
   farCredit(have.length > 0 || shown);
+}
+function farXY(t) { // a tile's points on the map, projected once per tile and projection
+  if (t.xy && t.xy.ver === MP.ver) return t.xy.a;
+  const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
+  return a;
+}
+// The tiles the map takes its street names from (09-map.js): those of zoom 13 it shows, or in place of one the four of
+// zoom 14 under it when they are in memory anyway (close in, or after a search): they name the short streets too.
+function farNameKeys() {
+  const out = []; if (!FM.view) return out;
+  for (const k of FM.view) {
+    const [z, x, y] = k.split('/').map(Number); if (z !== 13) continue;
+    const four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => '14/' + (2 * x + i) + '/' + (2 * y + j));
+    if (four.every((q) => FM.tiles.has(q))) out.push(...four); else if (FM.tiles.has(k)) out.push(k);
+  }
+  return out;
+}
+// The named streets of those tiles as the map's names want them, { name, cls, pts, bb, curved } in metres: cls 1 main roads, 2
+// larger streets, 3 side streets, 4 service ways, tracks and paths. The tiles cut a street at their edges and at many of
+// its junctions, into pieces often shorter than its name: they are joined end to end first. Kept until the tiles change.
+const FN = { key: '', list: [] };
+function farStreets(keys) {
+  const key = keys.join(',') + '|' + MP.ver; if (FN.key === key) return FN.list;
+  const by = new Map(), want = Mvt.CLASSES.indexOf('name');
+  for (const k of keys) {
+    const t = FM.tiles.get(k), P = t.p, a = farXY(t);
+    for (let i = 0; i < P.n; i++) {
+      if (P.cls[i] !== want) continue; const g = P.tags[i], pts = Array.from(a.subarray(2 * P.ring[P.feat[i]], 2 * P.ring[P.feat[i] + 1]));
+      if (pts.length < 4) continue; if (!by.has(g.name)) by.set(g.name, []); by.get(g.name).push({ cls: g.rank <= 2 ? 1 : g.rank === 3 ? 2 : g.rank === 4 ? 3 : 4, pts });
+    }
+  }
+  const list = [];
+  for (const [name, parts] of by) for (const r of joinLines(parts)) {
+    const p = r.pts, bb = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < p.length; k += 2) { bb[0] = Math.min(bb[0], p[k]); bb[1] = Math.min(bb[1], p[k + 1]); bb[2] = Math.max(bb[2], p[k]); bb[3] = Math.max(bb[3], p[k + 1]); }
+    list.push({ name, cls: r.cls, pts: p, bb, curved: true });
+  }
+  FN.key = key; return (FN.list = list);
+}
+// Joins one street's pieces { cls, pts } where one ends within 4 m of another's end, onto the one that goes on straightest
+// (never back at a sharp angle), into lines as long as they get; each piece is used once. A line has its best class.
+function joinLines(parts) {
+  const flip = (p) => { const o = []; for (let i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; };
+  const left = parts.slice(), out = [];
+  while (left.length) {
+    let { cls, pts } = left.pop();
+    for (let side = 0; side < 2; side++) { // on from its end, then (turned round) from its start
+      for (;;) {
+        const n = pts.length, x = pts[n - 2], y = pts[n - 1], ux = x - pts[n - 4], uy = y - pts[n - 3], ul = Math.hypot(ux, uy) || 1; let best = -1, bc = 0.3, turned = null;
+        left.forEach((q, i) => { for (const p of [q.pts, null]) {
+          const m = q.pts.length, [ax, ay, cx, cy] = p ? [p[0], p[1], p[2], p[3]] : [q.pts[m - 2], q.pts[m - 1], q.pts[m - 4], q.pts[m - 3]];
+          if (Math.abs(ax - x) > 4 || Math.abs(ay - y) > 4) continue; const c = ((cx - ax) * ux + (cy - ay) * uy) / (ul * (Math.hypot(cx - ax, cy - ay) || 1)); if (c > bc) { bc = c; best = i; turned = !p; }
+        } });
+        if (best < 0) break;
+        const q = left.splice(best, 1)[0]; cls = Math.min(cls, q.cls); pts = pts.concat((turned ? flip(q.pts) : q.pts).slice(2));
+      }
+      pts = flip(pts);
+    }
+    out.push({ cls, pts });
+  }
+  return out;
 }
 // tiles that could not be loaded: the map says so (drawMap), and asks again after half a minute, or once back online
 const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));

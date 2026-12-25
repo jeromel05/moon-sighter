@@ -137,6 +137,9 @@ const Mvt = (function () {
         const t = h === 5 && !mh ? {} : { height: String(h) }; if (mh > 0) t.min_height = String(mh);
         polys(L, F, mh > 0 ? 'part' : 'building', t);
       }
+      else if (name === 'transportation_name') for (const F of L.feats) { // the names to write along the streets (cable cars and ferries have no rank)
+        if (F.type === 2 && F.tags.name && RANK[F.tags.class]) lines(L, F, 'name', { name: F.tags.name, rank: RANK[F.tags.class] });
+      }
       else if (name === 'transportation') {
         const named = nameIndex(layers.transportation_name);
         for (const F of L.feats) {
@@ -170,7 +173,7 @@ const Mvt = (function () {
   // reads the tiles: src/app/06-streets.js): cls[i] the class of feature i (CLASSES), its rings feat[i] .. feat[i + 1] - 1,
   // ring r's points ring[r] .. ring[r + 1] - 1 (inner[r] for a hole), point k at pts[2k] (lat) and pts[2k + 1] (lon); the
   // tags as they are. unpack(p, i) gives feature i back as features() made it.
-  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood'];
+  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name'];
   function pack(fs) {
     let nr = 0, np = 0; for (const f of fs) { nr += f.rings.length; for (const r of f.rings) np += r.pts.length; }
     const cls = new Uint8Array(fs.length), feat = new Uint32Array(fs.length + 1), ring = new Uint32Array(nr + 1), inner = new Uint8Array(nr), pts = new Float64Array(np * 2), tags = new Array(fs.length);

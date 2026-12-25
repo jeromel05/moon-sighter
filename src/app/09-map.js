@@ -222,13 +222,13 @@ function drawLight(c, W, H, V) {
 // On a layer of their own over the moon's light (so its glow does not wash them out), cached per view like the base map and
 // only moved and scaled during a gesture. Place names come first, then main streets, then side streets as you zoom in. A
 // name that would overlap one already placed, or a button on the map, moves a little (a street's along the street); if there
-// is no room there either, it is left out. A street is named once per stretch.
+// is no room there either, it is left out. A street is named once per stretch. Outside Berlin the streets' names come from the map tiles (farStreets), and may follow a bend.
 const NAMES = { cv: document.createElement('canvas'), key: '' };
-const PLACE_AT = [0, 0.045, 0.08, 0.15], STREET_AT = [0, 0.05, 0.08, 0.13]; // from how many px per metre a place rank or road class is named
+const PLACE_AT = [0, 0.045, 0.08, 0.15], STREET_AT = [0, 0.05, 0.08, 0.13, 0.3]; // from how many px per metre a place rank or road class is named
 const NUDGE = [[0, 0], [0, -14], [0, 14], [-26, 0], [26, 0], [0, -26], [0, 26], [-26, -16], [26, -16], [-26, 16], [26, 16]]; // where else a place's name may go, px
 function drawNames(c, W, H, V) {
-  const ovOn = !!(OV && OV.places && MP.home); if (!ovOn && !WORLD.towns) return;
-  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0);
+  const ovOn = !!(OV && OV.places && MP.home), far = farNameKeys(); if (!ovOn && !WORLD.towns && !far.length) return;
+  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + far.join(',') + '|' + S.lat + ',' + S.lon;
   if (N.key === key && N.cx === V.cx && N.cy === V.cy && N.scale === V.scale) { c.drawImage(N.cv, 0, 0, W, H); return; }
   if (N.key === key && gestureOn) { const k = V.scale / N.scale; c.drawImage(N.cv, W / 2 - W / 2 * k + (N.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (N.cy - V.cy) * V.scale, W * k, H * k); return; }
   const b = sizeCanvas(N.cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
@@ -286,13 +286,14 @@ function layoutNames(c, W, H, V) {
       if (free(q)) { taken.push(q); halo(best.name, x, y); nP++; }
     }
   }
+  { const [px, py] = MP.toXY(S.lat, S.lon), x = sx(px), y = sy(py); taken.push(rect(x - 9, y - 28, x + 9, y - 10), rect(x - 3, y - 10, x + 3, y)); } // not under the pin, its head and its tip (a town's name may be: the pin often stands on its middle)
   // streets: the name along the street, on a straight stretch, upright, once per stretch of about 220 px
   const shown = new Map(); // name -> screen points where it is written
-  let nS = 0;
-  for (const cls of [1, 2, 3]) {
-    if (!ovOn || s < STREET_AT[cls]) break;
-    c.font = (cls === 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls === 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
-    const list = OV.roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
+  let nS = 0; const roads = (ovOn ? OV.roads : []).concat(farStreets(farNameKeys()));
+  for (const cls of [1, 2, 3, 4]) {
+    if (s < STREET_AT[cls]) break;
+    c.font = (cls >= 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls >= 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
+    const list = roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
       .sort((a, b) => (b.bb[2] - b.bb[0]) + (b.bb[3] - b.bb[1]) - (a.bb[2] - a.bb[0]) - (a.bb[3] - a.bb[1]));
     for (const r of list) {
       const n = r.pts.length / 2, X = new Float32Array(n), Y = new Float32Array(n), cum = new Float32Array(n);
@@ -303,24 +304,56 @@ function layoutNames(c, W, H, V) {
       const m0 = w / 2 + 5, len = L - w - 10, steps = Math.min(80, Math.ceil(len / 30)) || 1, ms = [];
       for (let k = 0; k <= steps; k++) { const m = m0 + len * k / steps, [x, y] = at(m); if (x > 0 && x < W && y > 0 && y < H) ms.push(m); }
       const mid = (ms[0] + ms[ms.length - 1]) / 2; ms.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+      const near = shown.get(r.name), close = (x, y) => near && near.some(([px, py]) => Math.hypot(px - x, py - y) < 220);
+      const wrote = (qs, x, y) => { taken.push(...qs); shown.set(r.name, (near || []).concat([[x, y]])); nS++; };
+      let done = false;
       for (const m of ms.slice(0, 12)) {
         const d0 = m - w / 2 - 5, d1 = m + w / 2 + 5;
         const [ax, ay] = at(d0), [bx, by] = at(d1), cl = Math.hypot(bx - ax, by - ay) || 1;
         let bent = false; for (let i = 0; i < n && !bent; i++) if (cum[i] > d0 && cum[i] < d1) bent = Math.abs((bx - ax) * (ay - Y[i]) - (ax - X[i]) * (by - ay)) / cl > 3.5; // curves: try elsewhere
         if (bent) continue;
-        const cx = (ax + bx) / 2, cy = (ay + by) / 2, near = shown.get(r.name);
-        if (near && near.some(([px, py]) => Math.hypot(px - cx, py - cy) < 220)) break;
+        const cx = (ax + bx) / 2, cy = (ay + by) / 2;
+        if (close(cx, cy)) { done = true; break; }
         let ang = Math.atan2(by - ay, bx - ax); if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
         const ux = Math.cos(ang), uy = Math.sin(ang), hw = w / 2 + 3, hh = 7, q = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([p, o]) => [cx + p * ux - o * uy, cy + p * uy + o * ux]);
         if (!free(q)) continue;
-        taken.push(q); shown.set(r.name, (near || []).concat([[cx, cy]])); nS++;
-        c.save(); c.translate(cx, cy); c.rotate(ang); halo(r.name, 0, 0.5); c.restore();
+        wrote([q], cx, cy); c.save(); c.translate(cx, cy); c.rotate(ang); halo(r.name, 0, 0.5); c.restore();
+        done = true; break;
+      }
+      // no straight stretch: outside Berlin, where whole towns have none, letter by letter along the bend
+      if (!done && r.curved && LOOSE.test(r.name)) for (const m of ms.slice(0, 12)) {
+        const [mx, my] = at(m); if (close(mx, my)) break;
+        const g = alongLine(c, r.name, w, m, at); if (!g || !g.boxes.every(free)) continue;
+        wrote(g.boxes, mx, my);
+        for (const paint of ['strokeText', 'fillText']) for (const [ch, x, y, a] of g.letters) { c.save(); c.translate(x, y); c.rotate(a); c[paint](ch, 0, 0.5); c.restore(); } // (all edges first, or one letter's covers the next)
         break;
       }
     }
   }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   return { places: nP, streets: nS };
+}
+// Writing whose letters can stand apart (Latin, Greek, Cyrillic, Armenian, Chinese, Japanese, Korean); others, such as
+// Arabic or Devanagari, join theirs, so a name in them stays in one piece.
+const LOOSE = /^[\u0020-\u02ff\u0370-\u0482\u048a-\u058f\u1e00-\u1fff\u2010-\u2027\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af]+$/;
+// A name of width w along a line, its middle at m (at(d) is the point d px along): each letter with its place and angle,
+// and boxes around the name in short lengths. Null where the line turns too sharply for it to be read.
+function alongLine(c, name, w, m, at) {
+  const dir = (d) => { const [x0, y0] = at(d - 7), [x1, y1] = at(d + 7); return Math.atan2(y1 - y0, x1 - x0); }; // over 14 px, so a kink is rounded off
+  const turn = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+  const [sx, sy] = at(m - w / 2), [ex, ey] = at(m + w / 2), back = ex < sx || (ex === sx && ey < sy), a0 = Math.atan2(ey - sy, ex - sx); // read from left to right
+  const letters = [], boxes = []; let prev = null, box = null;
+  for (let i = 0; i < name.length; i++) {
+    const l = c.measureText(name.slice(0, i)).width, gw = c.measureText(name.slice(0, i + 1)).width - l, o = l + gw / 2 - w / 2, d = back ? m - o : m + o; // (measured in the word, so the spacing is the font's)
+    const a = dir(d); if (turn(a, a0) > 1.1 || (prev !== null && turn(a, prev) > 0.4)) return null; prev = a;
+    const [x, y] = at(d), ang = back ? a + Math.PI : a; letters.push([name[i], x, y, ang]);
+    if (!box) box = [x, y, gw];
+    if (Math.hypot(x - box[0], y - box[1]) > 16 || i === name.length - 1) { // one length of the name: a box along it
+      const bx = (x + box[0]) / 2, by = (y + box[1]) / 2, t = Math.atan2(y - box[1], x - box[0]) || 0, ux = Math.cos(t), uy = Math.sin(t), hw = Math.hypot(x - box[0], y - box[1]) / 2 + Math.max(gw, box[2]) / 2 + 2;
+      boxes.push([[-hw, -7], [hw, -7], [hw, 7], [-hw, 7]].map(([p, q]) => [bx + p * ux - q * uy, by + p * uy + q * ux])); box = [x, y, gw];
+    }
+  }
+  return { letters, boxes };
 }
 // a short message at the bottom of the map, where the search button is when there is one
 function mapPill(c, W, H, t, top) {

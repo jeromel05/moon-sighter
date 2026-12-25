@@ -21,6 +21,11 @@ module.exports = [
   { eval: "[" + ofm + ", document.getElementById('osmc').textContent, " + asking + ", localStorage.getItem('moonspots-streets'), document.getElementById('mapFar').checked]", label: 'streets: zoom 13 tiles only, credited',
     expect: (v) => (v[0].length > 0 && v[0].every((k) => /^13\//.test(k)) && /OpenFreeMap/.test(v[1]) && /OpenMapTiles/.test(v[1]) && !v[2] && v[3] === '1' && v[4]) || v },
   { shot: 'streets', clipFrom: 'mapCard' },
+  // the streets' names, from the zoom 13 tiles until the building tiles, which name the short ones too, are there
+  { eval: "const k = __ev.farNameKeys(); [k.length, k.every((q) => /^13\\//.test(q)), __ev.farStreets(k).map((r) => r.name).filter((n, i, a) => a.indexOf(n) === i).length]", label: 'street names from the tiles shown', expect: (v) => (v[0] >= 2 && v[1] && v[2] > 5) || v },
+  // a street's pieces joined end to end: whichever way round each runs, straight on at a fork, not across a gap
+  { eval: "const l = (...p) => ({ cls: 3, pts: p }), len = (a) => a.map((r) => r.pts.length / 2).sort().join(); [len(__ev.joinLines([l(0, 0, 50, 0), l(100, 0, 51, 0), l(100, 0, 150, 5)])), len(__ev.joinLines([l(0, 0, 50, 0), l(90, 0, 150, 0)])), JSON.stringify(__ev.joinLines([l(50, 0, 60, 80), l(50, 0, 100, 0), l(0, 0, 50, 0)]).map((r) => r.pts.length / 2)), __ev.joinLines([{ cls: 1, pts: [0, 0, 9, 0] }, l(9, 0, 20, 0)])[0].cls]",
+    label: 'pieces of a street joined', expect: (v) => (v[0] === '4' && v[1] === '2,2' && v[2] === '[3,2]' && v[3] === 1) || JSON.stringify(v) },
   { eval: "[__ev.fw.used, __ev.fw.page, __ev.fw.failed]", label: 'the tiles read in a worker, not on the page', expect: (v) => (v[0] >= 4 && v[1] === 0 && !v[2]) || v },
   // a search: the buildings come from zoom 14; untagged ones count as the place's average
   ...L.search,
@@ -30,6 +35,9 @@ module.exports = [
     label: 'building tiles asked for in whole squares of zoom 13 (four at a time)', expect: (v) => (v.length > 0 && v.every((n) => n === 4)) || v },
   { eval: "[...document.querySelectorAll('#top .it b')].map((b) => b.textContent)", label: 'spots named after their streets', expect: (v) => (v.length > 0 && v.some((t) => /straße|gasse|weg|Promenade|platz/i.test(t))) || v },
   { eval: "const T = __ev.terr.hor, H = __S.horBare; let low = 0; for (let i = 0; i < __S.cand.n; i++) for (let b = 0; b < 720; b++) if (H[i * 720 + b] < T[b] - 1e-6) low++; low", label: 'the spots’ skylines include the mountains', expect: (v) => v === 0 || v + ' bins below' },
+  // after it the names come from the building tiles; a street the edge of two tiles cuts is one line; none is under the pin
+  { eval: "__ev.drawMap(); const k = __ev.farNameKeys(), L = __ev.farStreets(k), east = __ev.mp.toXY(47.446, 12.392578125)[0], s0 = __S.view.scale, n = [0.142, 0.5].map((s) => { __S.view.scale = s; __ev.drawMap(); return Object.assign({}, __ev.names.n).streets; }); __S.view.scale = s0; __ev.drawMap(); [k.some((q) => /^14\\//.test(q)), L.filter((r) => r.bb[0] < east - 20 && r.bb[2] > east + 20).map((r) => r.name).length, n]",
+    label: 'street names after a search: from the building tiles, joined across tiles, written on the map', expect: (v) => (v[0] && v[1] >= 5 && v[2][0] >= 1 && v[2][1] >= 3) || JSON.stringify(v) },
   { shot: 'search', clipFrom: 'mapCard' },
   // a spot from these tiles: its card, its line of sight, and the 3D view of its buildings and the mountains
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 500)); [__S.sel >= 0, document.getElementById('spotInfo').innerText.length > 20]", label: 'a spot chosen', expect: (v) => (v[0] && v[1]) || v },
@@ -41,8 +49,8 @@ module.exports = [
   { eval: "const before = JSON.parse(sessionStorage.getItem('ofm1')), now = " + ofm + ".map((k) => k.replace('.pbf', '')); [now.filter((k) => before.includes(k)), [...__ev.fm.tiles.keys()].filter((k) => before.includes(k)).length, " + asking + "]",
     label: 'after a reload: from the device, not asked again', expect: (v) => (v[0].length === 0 && v[1] > 0 && !v[2]) || v },
   // turned off: no streets, no search here, no question
-  { eval: "document.getElementById('mapFar').click(); __ev.drawMap(); await new Promise((r) => setTimeout(r, 200)); [document.getElementById('go').classList.contains('gone'), document.getElementById('osmc').textContent.trim(), " + asking + ", document.getElementById('mapFarInfo').textContent]",
-    label: 'Settings off: no streets, no search, not asked', expect: (v) => (v[0] && v[1] === '© OpenStreetMap' && !v[2] && /^Off/.test(v[3])) || v },
+  { eval: "document.getElementById('mapFar').click(); __ev.drawMap(); await new Promise((r) => setTimeout(r, 200)); [document.getElementById('go').classList.contains('gone'), document.getElementById('osmc').textContent.trim(), " + asking + ", document.getElementById('mapFarInfo').textContent, __ev.farNameKeys().length]",
+    label: 'Settings off: no streets, no names of them, no search, not asked', expect: (v) => (v[0] && v[4] === 0 && v[1] === '© OpenStreetMap' && !v[2] && /^Off/.test(v[3])) || v },
   // never answered, and a search is the first thing: asked then; "No thanks" fetches nothing
   { eval: "localStorage.removeItem('moonspots-streets'); for (const k of Object.keys(localStorage)) if (/ofm/.test(k)) localStorage.removeItem(k); location.reload(); 1" }, { sleep: 800 }, ...L.ready,
   L.pin(47.4664, 12.3522), { sleep: 300 }, { eval: "document.getElementById('go').click(); await new Promise((r) => setTimeout(r, 300)); " + asking, label: 'a search asks first', expect: (v) => v === true || v },

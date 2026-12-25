@@ -1655,6 +1655,9 @@ const Mvt = (function () {
         const t = h === 5 && !mh ? {} : { height: String(h) }; if (mh > 0) t.min_height = String(mh);
         polys(L, F, mh > 0 ? 'part' : 'building', t);
       }
+      else if (name === 'transportation_name') for (const F of L.feats) { // the names to write along the streets (cable cars and ferries have no rank)
+        if (F.type === 2 && F.tags.name && RANK[F.tags.class]) lines(L, F, 'name', { name: F.tags.name, rank: RANK[F.tags.class] });
+      }
       else if (name === 'transportation') {
         const named = nameIndex(layers.transportation_name);
         for (const F of L.feats) {
@@ -1688,7 +1691,7 @@ const Mvt = (function () {
   // reads the tiles: src/app/06-streets.js): cls[i] the class of feature i (CLASSES), its rings feat[i] .. feat[i + 1] - 1,
   // ring r's points ring[r] .. ring[r + 1] - 1 (inner[r] for a hole), point k at pts[2k] (lat) and pts[2k + 1] (lon); the
   // tags as they are. unpack(p, i) gives feature i back as features() made it.
-  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood'];
+  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name'];
   function pack(fs) {
     let nr = 0, np = 0; for (const f of fs) { nr += f.rings.length; for (const r of f.rings) np += r.pts.length; }
     const cls = new Uint8Array(fs.length), feat = new Uint32Array(fs.length + 1), ring = new Uint32Array(nr + 1), inner = new Uint8Array(nr), pts = new Float64Array(np * 2), tags = new Array(fs.length);
@@ -2357,7 +2360,7 @@ const FM_TILEJSON = 'https://tiles.openfreemap.org/planet/latest', FM_MAX = 80e6
 // Tiles in memory (a big city's is several MB once read): those the map shows, however many, and up to FM_MEM in all. A
 // view of more than FM_VIEW is too wide for streets; a search (up to 1.5 km and its margin) may need more near the poles.
 const FM_MEM = 32, FM_VIEW = 96, FM_SEARCH = 400;
-const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way' and 'wood' are only drawn)
+const FM_SCENE = new Set(['building', 'part', 'road', 'green', 'water'].map((c) => Mvt.CLASSES.indexOf(c))); // what a skyline measures ('way', 'wood' and 'name' are only drawn)
 // Reading the tiles (a big city's take about 40 ms each on a desktop, several times that on a phone) runs in a worker of
 // its own, which hands them back packed in typed arrays (Mvt.pack: moved, not copied). The map draws from those arrays;
 // a search unpacks only what lies under its circle. Without workers, or if the worker fails or does not answer within
@@ -2492,9 +2495,7 @@ function drawFar(c, W, H, V) {
   for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); } // (one that failed: again after 30 s)
   if (farFailed() && !FM.retry) FM.retry = setTimeout(farRetry, 30500);
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
-  for (const t of have) if (!t.xy || t.xy.ver !== MP.ver) { // projected once per tile and projection
-    const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
-  }
+  have.forEach(farXY);
   const ring = (t, r, close) => { const a = t.xy.a, R = t.p.ring; for (let k = R[r]; k < R[r + 1]; k++) { const X = sx(a[2 * k]), Y = sy(a[2 * k + 1]); if (k === R[r]) c.moveTo(X, Y); else c.lineTo(X, Y); } if (close) c.closePath(); };
   const cl = (names) => names.map((n) => Mvt.CLASSES.indexOf(n));
   const fill = (names, col, z) => { const want = cl(names); c.fillStyle = col; c.beginPath(); for (const t of have) if (t.z === z) { const P = t.p; for (let i = 0; i < P.n; i++) if (want.includes(P.cls[i])) for (let r = P.feat[i]; r < P.feat[i + 1]; r++) ring(t, r, true); } c.fill('evenodd'); };
@@ -2507,6 +2508,67 @@ function drawFar(c, W, H, V) {
   }
   if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
   farCredit(have.length > 0 || shown);
+}
+function farXY(t) { // a tile's points on the map, projected once per tile and projection
+  if (t.xy && t.xy.ver === MP.ver) return t.xy.a;
+  const P = t.p.pts, a = new Float64Array(P.length); for (let i = 0; i < P.length; i += 2) { const q = MP.toXY(P[i], P[i + 1]); a[i] = q[0]; a[i + 1] = q[1]; } t.xy = { ver: MP.ver, a };
+  return a;
+}
+// The tiles the map takes its street names from (09-map.js): those of zoom 13 it shows, or in place of one the four of
+// zoom 14 under it when they are in memory anyway (close in, or after a search): they name the short streets too.
+function farNameKeys() {
+  const out = []; if (!FM.view) return out;
+  for (const k of FM.view) {
+    const [z, x, y] = k.split('/').map(Number); if (z !== 13) continue;
+    const four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => '14/' + (2 * x + i) + '/' + (2 * y + j));
+    if (four.every((q) => FM.tiles.has(q))) out.push(...four); else if (FM.tiles.has(k)) out.push(k);
+  }
+  return out;
+}
+// The named streets of those tiles as the map's names want them, { name, cls, pts, bb, curved } in metres: cls 1 main roads, 2
+// larger streets, 3 side streets, 4 service ways, tracks and paths. The tiles cut a street at their edges and at many of
+// its junctions, into pieces often shorter than its name: they are joined end to end first. Kept until the tiles change.
+const FN = { key: '', list: [] };
+function farStreets(keys) {
+  const key = keys.join(',') + '|' + MP.ver; if (FN.key === key) return FN.list;
+  const by = new Map(), want = Mvt.CLASSES.indexOf('name');
+  for (const k of keys) {
+    const t = FM.tiles.get(k), P = t.p, a = farXY(t);
+    for (let i = 0; i < P.n; i++) {
+      if (P.cls[i] !== want) continue; const g = P.tags[i], pts = Array.from(a.subarray(2 * P.ring[P.feat[i]], 2 * P.ring[P.feat[i] + 1]));
+      if (pts.length < 4) continue; if (!by.has(g.name)) by.set(g.name, []); by.get(g.name).push({ cls: g.rank <= 2 ? 1 : g.rank === 3 ? 2 : g.rank === 4 ? 3 : 4, pts });
+    }
+  }
+  const list = [];
+  for (const [name, parts] of by) for (const r of joinLines(parts)) {
+    const p = r.pts, bb = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < p.length; k += 2) { bb[0] = Math.min(bb[0], p[k]); bb[1] = Math.min(bb[1], p[k + 1]); bb[2] = Math.max(bb[2], p[k]); bb[3] = Math.max(bb[3], p[k + 1]); }
+    list.push({ name, cls: r.cls, pts: p, bb, curved: true });
+  }
+  FN.key = key; return (FN.list = list);
+}
+// Joins one street's pieces { cls, pts } where one ends within 4 m of another's end, onto the one that goes on straightest
+// (never back at a sharp angle), into lines as long as they get; each piece is used once. A line has its best class.
+function joinLines(parts) {
+  const flip = (p) => { const o = []; for (let i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; };
+  const left = parts.slice(), out = [];
+  while (left.length) {
+    let { cls, pts } = left.pop();
+    for (let side = 0; side < 2; side++) { // on from its end, then (turned round) from its start
+      for (;;) {
+        const n = pts.length, x = pts[n - 2], y = pts[n - 1], ux = x - pts[n - 4], uy = y - pts[n - 3], ul = Math.hypot(ux, uy) || 1; let best = -1, bc = 0.3, turned = null;
+        left.forEach((q, i) => { for (const p of [q.pts, null]) {
+          const m = q.pts.length, [ax, ay, cx, cy] = p ? [p[0], p[1], p[2], p[3]] : [q.pts[m - 2], q.pts[m - 1], q.pts[m - 4], q.pts[m - 3]];
+          if (Math.abs(ax - x) > 4 || Math.abs(ay - y) > 4) continue; const c = ((cx - ax) * ux + (cy - ay) * uy) / (ul * (Math.hypot(cx - ax, cy - ay) || 1)); if (c > bc) { bc = c; best = i; turned = !p; }
+        } });
+        if (best < 0) break;
+        const q = left.splice(best, 1)[0]; cls = Math.min(cls, q.cls); pts = pts.concat((turned ? flip(q.pts) : q.pts).slice(2));
+      }
+      pts = flip(pts);
+    }
+    out.push({ cls, pts });
+  }
+  return out;
 }
 // tiles that could not be loaded: the map says so (drawMap), and asks again after half a minute, or once back online
 const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));
@@ -3095,13 +3157,13 @@ function drawLight(c, W, H, V) {
 // On a layer of their own over the moon's light (so its glow does not wash them out), cached per view like the base map and
 // only moved and scaled during a gesture. Place names come first, then main streets, then side streets as you zoom in. A
 // name that would overlap one already placed, or a button on the map, moves a little (a street's along the street); if there
-// is no room there either, it is left out. A street is named once per stretch.
+// is no room there either, it is left out. A street is named once per stretch. Outside Berlin the streets' names come from the map tiles (farStreets), and may follow a bend.
 const NAMES = { cv: document.createElement('canvas'), key: '' };
-const PLACE_AT = [0, 0.045, 0.08, 0.15], STREET_AT = [0, 0.05, 0.08, 0.13]; // from how many px per metre a place rank or road class is named
+const PLACE_AT = [0, 0.045, 0.08, 0.15], STREET_AT = [0, 0.05, 0.08, 0.13, 0.3]; // from how many px per metre a place rank or road class is named
 const NUDGE = [[0, 0], [0, -14], [0, 14], [-26, 0], [26, 0], [0, -26], [0, 26], [-26, -16], [26, -16], [-26, 16], [26, 16]]; // where else a place's name may go, px
 function drawNames(c, W, H, V) {
-  const ovOn = !!(OV && OV.places && MP.home); if (!ovOn && !WORLD.towns) return;
-  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0);
+  const ovOn = !!(OV && OV.places && MP.home), far = farNameKeys(); if (!ovOn && !WORLD.towns && !far.length) return;
+  const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + far.join(',') + '|' + S.lat + ',' + S.lon;
   if (N.key === key && N.cx === V.cx && N.cy === V.cy && N.scale === V.scale) { c.drawImage(N.cv, 0, 0, W, H); return; }
   if (N.key === key && gestureOn) { const k = V.scale / N.scale; c.drawImage(N.cv, W / 2 - W / 2 * k + (N.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (N.cy - V.cy) * V.scale, W * k, H * k); return; }
   const b = sizeCanvas(N.cv, mapCv.width, mapCv.height); b.setTransform(dpr, 0, 0, dpr, 0, 0); b.clearRect(0, 0, W, H);
@@ -3159,13 +3221,14 @@ function layoutNames(c, W, H, V) {
       if (free(q)) { taken.push(q); halo(best.name, x, y); nP++; }
     }
   }
+  { const [px, py] = MP.toXY(S.lat, S.lon), x = sx(px), y = sy(py); taken.push(rect(x - 9, y - 28, x + 9, y - 10), rect(x - 3, y - 10, x + 3, y)); } // not under the pin, its head and its tip (a town's name may be: the pin often stands on its middle)
   // streets: the name along the street, on a straight stretch, upright, once per stretch of about 220 px
   const shown = new Map(); // name -> screen points where it is written
-  let nS = 0;
-  for (const cls of [1, 2, 3]) {
-    if (!ovOn || s < STREET_AT[cls]) break;
-    c.font = (cls === 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls === 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
-    const list = OV.roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
+  let nS = 0; const roads = (ovOn ? OV.roads : []).concat(farStreets(farNameKeys()));
+  for (const cls of [1, 2, 3, 4]) {
+    if (s < STREET_AT[cls]) break;
+    c.font = (cls >= 3 ? '500 10.5px' : '600 11px') + ' system-ui'; c.fillStyle = cls >= 3 ? 'rgba(206,212,236,.9)' : 'rgba(228,232,248,.95)';
+    const list = roads.filter((r) => r.cls === cls && r.name && sx(r.bb[2]) >= 0 && sx(r.bb[0]) <= W && sy(r.bb[1]) >= 0 && sy(r.bb[3]) <= H)
       .sort((a, b) => (b.bb[2] - b.bb[0]) + (b.bb[3] - b.bb[1]) - (a.bb[2] - a.bb[0]) - (a.bb[3] - a.bb[1]));
     for (const r of list) {
       const n = r.pts.length / 2, X = new Float32Array(n), Y = new Float32Array(n), cum = new Float32Array(n);
@@ -3176,24 +3239,56 @@ function layoutNames(c, W, H, V) {
       const m0 = w / 2 + 5, len = L - w - 10, steps = Math.min(80, Math.ceil(len / 30)) || 1, ms = [];
       for (let k = 0; k <= steps; k++) { const m = m0 + len * k / steps, [x, y] = at(m); if (x > 0 && x < W && y > 0 && y < H) ms.push(m); }
       const mid = (ms[0] + ms[ms.length - 1]) / 2; ms.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+      const near = shown.get(r.name), close = (x, y) => near && near.some(([px, py]) => Math.hypot(px - x, py - y) < 220);
+      const wrote = (qs, x, y) => { taken.push(...qs); shown.set(r.name, (near || []).concat([[x, y]])); nS++; };
+      let done = false;
       for (const m of ms.slice(0, 12)) {
         const d0 = m - w / 2 - 5, d1 = m + w / 2 + 5;
         const [ax, ay] = at(d0), [bx, by] = at(d1), cl = Math.hypot(bx - ax, by - ay) || 1;
         let bent = false; for (let i = 0; i < n && !bent; i++) if (cum[i] > d0 && cum[i] < d1) bent = Math.abs((bx - ax) * (ay - Y[i]) - (ax - X[i]) * (by - ay)) / cl > 3.5; // curves: try elsewhere
         if (bent) continue;
-        const cx = (ax + bx) / 2, cy = (ay + by) / 2, near = shown.get(r.name);
-        if (near && near.some(([px, py]) => Math.hypot(px - cx, py - cy) < 220)) break;
+        const cx = (ax + bx) / 2, cy = (ay + by) / 2;
+        if (close(cx, cy)) { done = true; break; }
         let ang = Math.atan2(by - ay, bx - ax); if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
         const ux = Math.cos(ang), uy = Math.sin(ang), hw = w / 2 + 3, hh = 7, q = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([p, o]) => [cx + p * ux - o * uy, cy + p * uy + o * ux]);
         if (!free(q)) continue;
-        taken.push(q); shown.set(r.name, (near || []).concat([[cx, cy]])); nS++;
-        c.save(); c.translate(cx, cy); c.rotate(ang); halo(r.name, 0, 0.5); c.restore();
+        wrote([q], cx, cy); c.save(); c.translate(cx, cy); c.rotate(ang); halo(r.name, 0, 0.5); c.restore();
+        done = true; break;
+      }
+      // no straight stretch: outside Berlin, where whole towns have none, letter by letter along the bend
+      if (!done && r.curved && LOOSE.test(r.name)) for (const m of ms.slice(0, 12)) {
+        const [mx, my] = at(m); if (close(mx, my)) break;
+        const g = alongLine(c, r.name, w, m, at); if (!g || !g.boxes.every(free)) continue;
+        wrote(g.boxes, mx, my);
+        for (const paint of ['strokeText', 'fillText']) for (const [ch, x, y, a] of g.letters) { c.save(); c.translate(x, y); c.rotate(a); c[paint](ch, 0, 0.5); c.restore(); } // (all edges first, or one letter's covers the next)
         break;
       }
     }
   }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   return { places: nP, streets: nS };
+}
+// Writing whose letters can stand apart (Latin, Greek, Cyrillic, Armenian, Chinese, Japanese, Korean); others, such as
+// Arabic or Devanagari, join theirs, so a name in them stays in one piece.
+const LOOSE = /^[\u0020-\u02ff\u0370-\u0482\u048a-\u058f\u1e00-\u1fff\u2010-\u2027\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af]+$/;
+// A name of width w along a line, its middle at m (at(d) is the point d px along): each letter with its place and angle,
+// and boxes around the name in short lengths. Null where the line turns too sharply for it to be read.
+function alongLine(c, name, w, m, at) {
+  const dir = (d) => { const [x0, y0] = at(d - 7), [x1, y1] = at(d + 7); return Math.atan2(y1 - y0, x1 - x0); }; // over 14 px, so a kink is rounded off
+  const turn = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+  const [sx, sy] = at(m - w / 2), [ex, ey] = at(m + w / 2), back = ex < sx || (ex === sx && ey < sy), a0 = Math.atan2(ey - sy, ex - sx); // read from left to right
+  const letters = [], boxes = []; let prev = null, box = null;
+  for (let i = 0; i < name.length; i++) {
+    const l = c.measureText(name.slice(0, i)).width, gw = c.measureText(name.slice(0, i + 1)).width - l, o = l + gw / 2 - w / 2, d = back ? m - o : m + o; // (measured in the word, so the spacing is the font's)
+    const a = dir(d); if (turn(a, a0) > 1.1 || (prev !== null && turn(a, prev) > 0.4)) return null; prev = a;
+    const [x, y] = at(d), ang = back ? a + Math.PI : a; letters.push([name[i], x, y, ang]);
+    if (!box) box = [x, y, gw];
+    if (Math.hypot(x - box[0], y - box[1]) > 16 || i === name.length - 1) { // one length of the name: a box along it
+      const bx = (x + box[0]) / 2, by = (y + box[1]) / 2, t = Math.atan2(y - box[1], x - box[0]) || 0, ux = Math.cos(t), uy = Math.sin(t), hw = Math.hypot(x - box[0], y - box[1]) / 2 + Math.max(gw, box[2]) / 2 + 2;
+      boxes.push([[-hw, -7], [hw, -7], [hw, 7], [-hw, 7]].map(([p, q]) => [bx + p * ux - q * uy, by + p * uy + q * ux])); box = [x, y, gw];
+    }
+  }
+  return { letters, boxes };
 }
 // a short message at the bottom of the map, where the search button is when there is one
 function mapPill(c, W, H, t, top) {
@@ -4954,7 +5049,7 @@ async function loadIndex() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is
