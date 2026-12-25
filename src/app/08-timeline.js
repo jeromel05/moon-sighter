@@ -112,8 +112,8 @@ function renderTime() {
   const alt = tr.alt[S.tIdx], az = tr.az[S.tIdx];
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
-  const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + '°<span class="hi">' + TX(' high in the', ' hoch im') + '</span> ' + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  const l2 = [alt > -0.27 && tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX('behind the hills', 'hinter den Hügeln') : '', !isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + '°<span class="hi">' + TX(' high in the', ' hoch im') + '</span> ' + compass(az) : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time

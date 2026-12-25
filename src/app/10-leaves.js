@@ -57,12 +57,13 @@ function leafStrip(hs, on, ppx, ppy, h, y0, sun) {
   LEAVES.strips.set(key, cv); return cv;
 }
 // The leaves of skyline(): between the horizon with the trees (leafH, degrees at an azimuth) and the one without (bareH).
-// v: as there; body: where the moon or sun stands { x, y, R: the reach of its glow }, or null: it lights the leaves around it.
-function drawLeaves(c, v, leafH, bareH, sun, body) {
+// v: as there; dark: 0 by day to 1 in the night (sun mode); body: where the moon or sun stands { x, y, R: the reach of its glow }, or null: it lights the leaves around it.
+function drawLeaves(c, v, leafH, bareH, sun, dark, body) {
   const { W, H, base, az0, px, py } = v, hs = new Float32Array(NB), on = new Uint8Array(NB); let any = false;
   for (let q = 0; q < NB; q++) { const az = (q + 0.5) * BIN, l = leafH(az), b = bareH(az); on[q] = l > b + 0.3 ? 1 : 0; hs[q] = on[q] ? l : b; any = any || !!on[q]; } if (!any) return;
   const dpr = c.getTransform().a, w = Math.round(W * dpr), h = Math.round(base * dpr), strip = leafStrip(hs, on, px * dpr, py * dpr, h, base * dpr, sun), x0 = -Math.round(((az0 % 360) + 360) % 360 * strip.width / 360);
   const o = sizeCanvas(LEAVES.cv, w, h); o.drawImage(strip, x0, 0); if (x0 + strip.width < w) o.drawImage(strip, x0 + strip.width, 0);
+  if (dark) { o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgba(5,10,22,' + (0.78 * dark).toFixed(2) + ')'; o.fillRect(0, 0, w, h); }
   if (body) { // on the leaves only: the light coming through around the body
     const R = body.R * 1.6 * dpr, x = body.x * dpr, y = body.y * dpr, l = o.createRadialGradient(x, y, 0, x, y, R); l.addColorStop(0, sun ? 'rgba(255,224,110,.72)' : 'rgba(226,232,190,.45)'); l.addColorStop(0.4, sun ? 'rgba(206,206,90,.34)' : 'rgba(170,196,170,.16)'); l.addColorStop(1, 'rgba(180,200,100,0)');
     o.globalCompositeOperation = 'source-atop'; o.fillStyle = l; o.fillRect(x - R, y - R, 2 * R, 2 * R);

@@ -107,8 +107,8 @@ function skyline(c, v) {
     const R = 150 * u, gl = c.createRadialGradient(mx, my, 10 * u, mx, my, R); gl.addColorStop(0, sun ? 'rgba(255,220,120,.9)' : 'rgba(253,243,207,.55)'); gl.addColorStop(1, 'rgba(253,243,207,0)');
     c.fillStyle = gl; c.fillRect(mx - R, my - R, 2 * R, 2 * R); c.fillStyle = sun ? '#ffd76a' : '#fdf3cf'; c.beginPath(); c.arc(mx, my, 34 * u, 0, 7); c.fill();
   }
-  if (leafy) drawLeaves(c, v, top, bare, sun, up ? { x: mx, y: my, R: 150 * u } : null); // (10-leaves.js)
-  c.fillStyle = sun ? '#28324a' : '#04060f'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += W / 540) c.lineTo(x, Y(bare(az0 + x / px))); c.lineTo(W, H); c.closePath(); c.fill();
+  if (leafy) drawLeaves(c, v, top, bare, sun, sun ? dark : 0, up ? { x: mx, y: my, R: 150 * u } : null); // (10-leaves.js)
+  c.fillStyle = sun ? 'rgb(' + [[40, 4], [50, 6], [74, 15]].map(([a, b]) => Math.round(a + (b - a) * dark)) + ')' : '#04060f'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += W / 540) c.lineTo(x, Y(bare(az0 + x / px))); c.lineTo(W, H); c.closePath(); c.fill();
   return { X, Y };
 }
 // the chart on the spot card: 120° around the moon (or sun) at the chosen time (more on a wide screen), so it turns as the
