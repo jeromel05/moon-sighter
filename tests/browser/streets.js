@@ -36,6 +36,8 @@ module.exports = [
   { eval: "[...document.querySelectorAll('#top .it b')].map((b) => b.textContent)", label: 'spots named after their streets', expect: (v) => (v.length > 0 && v.some((t) => /straße|gasse|weg|Promenade|platz/i.test(t))) || v },
   { eval: "const T = __ev.terr.hor, H = __S.horBare; let low = 0; for (let i = 0; i < __S.cand.n; i++) for (let b = 0; b < 720; b++) if (H[i * 720 + b] < T[b] - 1e-6) low++; low", label: 'the spots’ skylines include the mountains', expect: (v) => v === 0 || v + ' bins below' },
   // after it the names come from the building tiles; a street the edge of two tiles cuts is one line; none is under the pin
+  // (once the map has stopped gliding to the search: while it moves, the names of before are moved along)
+  { sleep: 700 }, { wait: "__ev.names.cx === __S.view.cx && __ev.names.cy === __S.view.cy && __ev.names.scale === __S.view.scale", label: 'the map at rest', ms: 10000 },
   { eval: "__ev.drawMap(); const k = __ev.farNameKeys(), L = __ev.farStreets(k), east = __ev.mp.toXY(47.446, 12.392578125)[0], s0 = __S.view.scale, n = [0.142, 0.5].map((s) => { __S.view.scale = s; __ev.drawMap(); return Object.assign({}, __ev.names.n).streets; }); __S.view.scale = s0; __ev.drawMap(); [k.some((q) => /^14\\//.test(q)), L.filter((r) => r.bb[0] < east - 20 && r.bb[2] > east + 20).map((r) => r.name).length, n]",
     label: 'street names after a search: from the building tiles, joined across tiles, written on the map', expect: (v) => (v[0] && v[1] >= 5 && v[2][0] >= 1 && v[2][1] >= 3) || JSON.stringify(v) },
   { shot: 'search', clipFrom: 'mapCard' },
