@@ -39,7 +39,7 @@ The line above the map gives the answer in a sentence: "Tonight: best now, until
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
-The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend under the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
+The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend on the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
 
 <p align="center">
   <img src="docs/screenshots/2-results.png" width="300" alt="Map with the streets where the moon is visible glowing teal">
@@ -54,7 +54,7 @@ The map zooms in and draws the line of sight towards the moon, out to the edge o
 
 **Share** makes a message, a link and a picture of the spot (the moon or sun over its skyline, with the time and where to look) and hands them to the phone's share sheet. If the moon is hidden at the chosen time, the next time it is in view goes out. Whoever opens the link sees the meeting point on the map, at that date and time, with a **Route** button. The place stands after the `#` of the link, so no server sees it, and the friend's own remembered place stays as it was. Links open the web app, also on Android.
 
-Below that is the skyline from that spot. The teal line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
+Below that is the skyline from that spot, as you would see it looking towards the moon, drawn like the picture that **Share** sends. The dots are the moon's path, with its hours marked; the view turns with the moon as you drag the time. Where buildings hide the moon, its path is red and the moon itself a red ring. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
@@ -109,7 +109,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - **Sunset** shows the spots that keep the low evening sun (under 6°) longest, where you can watch it go down. The timeline jumps to the low-sun moment most spots share, and picking a spot moves it to that spot's last sun.
 - **Cafés** answers "which terrace has sun at 17:00?": cafés, restaurants, bars, beer gardens and ice cream shops with outdoor seating in OpenStreetMap, on the map and in a list, those with an hour of sun left first, nearest first, with the time their sun ends. With none in the sun at that time (in the evening, say), the list shows those with the longest sun of the day, and a tap goes to when it begins. The terrace is taken to be on the pavement in front of the house. Around Berlin the list comes with the app (`tools/cafes.py`); elsewhere from the map tiles of the search, which do not say whether there are tables outside. The button shows only where there is data.
 
-The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the spot's skyline chart, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
+The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
 
 Trees in leaf count as shade from late April to early November. With the forecast on, the spot card also gives the hours of real sunshine expected. For a spot on a street, one line says when the sun next lines up with it, low over the skyline, so it shines straight down the street ("Sun straight down the street around 13 Mar (07:57)").
 
@@ -309,6 +309,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `answer` | the answer at the top, before and after a search (checked against a slow calculation), clouds, new moon, the search on opening |
 | `share` | the message, link and picture of a spot, the share sheet and its fallbacks, Android's own way; opening a link: place, date and time, nothing remembered, nothing in a request; broken links |
 | `cafes` | terraces in the sun at a time, checked against the sun itself; back to the spots; outside Berlin from the tiles already loaded |
+| `chart` | the skyline on the spot card: centred on the moon or sun, a red ring when buildings hide it; the legend on the map |
 | `light` | the light on the map: each step of the timeline, drawn with what was kept from the step before, looks the same as one drawn from scratch; the map's rim as bright as the rest |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 

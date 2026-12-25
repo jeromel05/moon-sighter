@@ -292,7 +292,7 @@ function renderEvents() {
     // the row: its icon on the left, then a link to a page about the event (Wikipedia, or timeanddate for an eclipse), opened
     // in the browser, with the cloud forecast and a small ↗ on the right. The icon is not part of the link: a meteor
     // shower's icon is a button that plays its shooting stars, the others just bounce when tapped
-    const shower = e.kind === 'shower', icon = shower ? '<span class="evi play" role="button" tabindex="0" title="' + TX('Play the shooting stars', 'Sternschnuppen zeigen') + '" aria-label="' + TX('Play the shooting stars', 'Sternschnuppen zeigen') + '">' + e.icon + '</span>' : '<span class="evi" aria-hidden="true">' + e.icon + '</span>';
+    const shower = e.kind === 'shower', icon = shower ? '<span class="evi play" role="button" tabindex="0" title="' + TX('Play the shooting stars', 'Sternschnuppen zeigen') + '" aria-label="' + TX('Play the shooting stars', 'Sternschnuppen zeigen') + '">' + evIcon(e.icon) + '</span>' : '<span class="evi" aria-hidden="true">' + evIcon(e.icon) + '</span>';
     const body = '<span class="evt"><b>' + evDay(e) + '</b> ' + esc(e.title) + (e.rare && e.rare.badge ? ' <span class="rb">' + TX('Rare', 'Selten') + '</span>' : '') + '<div class="muted">' + esc(e.desc) + '</div>' + ((f) => (f ? '<div class="evf">' + f + '</div>' : ''))(rareLine(e)) + '</span>' +
       '<span class="evr">' + (c ? '<span class="sz" title="' + TX('cloud forecast', 'Wolkenvorhersage') + '">' + ico('cloud') + Math.round(c.c) + '%</span>' : '') + (e.src ? '<span class="evgo" aria-hidden="true">↗</span>' : '') + '</span>';
     return head + '<div class="it ev' + (e.rare && e.rare.badge ? ' rare' : '') + '" data-k="' + EV.list.indexOf(e) + '">' + icon +
@@ -318,12 +318,12 @@ function meteors(e, stay) {
   let W = 0, H = 0; const fit = () => { W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }; fit();
   if (stay && e) {
     const card = document.createElement('div'); card.className = 'mtrcard'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'mtrT');
-    card.innerHTML = '<div class="mtrh"><span class="mtri" aria-hidden="true">☄</span><div><b id="mtrT">' + esc(e.title) + '</b><div class="muted">' + evDay(e) + '</div></div></div><div class="mtrd">' + esc(e.desc) + '</div>' +
+    card.innerHTML = '<div class="mtrh"><span class="mtri" aria-hidden="true">' + evIcon('☄') + '</span><div><b id="mtrT">' + esc(e.title) + '</b><div class="muted">' + evDay(e) + '</div></div></div><div class="mtrd">' + esc(e.desc) + '</div>' +
       '<div class="mtrb">' + (e.src ? '<a class="mtrgo" href="' + esc(e.src) + '" target="_blank" rel="noopener">' + TX('Read more on ', 'Mehr dazu bei ') + srcName(e.src) + ' ↗</a>' : '') + '<button type="button" class="mtrx">' + TX('Close', 'Schließen') + '</button></div>';
     box.appendChild(card);
   } else if (e) { // the short burst: a note saying when
     const n = Math.max(0, Math.round((Date.parse(e.ds) - Date.parse(tonightStr())) / 864e5)), note = document.createElement('div'); note.className = 'mtrnote';
-    note.textContent = '☄ ' + (e.shower || e.title) + (n === 0 ? TX(' tonight', ' heute Nacht') : n === 1 ? TX(' tomorrow night', ' morgen Nacht') : TX(' in ' + n + ' nights', ' in ' + n + ' Nächten'));
+    note.innerHTML = evIcon('☄') + ' '; note.append((e.shower || e.title) + (n === 0 ? TX(' tonight', ' heute Nacht') : n === 1 ? TX(' tomorrow night', ' morgen Nacht') : TX(' in ' + n + ' nights', ' in ' + n + ' Nächten')));
     box.appendChild(note);
   }
   document.body.appendChild(box);

@@ -75,7 +75,7 @@ function sunRGB(alt) {
   return c0.map((v, q) => Math.round(v + (c1[q] - v) * f));
 }
 const sunAltNow = () => (S.track && S.tIdx >= 0 && S.tIdx < S.track.n ? S.track.alt[S.tIdx] : 90);
-const BODY = { moon: { name: 'moon', col: '#f5d36b', fill: 'rgba(245,211,107,.18)', disc: 0.27, seen: 'rgb(' + TEAL + ')', rgb: TEAL },
+const BODY = { moon: { name: 'moon', col: '#f0d58c', fill: 'rgba(240,213,140,.18)', disc: 0.27, seen: 'rgb(' + TEAL + ')', rgb: TEAL },
   sun: { name: 'sun', disc: 0, get rgb() { return sunRGB(sunAltNow()); }, get col() { return 'rgb(' + this.rgb + ')'; }, get seen() { return this.col; }, get fill() { return 'rgba(' + this.rgb + ',.2)'; } } };
 // sun mode: the page's accent follows the sun's colour at the chosen time (buttons, "in the sun", legend lines)
 function tintSun() { const b = document.body.style; if (isSun()) { const c = BODY.sun.col; b.setProperty('--moon', c); b.setProperty('--ok', c); } else { b.removeProperty('--moon'); b.removeProperty('--ok'); } }

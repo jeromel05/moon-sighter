@@ -157,7 +157,7 @@ function drawSky(c, W, H, sun) {
     // bright limb toward the sun: step from the moon a little along the great circle to the sun
     const s = dome(sun.alt, sun.az), dd = [s[0] - m[0] * dot3(m, s), s[1] - m[1] * dot3(m, s), s[2] - m[2] * dot3(m, s)], dl = Math.hypot(...dd) || 1;
     const q2 = P(m[0] + 0.05 * dd[0] / dl, m[1] + 0.05 * dd[1] / dl, m[2] + 0.05 * dd[2] / dl), ang = Math.atan2(q2[1] - q[1], q2[0] - q[0]), ph = Astro.phase(V3.t);
-    prims.push({ d: q[2] - 0.05, f: () => { if (!isSun()) { c.strokeStyle = 'rgba(245,211,107,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
+    prims.push({ d: q[2] - 0.05, f: () => { if (!isSun()) { c.strokeStyle = 'rgba(240,213,140,.4)'; c.setLineDash([3, 4]); c.lineWidth = 1; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); } drawPhase(c, q[0], q[1], 8.5, ph.frac, ang, true); } });
     keep.push([q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11]);
     if (ph.frac < 0.04 && !isSun()) lab(TX('new moon: unlit, lost in the sun’s glare', 'Neumond: unbeleuchtet, im Sonnenglanz verloren'), q[0], q[1] + 24, '#eef0fa', 11, 10, [0, -38]);
   }
@@ -216,7 +216,7 @@ function drawOrbit(c, W, H) {
   // one orbit centred on the clock: past half faint. Yellow north of the equator, blue south; daily drop lines; arrows show the direction
   const op = orb.pts.filter((p) => Math.abs(p.t - V3.t) <= HALF).map((p) => ({ p, q: P(...p.v) }));
   for (let i = 0; i + 1 < op.length; i++) {
-    const a = op[i], b = op[i + 1], col = a.p.dec >= 0 ? '#f5d36b' : '#6fa8ff', past = a.p.t < V3.t, al = (past ? 0.28 : 0.95) * (1 - 0.35 * clamp01((a.q[2] + 1) / 2));
+    const a = op[i], b = op[i + 1], col = a.p.dec >= 0 ? '#f0d58c' : '#6fa8ff', past = a.p.t < V3.t, al = (past ? 0.28 : 0.95) * (1 - 0.35 * clamp01((a.q[2] + 1) / 2));
     prims.push({ d: (a.q[2] + b.q[2]) / 2, f: () => { c.strokeStyle = col; c.globalAlpha = al; c.lineWidth = 2.2; c.beginPath(); c.moveTo(a.q[0], a.q[1]); c.lineTo(b.q[0], b.q[1]); c.stroke(); c.globalAlpha = 1; } });
     const hrs = Math.round((a.p.t - V3.t0) / 3600000);
     if (hrs % 24 === 0) { const f = P(a.p.v[0], a.p.v[1], 0); prims.push({ d: a.q[2] + 0.001, f: () => { c.strokeStyle = col; c.globalAlpha = past ? 0.1 : 0.3; c.lineWidth = 1; c.beginPath(); c.moveTo(a.q[0], a.q[1]); c.lineTo(f[0], f[1]); c.stroke(); c.globalAlpha = 1; } }); }
@@ -304,7 +304,7 @@ function fitClock3(el) {
 }
 // ---- controls ----
 function setPlaying(on) {
-  V3.playing = on; $('v3play').textContent = on ? '❚❚ Pause' : TX('▶ Play', '▶ Start');
+  V3.playing = on; { const b = $('v3play'); b.firstElementChild.classList.toggle('pause', on); b.lastElementChild.textContent = on ? 'Pause' : TX('Play', 'Start'); }
   if (!on) { draw3D(); return; }
   if (V3.t >= V3.t1 - SLIDE_MS) setT3(V3.t0); // at the end: start over
   let last = performance.now();

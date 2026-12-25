@@ -29,12 +29,25 @@ const ICO = {
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
 };
 const ico = (k) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
+// the sky events' symbols, drawn (the lists hold the plain signs, e.icon): full moon, eclipse, new moon, a close pair, a planet,
+// shooting stars, a day of the sun, a solar eclipse
+const EV_ICO = {
+  '🌕': '<circle cx="12" cy="12" r="8" fill="#f6e3a8"/><g fill="#d9bf7c"><circle cx="9.3" cy="9.6" r="2"/><circle cx="14.6" cy="13.4" r="2.5"/><circle cx="9.8" cy="15.2" r="1.2"/><circle cx="14.4" cy="8" r="1"/></g>',
+  '🌑': '<circle cx="12" cy="12" r="8" fill="#b4573f"/><path d="M12 4a8 8 0 0 1 0 16 11 11 0 0 0 0-16z" fill="#5b2a26"/>',
+  '✧': '<circle cx="12" cy="12" r="7.4" fill="#141b33" stroke="#8f9abd" stroke-width="1.5"/>',
+  '✦': '<path d="M15.2 15.8A6.8 6.8 0 0 1 8 6.6a7 7 0 1 0 8.8 9 6.9 6.9 0 0 1-1.6.2z" fill="#f6e3a8"/><path d="M17.5 3.5l1.1 3.4 3.4 1.1-3.4 1.1-1.1 3.4-1.1-3.4L13 8l3.4-1.1z" fill="#fff"/>',
+  '🪐': '<circle cx="12" cy="12" r="5.2" fill="#e2b98a"/><ellipse cx="12" cy="12" rx="10.3" ry="3.3" transform="rotate(-22 12 12)" fill="none" stroke="#f1dcc0" stroke-width="1.5"/><path d="M7 10.6a5.2 5.2 0 0 1 9.3-1.5l-9 3.8z" fill="#e2b98a"/>',
+  '☄': '<g stroke="#c9b8ff" stroke-width="1.8" stroke-linecap="round"><path d="M4 5l9.5 9.5M10 4.5l5.5 5.5M4.5 11l5 5"/></g><circle cx="16.6" cy="16.8" r="3" fill="#f3eeff"/>',
+  '☀': '<circle cx="12" cy="12" r="4.8" fill="#ffbd5c"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" stroke="#ffbd5c" stroke-width="1.8" stroke-linecap="round"/>',
+  '◐': '<circle cx="12" cy="12" r="8" fill="#ffbd5c"/><circle cx="9" cy="10" r="7" fill="#141b33"/>'
+};
+const evIcon = (k) => (EV_ICO[k] ? '<svg class="evs" viewBox="0 0 24 24" data-e="' + k + '" aria-hidden="true">' + EV_ICO[k] + '</svg>' : k);
 const TEAL = [90, 214, 230]; // the moon's "seen" colour, a light teal (BODY.moon.seen; not green, which is trees and parks); --ok in style.css matches it
 const DE_TEXT = [
-  ['#bodySeg [data-b=moon]', '🌙 Mond'], ['#bodySeg [data-b=sun]', '☀ Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
+  ['#bodySeg [data-b=moon] span', 'Mond'], ['#bodySeg [data-b=sun] span', 'Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#installYes', 'Installieren'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],
   ['#eventsCard h2', 'Demnächst am Himmel'], ['[data-v=sky]', 'Himmel'], ['#chipOrbit', 'Erde & Bahn'],
-  ['#v3play', '▶ Start'],
+  ['#v3play span:last-child', 'Start'],
   ['#v3speed option[value="24"]', '1 Tag/s'], ['#v3speed option[value="72"]', '3 Tage/s'],
   ['#settingsH', 'Einstellungen'], ['#evHint', 'Die nächsten zwölf Monate. Tippe auf eines, um mehr darüber zu lesen.'], ['label[for=radius]', 'Suchradius'], ['label[for=spacing]', 'Abstand der Plätze'], ['label[for=leaf]', 'Bäume'],
   ['label[for=skydark]', 'Himmel bei Nacht'], ['#skydark option[value=auto]', 'Automatisch'], ['#skydark option[value=city]', 'Stadt: die hellsten Sterne'], ['#skydark option[value=town]', 'Kleinstadt oder Vorort'], ['#skydark option[value=rural]', 'Auf dem Land'], ['#skydark option[value=dark]', 'Dunkler Himmel, fern von Orten'],
@@ -51,7 +64,7 @@ const DE_TEXT = [
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#mapBig', 'Karte vergrößern'], ['#bodySeg', 'Suchen nach'],
   ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#ansX', 'Treffpunkt schließen'], ['#shareX', 'Teilen schließen'], ['#shareCv', 'Bild zum Senden: die Silhouette mit Uhrzeit und Richtung'], ['#tabs', 'Bereiche'],
-  ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
+  ['#pano', 'Die Silhouette um diesen Platz mit der Bahn des Mondes'], ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Cafés (im Sonnenmodus): Lokale mit Plätzen draußen laut OpenStreetMap; außerhalb Berlins alle Cafés und Restaurants dort, weil die Kartenkacheln nicht sagen, welche Tische draußen haben. Wo die Tische stehen, sagt die Karte nicht: Die App nimmt den Gehweg vor dem Haus, 2,5 m von der Wand. Markisen und Schirme kennt sie nicht.</li>

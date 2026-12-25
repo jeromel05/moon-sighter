@@ -83,13 +83,13 @@ function renderAnswer() {
   const tr = S.track; if (!tr || !S.date || tr.ds !== S.date) return; // (called while the page is still being set up)
   const a = answerText(), b = $('ansGo'), l1 = b.firstElementChild, l2 = b.lastElementChild, tall = $('ans').offsetHeight;
   ANS_ACT = a.act; if (l1.textContent !== a.l1) l1.textContent = a.l1; if (l2.textContent !== a.l2) l2.textContent = a.l2;
-  l2.classList.toggle('hide', !a.l2); b.disabled = !a.act; $('ans').classList.toggle('meet', !!S.meet);
+  l2.classList.toggle('hide', !a.l2); b.disabled = !a.act; $('ans').classList.toggle('meet', !!S.meet); $('ans').classList.toggle('go', !!a.act && !S.meet);
   ['ansRoute', 'ansX'].forEach((x) => $(x).classList.toggle('hide', !S.meet));
   if (S.meet) $('ansRoute').href = mapsLink(S.meet.lat, S.meet.lon);
   fitAnswer(); if (tall !== $('ans').offsetHeight) scheduleMap(); // the map gives way, so the chart below it stays in view
 }
-// the first line always whole: it shrinks from 16.5 px down to 13 if it must; the second ends in "…" (the spot's name)
-function fitAnswer() { const l = $('ansGo').firstElementChild; let f = 16.5; l.style.fontSize = f + 'px'; if (!l.clientWidth) return; while (l.scrollWidth > l.clientWidth + 0.5 && f > 13) { f -= 0.5; l.style.fontSize = f + 'px'; } }
+// the first line always whole: it shrinks from 21 px down to 13 if it must; the second ends in "…" (the spot's name)
+function fitAnswer() { const l = $('ansGo').firstElementChild; let f = 21; l.style.fontSize = f + 'px'; if (!l.clientWidth) return; while (l.scrollWidth > l.clientWidth + 0.5 && f > 13) { f -= 0.5; l.style.fontSize = f + 'px'; } }
 $('ansGo').onclick = () => { if (ANS_ACT) ANS_ACT(); };
 $('ansX').onclick = () => { S.meet = null; renderAnswer(); drawMap(); };
 setInterval(() => { if (!document.hidden) renderAnswer(); }, 60000); // the time goes on

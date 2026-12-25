@@ -2,9 +2,9 @@
   "appId": "app.moonspots.berlin",
   "appName": "Moon spots",
   "webDir": "www",
-  "backgroundColor": "#0a0f1e",
+  "backgroundColor": "#070b17",
   "android": {
-    "backgroundColor": "#0a0f1e",
+    "backgroundColor": "#070b17",
     "webContentsDebuggingEnabled": false,
     "allowMixedContent": false
   },

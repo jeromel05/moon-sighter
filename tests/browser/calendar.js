@@ -42,7 +42,7 @@ module.exports = [
   { eval: "[" + dot + ", document.getElementById('tb-events').getAttribute('aria-label')]", label: 'rare event within a week: the dot', expect: (v) => (v[0] && v[1] === 'Events: a rare one coming up') || v },
   // two days before the Geminids: opening the Events tab plays the shooting stars, once that day
   ...at('2026-12-11T19:00:00Z'),
-  { eval: "document.getElementById('tb-events').click(); await new Promise((r) => setTimeout(r, 150)); const m = document.getElementById('meteors'), n = m && m.querySelector('.mtrnote'), r = n && n.getBoundingClientRect(); [!!m, m && m.classList.contains('stay'), n && n.textContent, n && Math.round(r.left + r.width / 2 - innerWidth / 2), n && Number(getComputedStyle(n).opacity) < 1]", label: 'Geminids in two days: a short burst, its note fading in where it stands', expect: (v) => (v[0] && !v[1] && v[2] === '☄ Geminids in 2 nights' && Math.abs(v[3]) <= 1 && v[4]) || v },
+  { eval: "document.getElementById('tb-events').click(); await new Promise((r) => setTimeout(r, 150)); const m = document.getElementById('meteors'), n = m && m.querySelector('.mtrnote'), r = n && n.getBoundingClientRect(); [!!m, m && m.classList.contains('stay'), n && !!n.querySelector('svg') && n.textContent.trim(), n && Math.round(r.left + r.width / 2 - innerWidth / 2), n && Number(getComputedStyle(n).opacity) < 1]", label: 'Geminids in two days: a short burst, its note fading in where it stands', expect: (v) => (v[0] && !v[1] && v[2] === 'Geminids in 2 nights' && Math.abs(v[3]) <= 1 && v[4]) || v },
   { wait: '!document.getElementById("meteors")', ms: 4000 },
   // the burst lets everything through and, when it ends, leaves the focus where it is (it once pulled it back, closing the
   // keyboard of someone typing in the search field)
@@ -50,7 +50,7 @@ module.exports = [
   { eval: "document.getElementById('tb-map').click(); await new Promise((r) => setTimeout(r, 100)); document.getElementById('tb-events').click(); await new Promise((r) => setTimeout(r, 150)); " + stars, label: 'not again the same day', expect: (v) => v === false },
   // on the day of the peak night itself, before it (the best hour is after midnight): "tonight", not "tomorrow night"
   ...at('2026-12-13T11:00:00Z'),
-  { eval: "document.getElementById('tb-events').click(); await new Promise((r) => setTimeout(r, 150)); (document.querySelector('#meteors .mtrnote') || {}).textContent", label: 'the peak night: tonight', expect: (v) => v === '☄ Geminids tonight' || v },
+  { eval: "document.getElementById('tb-events').click(); await new Promise((r) => setTimeout(r, 150)); ((document.querySelector('#meteors .mtrnote') || {}).textContent || '').trim()", label: 'the peak night: tonight', expect: (v) => v === 'Geminids tonight' || v },
   { wait: '!document.getElementById("meteors")', ms: 4000 },
   // with "reduce motion" on as well (asked for)
   { eval: "localStorage.removeItem('moonspots-meteors'); 1" },

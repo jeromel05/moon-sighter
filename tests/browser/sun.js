@@ -4,7 +4,7 @@ const L = require('./lib');
 const share = "(() => { const v = __S.vis, n = __S.track.n, k = __S.tIdx; let c = 0; for (let i = 0; i < __S.cand.n; i++) if (v.clr[i * n + k] > 0) c++; return Math.round(100 * c / __S.cand.n); })()";
 module.exports = [
   ...L.ready,
-  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipOrbit').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^☀ Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [document.getElementById('dateLabel').textContent, document.getElementById('go').textContent, document.getElementById('chipTotal').textContent, document.getElementById('chipOrbit').classList.contains('hide'), document.getElementById('moonSum').textContent]", label: 'sun texts', expect: (v) => (v[0] === 'Today' && v[1] === 'Find sunny spots here' && v[2] === 'Whole day' && v[3] && /^Sunrise \d\d:\d\d · sunset \d\d:\d\d/.test(v[4])) || v },
   ...L.search,
   L.setDate('2026-06-21'),
   { eval: "document.getElementById('moonSum').textContent", label: 'midsummer', expect: (v) => /Sunrise 04:4\d · sunset 21:3\d · max 61°/.test(v) || v },

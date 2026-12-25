@@ -67,15 +67,8 @@ function renderShare() {
 }
 // The picture, 1080 × 1080: the time and place, and the skyline over 120° around the moon (or sun), to scale, with its path
 function drawShare(cv, d) {
-  const N = 1080, c = sizeCanvas(cv, N, N), tr = S.track, i = S.sel, k = SHR.k, sun = isSun(), az0 = tr.az[k] - 60, PX = N / 120, base = 930, PY = Math.min(PX, 560 / Math.max(1, tr.alt[k])), /* (a very high moon or sun: lower, so it stays clear of the words) */ font = (w, s) => { c.font = w + ' ' + s + 'px system-ui, sans-serif'; };
-  const g = c.createLinearGradient(0, 0, 0, base); (sun ? ['#1f4f93', '#a9cdec'] : ['#070b1a', '#26336a']).forEach((q, j) => g.addColorStop(j, q)); c.fillStyle = g; c.fillRect(0, 0, N, N);
-  const rel = (az) => ((az - az0) % 360 + 360) % 360, X = (az) => { const r = rel(az); return (r > 240 ? r - 360 : r) * PX; }, Y = (a) => base - a * PY;
-  // its path, a dot every ten minutes and the hours
-  for (let q = 0; q < tr.n; q++) { const p = Core.localParts(tr.t[q]), x = X(tr.az[q]), y = Y(tr.alt[q]); if (tr.alt[q] < 0 || p.mi % 10 || x < 0 || x > N) continue; c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x, y, p.mi ? 3 : 6, 0, 7); c.fill(); if (!p.mi && Math.abs(q - k) > 5 && y > 330) { font(500, 26); const up = q + 1 < tr.n && tr.alt[q + 1] > tr.alt[q]; if (up ? x < 90 : x > N - 90) continue; c.textAlign = up ? 'right' : 'left'; c.fillText(two(p.h) + ':00', x + (up ? -14 : 14), y - 12); } }
-  const mx = X(tr.az[k]), my = Y(tr.alt[k]), col = sun ? '#ffd76a' : '#fdf3cf', gl = c.createRadialGradient(mx, my, 10, mx, my, 150); gl.addColorStop(0, sun ? 'rgba(255,220,120,.9)' : 'rgba(253,243,207,.55)'); gl.addColorStop(1, 'rgba(253,243,207,0)');
-  c.fillStyle = gl; c.fillRect(mx - 150, my - 150, 300, 300); c.fillStyle = col; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill();
-  const sil = (hor, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(0, N); for (let x = 0; x <= N; x += 2) { const b = Math.floor((((az0 + x / PX) % 360) + 360) % 360 / BIN) % NB; c.lineTo(x, Y(Math.max(0, hor[i * NB + b]))); } c.lineTo(N, N); c.closePath(); c.fill(); };
-  if (S.horLeaf && S.leafNow) sil(S.horLeaf, sun ? '#2f6b45' : '#12301f'); sil(S.horBare, sun ? '#28324a' : '#04060f');
+  const N = 1080, c = sizeCanvas(cv, N, N), tr = S.track, k = SHR.k, sun = isSun(), az0 = tr.az[k] - 60, PX = N / 120, base = 930, font = (w, s) => { c.font = w + ' ' + s + 'px system-ui, sans-serif'; };
+  skyline(c, { W: N, H: N, base, az0, px: PX, py: Math.min(PX, 560 / Math.max(1, tr.alt[k])), k, u: 1, fs: 26, top: 330 }); // (a very high moon or sun: lower, so it stays clear of the words)
   // the words, over a shade so they stay readable whatever is behind them
   const sh = c.createLinearGradient(0, 0, 0, 330); sh.addColorStop(0, 'rgba(5,8,20,.72)'); sh.addColorStop(1, 'rgba(5,8,20,0)'); c.fillStyle = sh; c.fillRect(0, 0, N, 330);
   const line = (t, y, w, s, colr) => { font(w, s); while (c.measureText(t).width > N - 96 && s > 24) font(w, s -= 2); c.fillStyle = colr; c.fillText(t, 48, y); }; c.textAlign = 'left';

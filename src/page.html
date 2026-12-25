@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="theme-color" content="#0a0f1e">
+<meta name="theme-color" content="#070b17">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,11 +21,11 @@
 <body>
 <main>
 <header id="topbar">
-  <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on">🌙 Moon</button><button data-b="sun">☀ Sun</button></div>
+  <div class="seg" id="bodySeg" role="group" aria-label="Look for"><button data-b="moon" class="on"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4 8.5 8.5 0 1 0 20 14.6z"/></svg><span>Moon</span></button><button data-b="sun"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.8v1.6M12 19.6v1.6M2.8 12h1.6M19.6 12h1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M5.5 18.5l1.1-1.1M17.4 6.6l1.1-1.1"/></svg><span>Sun</span></button></div>
   <div class="datebar">
-    <button id="prev" class="ic" aria-label="Previous day">‹</button>
+    <button id="prev" class="ic" aria-label="Previous day"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
     <div class="datepick"><span id="dateLabel">Tonight</span><small id="zoneLbl" class="hide"></small><input type="date" id="date" aria-label="Choose a date"></div>
-    <button id="next" class="ic" aria-label="Next day">›</button>
+    <button id="next" class="ic" aria-label="Next day"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
   </div>
 </header>
 
@@ -45,6 +45,7 @@
     </div>
     <div class="maphint" id="mapHint">Tap the map to pick a place</div>
     <button id="go" class="primary mapgo">Find moon spots here</button>
+    <div class="legend hide" id="legend"></div>
     <div class="osmc" id="osmc"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
   </div>
   <div class="bar hide" id="barWrap"><i id="bar"></i></div>
@@ -52,7 +53,6 @@
   <div class="ask hide" id="mapAsk"><div id="mapMsg">Streets and buildings for this area? The app would load map tiles from OpenFreeMap (OpenStreetMap data). The requests name squares of about 3 km where you look at the map, and nothing else. You are asked once; Settings can change it.</div><div class="row" style="margin-top:8px"><button id="mapYes" class="primary">Load streets</button><button id="mapNo">No thanks</button></div></div>
   <div class="ask hide" id="farAsk"><div id="farMsg">Cloud forecast for this area? The app would ask Open-Meteo for a square of about 55 km around the place on the map, the same for everyone in it, and nothing finer. You are asked once; Settings can change it.</div><div class="row" style="margin-top:8px"><button id="farYes" class="primary">Get the forecast</button><button id="farNo">No thanks</button></div></div>
   <div class="ask hide" id="packAsk"><div id="packMsg"></div><div class="row" style="margin-top:8px"><button id="packYes" class="primary">Download</button><button id="packNo">Not now</button></div></div>
-  <div class="legend hide" id="legend"></div>
   <div class="muted" id="status"></div>
 </section>
 
@@ -100,7 +100,7 @@
     <div class="acts" id="shareActs"><button id="shareLink" type="button">Send link</button><button id="sharePic" type="button">Send picture</button><button id="shareCopy" type="button">Copy</button></div>
     <div class="muted" id="shareNote" role="status"></div>
   </div>
-  <canvas id="pano" style="margin-top:10px"></canvas>
+  <canvas id="pano" role="img" aria-label="The skyline from this spot, with the moon’s path"></canvas>
 </section>
 
 <section class="card hide reveal" id="topCard">
@@ -123,7 +123,7 @@
   <div class="legend" id="v3leg"></div>
   <input type="range" id="v3slider" class="scrub" min="0" max="4320" step="1" value="0" aria-label="Time in the 30 days shown">
   <div id="v3t" class="tnow" style="margin-top:0"></div>
-  <div class="row nowrap" style="margin-top:8px"><button id="v3play" class="primary" style="flex:1">▶ Play</button>
+  <div class="row nowrap" style="margin-top:8px"><button id="v3play" class="primary" style="flex:1"><span class="tri" aria-hidden="true"></span><span>Play</span></button>
     <select id="v3speed" aria-label="Playback speed"><option value="0.5">½ h/s</option><option value="2">2 h/s</option><option value="6" selected>6 h/s</option><option value="24">1 day/s</option><option value="72">3 days/s</option></select></div>
   <div class="row nowrap" style="margin-top:8px"><button id="v3use" style="flex:1">Show this night</button><button id="v3reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
   <div id="v3cap" class="muted"></div>

@@ -39,7 +39,7 @@ module.exports = [
   ...L.search,
   { eval: "[...document.querySelectorAll('#nights .it')].slice(0, 3).map((d) => (d.querySelector('.nc .ico') ? 'icon ' : '') + d.innerText.replace(/\\n/g, ' '))", label: 'clouds in the coming nights', expect: (v) => v.every((r) => /^icon .* \d+% /.test(r)) || v },
   { eval: "document.querySelector('#top .it').click(); await new Promise((r) => setTimeout(r, 600)); document.getElementById('spotInfo').innerText", label: 'clouds on the spot card', expect: (v) => /\n\d+% cloud(\n| · )/.test(v) || v },
-  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [...document.querySelectorAll('#events .it')].map((d) => d.querySelector('.evi').textContent).join('')", label: 'sun-mode events', expect: (v) => /^[☀◐]+$/.test(v) || v },
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); [...document.querySelectorAll('#events .it')].map((d) => d.querySelector('.evi svg').dataset.e).join('')", label: 'sun-mode events', expect: (v) => /^[☀◐]+$/.test(v) || v },
   { eval: "document.getElementById('cloudOn').click(); [document.getElementById('cloudInfo').textContent, !document.getElementById('cloudSum'), !document.querySelector('#tNow .ico')]", label: 'clouds off', expect: (v) => (v[0] === 'Off: no request is made.' && v[1] && v[2]) || v },
   L.noErrors
 ];

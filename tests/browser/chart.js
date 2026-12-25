@@ -1,0 +1,25 @@
+// The chart on the spot card: the skyline toward the moon (or sun), drawn as in the picture to share. It is centred on the
+// body and turns with the time; a body behind the buildings shows as a red ring; below the horizon there is no body.
+const L = require('./lib');
+// the colour in the middle of the body, and whether the ring around it is red
+const look = "(() => { const cv = document.getElementById('pano'), c = cv.getContext('2d'), d = cv.width / cv.clientWidth, W = cv.clientWidth, H = cv.clientHeight, tr = __S.track, k = __S.tIdx, base = H - 28, px = W / Math.max(120, Math.min(240, W / 2.7)), py = Math.min(px, (base - 26) / Math.max(1, ...tr.alt)), y = base - tr.alt[k] * py; " +
+  "const at = (x, y) => [...c.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data].slice(0, 3); return { mid: at(W / 2, y), ring: at(W / 2, y - 9.2), low: at(W / 2, H - 1), alt: tr.alt[k], clear: __S.vis.clr[__S.sel * tr.n + k] > 0 }; })()";
+// the first step at which the chosen spot sees it (1), or it is up but hidden (0), at least 12° high; -1: below the horizon
+const go = (what) => "const tr = __S.track, up = (k) => __S.vis.clr[__S.sel * tr.n + k] > 0; let k = -1; for (let q = 0; q < tr.n && k < 0; q++) if (" + (what < 0 ? 'tr.alt[q] < -2' : 'tr.alt[q] > 12 && up(q) === ' + !!what) + ") k = q; if (k >= 0) { __S.tIdx = k - 1; document.getElementById('tl').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); } const v = k < 0 ? null : " + look + "; v";
+const pale = (p) => p[0] > 235 && p[1] > 200 && p[2] > 90, red = (p) => p[0] > 170 && p[0] > p[1] + 60 && p[0] > p[2] + 40;
+const seen = { eval: go(1), label: 'in view: the body in the middle, at its height', expect: (v) => (v && v.clear && pale(v.mid)) || JSON.stringify(v) };
+// a spot that sees it for part of the time it is up, not all of it
+const spot = { eval: "const n = __S.track.n, C = __S.cand; let b = -1; for (let i = 0; i < C.n && b < 0; i++) { let y = 0, h = 0; for (let k = 0; k < n; k++) if (__S.track.alt[k] > 12) { if (__S.vis.clr[i * n + k] > 0) y++; else h++; } if (y > 20 && h > 20) b = i; } __ev.select(b); await new Promise((r) => setTimeout(r, 300)); b", label: 'a spot with buildings in the way', expect: (v) => v >= 0 };
+module.exports = [
+  ...L.ready, ...L.search,
+  spot,
+  seen,
+  { eval: go(0), label: 'hidden: a red ring, not the bright disc', expect: (v) => (v && !v.clear && red(v.ring) && !pale(v.mid)) || JSON.stringify(v) },
+  { shot: 'hidden' },
+  L.setDate('2026-11-14'), { sleep: 300 }, { eval: go(-1), label: 'below the horizon: no body, ground at the bottom', expect: (v) => (v && !pale(v.mid) && Math.max(...v.low) < 60) || JSON.stringify(v) },
+  { eval: "document.querySelector('#bodySeg [data-b=sun]').click(); 1" }, L.setDate('2026-06-21'), { sleep: 300 }, spot, seen,
+  // the legend lies on the map, clear of the credit and the edges, also a long one in German
+  { eval: "localStorage.setItem('moonspots-lang', 'de'); window.__old = 1; location.reload(); 1" }, { wait: '!window.__old && window.__S && __S.ready', label: 'reloaded in German' }, ...L.search,
+  { eval: "const r = (i) => document.getElementById(i).getBoundingClientRect(); const out = []; for (const m of ['now', 'total', 'sunset']) { document.querySelector('.chip[data-mode=' + m + ']').click(); await new Promise((q) => setTimeout(q, 200)); const a = r('legend'), b = r('osmc'), c = r('map'); out.push(a.width > 40 && a.left >= c.left && a.right <= c.right && a.bottom <= c.bottom && (a.right <= b.left || b.bottom <= a.top)); } out", label: 'legend and credit side by side, or one over the other', expect: (v) => v.every(Boolean) || v },
+  L.noErrors
+];

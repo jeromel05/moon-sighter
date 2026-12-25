@@ -32,7 +32,7 @@ module.exports = [
   keep('overcast: the line under the timeline agrees', (v) => / 100% overcast/.test(v.now) || 'time line'),
   // the timeline's cloud band: overcast in night blue, never the yellow of the sun (it was amber for fog, and pale before)
   { eval: "const cv = document.getElementById('tl'), d = cv.getContext('2d').getImageData(Math.round(cv.width / 2), Math.round(13 * cv.width / cv.clientWidth), 1, 1).data; [d[0], d[1], d[2]]", label: 'overcast band: night blue', expect: (v) => (v[2] > v[0] + 50 && v[2] > v[1] + 40 && v[0] < 110) || v },
-  { eval: "const l = document.getElementById('legend'); [Math.round(l.getBoundingClientRect().height), l.scrollWidth <= l.clientWidth]", label: 'legend: one line, nothing cut off', expect: (v) => (v[0] <= 22 && v[1]) || v },
+  { eval: "const l = document.getElementById('legend'); [Math.round(l.getBoundingClientRect().height), l.scrollWidth <= l.clientWidth]", label: 'legend: one line, nothing cut off', expect: (v) => (v[0] <= 30 && v[1]) || v },
   { eval: "window.scrollTo(0, 0); 1" }, { sleep: 300 }, { shot: 'overcast', viewport: true },
   { eval: "const S=__S;let k=0;for(let i=0;i<S.cand.n;i++)if(S.vis.clr[i*S.track.n+S.tIdx]>0)k++;k", label: 'the spots keep their line of sight', expect: (v) => v > 0 },
   // the whole night: the best spots say the night is overcast

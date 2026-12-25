@@ -242,9 +242,9 @@ function layoutNames(c, W, H, V) {
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
   // the buttons on the map: location and red mode (left), the compass and the bigger map under it (right), the search field
-  // (top), the search button or message (bottom), the credit (bottom right), the hint (under the search field)
-  const taken = [rect(0, 0, 60, 112), rect(W - 66, 0, W, 66), rect(W - 60, 60, W, 112), rect(56, 0, W - 64, 54), rect(W / 2 - 125, H - 70, W / 2 + 125, H), rect(W - 96, H - 22, W, H)]; // … and the search field (top)
-  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 50, W / 2 + 135, 96)); // "Tap the map to pick a place""
+  // (top), the search button or message (bottom), the legend and the credit under it, the hint (under the search field)
+  const taken = [rect(0, 0, 58, 110), rect(W - 62, 0, W, 60), rect(W - 58, 60, W, 110), rect(54, 0, W - 60, 56), rect(W / 2 - 125, H - 92, W / 2 + 125, H - 38), rect(0, H - 40, W, H)];
+  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 54, W / 2 + 135, 100)); // "Tap the map to pick a place"
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
   c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';
@@ -282,7 +282,7 @@ function layoutNames(c, W, H, V) {
     let best = null, bd = 1; for (const p of OV.places) { if (p.rank === 3) continue; const d = Math.hypot(p.x - V.cx, p.y - V.cy) / (p.rank === 1 ? 1200 : 500); if (d < bd) { bd = d; best = p; } } // within about its own size, m
     if (best) {
       c.font = (best.rank === 2 ? '600 12px' : '650 13px') + ' system-ui'; c.fillStyle = best.rank === 1 ? '#e3e7f7' : '#c9cfe8';
-      const w = c.measureText(best.name).width / 2 + 4, x = Math.max(w + 4, Math.min(W - w - 4, sx(best.x))), y = Math.max(126, Math.min(H - 84, sy(best.y))), q = rect(x - w, y - 9, x + w, y + 9);
+      const w = c.measureText(best.name).width / 2 + 4, x = Math.max(w + 4, Math.min(W - w - 4, sx(best.x))), y = Math.max(126, Math.min(H - 104, sy(best.y))), q = rect(x - w, y - 9, x + w, y + 9);
       if (free(q)) { taken.push(q); halo(best.name, x, y); nP++; }
     }
   }
@@ -355,13 +355,14 @@ function alongLine(c, name, w, m, at) {
   }
   return { letters, boxes };
 }
+const MAP_UI = 'rgba(13,20,40,.94)'; // what lies on the map: as the buttons there (.fab in style.css)
 // a short message at the bottom of the map, where the search button is when there is one
 function mapPill(c, W, H, t, top) {
-  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = top ? 68 : H - 52;
-  c.fillStyle = 'rgba(11,17,38,.88)'; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill(); c.strokeStyle = '#2c375c'; c.lineWidth = 1; c.stroke();
+  c.font = '600 13px system-ui'; const w = c.measureText(t).width + 28, x0 = (W - w) / 2, y0 = top ? 68 : H - 78;
+  c.fillStyle = MAP_UI; c.beginPath(); c.roundRect(x0, y0, w, 30, 15); c.fill();
   c.fillStyle = '#c8cde3'; c.textAlign = 'center'; c.fillText(t, W / 2, y0 + 19.5); c.textAlign = 'left';
 }
-const MAP_BELOW = 222;
+const MAP_BELOW = 216;
 // The screen's height for sizing the map: the small viewport height (100svh, the screen with a browser's toolbars shown).
 // innerHeight grows and shrinks as Safari or Chrome hide their toolbars on scrolling, and the map would jump with it,
 // pushing the page about under the finger. Browsers without svh fall back to innerHeight.
@@ -371,62 +372,68 @@ document.body.appendChild(VH);
 const screenH = () => VH.offsetHeight || window.innerHeight;
 // The line of sight toward the moon (or sun) at the chosen time from a point on the map: a bright stretch with the body,
 // then thinner to the edge of the map, to follow along the streets; dashed red where it is hidden (by buildings, or
-// from the pin by the hills)
-function sightLine(c, x, y, W, H, ok) {
+// from the pin by the hills). In two parts: the line goes under the names on the map, the body and its direction over them.
+function sightLine(c, { x, y, ok }, W, H, head) {
   const tr = S.track, az = tr.az[S.tIdx] * Math.PI / 180;
   const L = 90, dx = Math.sin(az), dy = -Math.cos(az), far = Math.hypot(W, H);
-  c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
+  if (!head) { c.strokeStyle = ok ? Bd().seen : '#f0647e'; c.setLineDash(ok ? [] : [5, 4]);
   c.globalAlpha = 0.7; c.lineWidth = 2; c.beginPath(); c.moveTo(x + dx * L, y + dy * L); c.lineTo(x + dx * far, y + dy * far); c.stroke(); c.globalAlpha = 1;
-  c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]);
+  c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * L, y + dy * L); c.stroke(); c.setLineDash([]); return; }
   c.fillStyle = Bd().col; c.beginPath(); c.arc(x + dx * L, y + dy * L, 6, 0, 7); c.fill();
   const tx = x + dx * (L + 20), ty = y + dy * (L + 20); c.font = '600 12px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(compass(tr.az[S.tIdx]), tx, ty + 4); c.fillStyle = Bd().col; c.fillText(compass(tr.az[S.tIdx]), tx, ty + 4); c.textAlign = 'left';
 }
 function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
-  // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
-  // and the chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
-  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - ($('moonSum').offsetHeight ? MAP_BELOW : MAP_BELOW - 31) - ($('tabs').offsetHeight || 60);
+  // as tall as leaves the chart of the night in view below it, above the tab bar (the moon card's first line and the
+  // chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
+  const side = Math.min(mapCv.parentElement.clientWidth, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - ($('moonSum').offsetHeight ? MAP_BELOW : MAP_BELOW - 34) - ($('tabs').offsetHeight || 60);
   const { c, W, H } = fitCanvas(mapCv, Math.max(200, MAXMAP.on ? mapCv.parentElement.clientHeight : Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = sceneOK() ? S.scene : null, V = S.view; // (the scene only in the projection it was built in)
   if (!V.scale) { const [x, y] = MP.toXY(S.lat, S.lon); V.cx = x; V.cy = y; V.scale = fitScale() * 0.7; }
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   drawBase(c, W, H, sc, V);
+  // the line of sight from the chosen spot, or from the pin over its hills
+  let sight = null; if (S.track && S.tIdx >= 0 && S.tIdx < S.track.n) {
+    const tr = S.track, k = S.tIdx;
+    if (S.sel < 0) { if (tr.alt[k] > Bd().disc) { const [x, y] = MP.toXY(S.lat, S.lon); sight = { x: sx(x), y: sy(y), ok: tr.alt[k] - Bd().disc > (tr.hz ? tr.hz[k] : 0) }; } }
+    else if (S.cand && S.vis && sc && tr.alt[k] > 0) sight = { x: sx(S.cand.x[S.sel]), y: sy(S.cand.y[S.sel]), ok: S.vis.clr[S.sel * tr.n + k] > 0 };
+  }
   if (S.cand && S.vis && S.track && sc) {
     if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
     const rad = 5; if (S.cafe) { /* over the names, below */ } else if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
-    drawNames(c, W, H, V); if (S.cafe) drawCafes(c, W, H, V); // (15-cafes.js)
+    if (sight) sightLine(c, sight, W, H); drawNames(c, W, H, V); if (S.cafe) drawCafes(c, W, H, V); // (15-cafes.js)
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)
       mapPill(c, W, H, (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter'));
     }
     if (S.sel >= 0) {
-      const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]), tr = S.track, alt = tr.alt[S.tIdx], az = tr.az[S.tIdx] * Math.PI / 180;
-      if (alt > 0) sightLine(c, x, y, W, H, S.vis.clr[S.sel * tr.n + S.tIdx] > 0);
+      const x = sx(S.cand.x[S.sel]), y = sy(S.cand.y[S.sel]);
       c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rad + 3, 0, 7); c.stroke();
     }
-  } else drawNames(c, W, H, V);
+  } else { if (sight) sightLine(c, sight, W, H); drawNames(c, W, H, V); }
+  if (sight) sightLine(c, sight, W, H, true);
   if (!S.cand && !S.busy && !dataHere()) mapPill(c, W, H, TX('Sky only: the street map is off (Settings)', 'Nur Himmel: Straßenkarte aus (Einstellungen)')); // where the search button would be
   // the pin (search centre) and its circle
   { const [px, py] = MP.toXY(S.lat, S.lon), X = sx(px), Y = sy(py);
-    if (S.track && S.sel < 0 && S.tIdx >= 0 && S.tIdx < S.track.n && S.track.alt[S.tIdx] > Bd().disc) { const tr = S.track, k = S.tIdx; sightLine(c, X, Y, W, H, tr.alt[k] - Bd().disc > (tr.hz ? tr.hz[k] : 0)); } // where to look from here
-    if (dataHere()) { c.strokeStyle = S.pending ? 'rgba(245,211,107,.85)' : 'rgba(245,211,107,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]); } // the search circle, where there is something to search
+    if (dataHere()) { c.strokeStyle = S.pending ? 'rgba(240,213,140,.85)' : 'rgba(240,213,140,.35)'; c.lineWidth = S.pending ? 1.5 : 1; c.setLineDash([5, 5]); c.beginPath(); c.arc(X, Y, S.radius * V.scale, 0, 7); c.stroke(); c.setLineDash([]); } // the search circle, where there is something to search
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(X, Y, 5, 2, 0, 0, 7); c.fill();
-    c.fillStyle = '#f5d36b'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
+    c.fillStyle = '#f0d58c'; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.bezierCurveTo(X - 3, Y - 8, X - 9, Y - 12, X - 9, Y - 19); c.arc(X, Y - 19, 9, Math.PI, 0); c.bezierCurveTo(X + 9, Y - 12, X + 3, Y - 8, X, Y); c.fill(); c.stroke();
     c.fillStyle = '#1a1630'; c.beginPath(); c.arc(X, Y - 19, 3.2, 0, 7); c.fill(); }
   if (farFailed() && $('mapHint').classList.contains('gone')) mapPill(c, W, H, TX('Some streets did not load', 'Straßen teils nicht geladen'), true); // under the search box: the search button is at the bottom
   // compass with the moon's (or sun's) direction
-  const tr = S.track; c.save(); c.translate(W - 34, 34); c.fillStyle = 'rgba(11,17,38,.8)'; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.strokeStyle = '#27304e'; c.stroke();
-  c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -13);
-  if (tr && tr.alt[S.tIdx] > 0) { const a = tr.az[S.tIdx] * Math.PI / 180; c.fillStyle = Bd().col; c.beginPath(); c.arc(Math.sin(a) * 15, -Math.cos(a) * 15 + 4, 5, 0, 7); c.fill(); }
+  const tr = S.track; c.save(); c.translate(W - 32, 32); c.fillStyle = MAP_UI; c.beginPath(); c.arc(0, 0, 22, 0, 7); c.fill();
+  c.fillStyle = '#97a0c0'; c.font = '11px system-ui'; c.textAlign = 'center'; c.fillText('N', 0, -10);
+  if (tr && tr.alt[S.tIdx] > 0) { const a = tr.az[S.tIdx] * Math.PI / 180; c.fillStyle = Bd().col; c.beginPath(); c.arc(Math.sin(a) * 12, -Math.cos(a) * 12 + 3, 4.5, 0, 7); c.fill(); }
   c.restore();
   // legend
-  const lg = $('legend');
-  const lc = 'rgb(' + lightRGB().join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
-  if (DEV.points && !S.cafe) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
-  else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
-  else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
+  let h; const lc = 'rgb(' + lightRGB().join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#26304f"></i>';
+  if (DEV.points && !S.cafe) h = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
+  else if (S.mode === 'now') h = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
+  else h = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
-  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) lg.innerHTML += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) lg.innerHTML += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
+  if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) h += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) h += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
+  const lg = $('legend'), key = h + W + lg.className; // (only when it changes: it lies on the map, and the credit makes room for a long one)
+  if (lg._key !== key) { lg._key = key; lg.innerHTML = h; $('osmc').classList.toggle('up', lg.offsetWidth + $('osmc').offsetWidth + 28 > W); }
 }
 (function () { // pan / zoom / tap
   // multi: a second finger came down during this touch, so lifting the fingers is no tap (a two-finger tap must not move the pin)
@@ -489,8 +496,8 @@ function select(i, center) {
 }
 
 // ---------- the bigger map ----------
-// The button under the compass puts the map card over the whole screen for a closer look (the legend, the progress and
-// the questions stay under the map); the button again, Escape or the back button put it back where it was. It takes a
+// The button under the compass puts the map card over the whole screen for a closer look (with its legend; the
+// progress and the questions stay under it); the button again, Escape or the back button put it back where it was. It takes a
 // history step, so Android's back button closes it instead of leaving the app.
 const MAX_ICON = ['<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'];
 function mapBigButton() {

@@ -27,7 +27,7 @@ module.exports = [
   { eval: "window.scrollTo(0,0);1" }, { shot: 'a-de', viewport: true },
   { eval: "document.getElementById('spotCard').scrollIntoView();1" }, { sleep: 200 }, { shot: 'b-de-spot', viewport: true },
   { eval: "document.querySelector('#bodySeg [data-b=sun]').click();1" }, { sleep: 1200 },
-  { eval: "document.getElementById('moonSum').textContent + ' | ' + [...document.querySelectorAll('#events .it')].slice(0,2).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'sun mode', expect: (v) => /^☀ Aufgang \d\d:\d\d · Untergang \d\d:\d\d/.test(v) || v },
+  { eval: "document.getElementById('moonSum').textContent + ' | ' + [...document.querySelectorAll('#events .it')].slice(0,2).map(d=>d.innerText.replace(/\\n/g,' ')).join(' | ')", label: 'sun mode', expect: (v) => /^Aufgang \d\d:\d\d · Untergang \d\d:\d\d/.test(v) || v },
   { eval: engAll, label: 'English words left (sun mode)', expect: (v) => v === 'none' || v },
   { eval: "__ev.list().map(e=>e.title).filter((v,i,a)=>a.indexOf(v)===i).join(' / ')", label: 'event titles', expect: (v) => (/Vollmond/.test(v) && /(Sternschnuppen)/.test(v) && /Kürzester Tag|Längster Tag/.test(v) && !/Full moon|meteor shower/.test(v)) || v },
   { eval: "__ev.list().filter(e=>/Plejaden|trifft|Opposition|Sternschnuppen|Finsternis/.test(e.title)).slice(0,6).map(e=>e.title+': '+e.desc).join('\\n')", label: 'event samples', expect: (v) => !/ the | at | from /.test(v) || v },
