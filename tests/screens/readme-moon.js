@@ -5,10 +5,10 @@ const at = (f) => ({ eval: "const cv=document.getElementById('tl'), r=cv.getBoun
 module.exports = [
   { wait: 'window.__S && __S.ready', ms: 30000 }, { sleep: 1500 },
   { eval: "const s=document.createElement('style'); s.textContent='#topbar{position:static!important}#tabs{display:none!important}'; /* no tab bar over the shots; tabs are switched by script */ document.head.appendChild(s); window.scrollTo(0,0); 1" }, { sleep: 300 },
-  { eval: "document.getElementById('go').click(); 1" }, { wait: "document.querySelector('#nights .it')", ms: 60000 }, { sleep: 1200 },
+  { eval: "document.getElementById('go').click(); 1" }, { wait: "__S.cand && __S.vis && !__S.busy && document.querySelector('#top .it') && document.querySelector('#nights .it')", ms: 60000 }, { sleep: 1200 },
   at(6/16), { sleep: 700 },
   { shot: '2-results', clipFrom: 'mapCard' },
-  { eval: "document.querySelector('#top .it').click(); 1" }, { sleep: 1200 }, at(6/16), { sleep: 700 },
+  { eval: "document.querySelector('#top .it').click(); 1" }, { sleep: 1200 }, at(3/16), { sleep: 700 }, // (19:00: the moon low over the roofs)
   { shot: '3-spot-detail', clipFrom: 'spotCard' },
   { shot: '3-spot-map', clipFrom: 'mapCard' },
   at(14/16), { sleep: 400 },

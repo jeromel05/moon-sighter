@@ -23,8 +23,11 @@ function fitLine(el) {
   shrink(); if (el.scrollWidth > el.clientWidth + 0.5) { el.innerHTML = el._short; el.style.fontSize = '15px'; shrink(); }
 }
 const CLOUD_DARK = '#4f5d9c'; // overcast or fog on the timeline's cloud band
+// the line under the chart whole beside the Now button: where there is no room, "moon 24° WNW"
+function fitNow() { const e = $('tNow').firstElementChild; if (!e || !e.clientWidth) return; e.classList.remove('tight'); if (e.scrollWidth > e.clientWidth) e.classList.add('tight'); }
 function drawTimeline() {
   if (!onTab('map')) return; // drawn when the map tab opens
+  fitNow();
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
@@ -44,8 +47,9 @@ function drawTimeline() {
   for (const pass of [false, true]) { c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0 || clear(k) !== pass && !(pass && k && clear(k - 1))) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(pass ? 1 : 0.35); c.lineWidth = 2.5; c.stroke(); }
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
   // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
+  const D = cv.width / W, snap = (k) => Math.round(X(k) * D) / D; // (on whole pixels: see-through pieces that overlap would show as stripes)
   for (let k = 0; k < tr.n - 1; k++) {
-    const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
+    const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = snap(k), w = snap(k + 1) - x;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
     c.fillStyle = overcast(cl) || foggy(cl) ? CLOUD_DARK : 'rgba(214,220,240,' + (0.08 + 0.6 * thickCloud(cl) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
   }
@@ -61,7 +65,7 @@ function drawTimeline() {
   // meteor showers: a pale violet band along the bottom where meteors are expected (brighter where more are), and a
   // shooting star over the best hour
   for (const m of meteorsFor(tr, S.date)) {
-    for (let k = 0; k < tr.n - 1; k++) if (m.rates[k] >= 1) { c.fillStyle = 'rgba(201,184,255,' + (0.18 + 0.6 * m.rates[k] / m.max).toFixed(2) + ')'; c.fillRect(X(k), T + ph - 10, X(k + 1) - X(k) + 0.6, 3); }
+    for (let k = 0; k < tr.n - 1; k++) if (m.rates[k] >= 1) { c.fillStyle = 'rgba(201,184,255,' + (0.18 + 0.6 * m.rates[k] / m.max).toFixed(2) + ')'; c.fillRect(snap(k), T + ph - 10, snap(k + 1) - snap(k), 3); }
     const x = X(m.kBest), y = T + ph - 17, g = c.createLinearGradient(x - 13, y - 9, x, y); g.addColorStop(0, 'rgba(201,184,255,0)'); g.addColorStop(1, 'rgba(230,222,255,.95)');
     c.strokeStyle = g; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 13, y - 9); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt';
     c.fillStyle = '#efe9ff'; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill();
@@ -109,7 +113,7 @@ function renderTime() {
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + '°<span class="hi">' + TX(' high in the', ' hoch im') + '</span> ' + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time

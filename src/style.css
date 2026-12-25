@@ -62,7 +62,7 @@ ul.notes li{margin:3px 0}
 #mapCard{padding:0;overflow:hidden}#mapCard>.bar,#mapCard>.ask,#mapCard>.muted{margin:12px var(--pad)}.mapwrap>canvas{border-radius:0}
 #legend{position:absolute;left:10px;bottom:10px;margin:0;padding:5px 12px;gap:11px;border-radius:14px;max-width:calc(100% - 20px);background:var(--ui);color:#c4cce6;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;pointer-events:none}#legend>span{flex:none}#legend>span:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 #mapCard>#status:empty{display:none}
-.moonsum{font-size:16px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow:has(.nowbtn:not(.hide)) .t1{padding:0 56px}.nowbtn{position:absolute;right:0;top:-3px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;border-radius:19px}
+.moonsum{font-size:16px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow:has(.nowbtn:not(.hide)) .t1{margin-right:62px}.t1.tight .hi{display:none}.nowbtn{position:absolute;right:0;top:-3px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
 .tnow b{color:var(--tx);font-size:22px;letter-spacing:-.01em;margin-right:4px}#v3t b{letter-spacing:0}
 .row.nowrap{flex-wrap:nowrap}.row.nowrap>*{min-width:0}

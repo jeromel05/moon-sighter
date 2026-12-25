@@ -129,7 +129,7 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(ahead(t) - 180), t0, t1, 6 * HR)) {
     const e = lunarEclipse(t); if (e) list.push(e);
     const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= evHz(tr.az[k - 1]) && tr.alt[k] > evHz(tr.az[k])) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
-    list.push({ src: dist < 360000 ? wiki('Supermoon', 'Supermond') : wiki('Full_moon', 'Vollmond'), t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
+    list.push({ src: dist < 360000 ? wiki('Supermoon', 'Supermond') : wiki('Full_moon', 'Vollmond'), t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX('\u00a0000\u00a0km), a little bigger and brighter than usual. ', '.000\u00a0km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   for (const t of crossings((t) => wrap180(ahead(t)), t0, t1, 6 * HR)) {
@@ -273,8 +273,8 @@ function rareLine(e) {
   let last = '';
   if (r.prevDs) last = TX('the one before on ', 'das vorige am ') + fmtDay(r.prevDs);
   else if (r.prev != null) {
-    const days = (Date.now() - r.prev) / 864e5, mo = Math.round(days / 30.44), n = days < 60 ? Math.max(1, Math.round(days / 7)) : mo < 18 ? mo : Math.round(days / 365.25);
-    const unit = days < 60 ? TX(n === 1 ? ' week' : ' weeks', n === 1 ? ' Woche' : ' Wochen') : mo < 18 ? TX(n === 1 ? ' month' : ' months', n === 1 ? ' Monat' : ' Monaten') : TX(' years', ' Jahren');
+    const days = (Date.now() - r.prev) / 864e5, mo = Math.round(days / 30.44), near = days < 13.5, n = near ? Math.max(1, Math.round(days)) : days < 60 ? Math.round(days / 7) : mo < 18 ? mo : Math.round(days / 365.25);
+    const unit = near ? TX(n === 1 ? ' day' : ' days', n === 1 ? ' Tag' : ' Tagen') : days < 60 ? TX(' weeks', ' Wochen') : mo < 18 ? TX(n === 1 ? ' month' : ' months', n === 1 ? ' Monat' : ' Monaten') : TX(' years', ' Jahren');
     last = GER ? 'zuletzt vor ' + n + unit : 'last one ' + n + unit + ' ago';
   }
   return often + (last ? ' · ' + last : '');

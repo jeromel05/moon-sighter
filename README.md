@@ -30,7 +30,7 @@ Outside Berlin and the land around it, the streets and buildings come from [Open
 <p align="center">
   <img src="docs/screenshots/1-pick.png" width="300" alt="Map of Berlin with the twelve districts named, the pin in Kreuzberg and the Find moon spots here button">
   &nbsp;
-  <img src="docs/screenshots/1-download.png" width="300" alt="Map of Steglitz with the question: download the map data for Steglitz-Zehlendorf (11 MB)?">
+  <img src="docs/screenshots/1-download.png" width="300" alt="Map of Steglitz with the question: download the map data for Steglitz-Zehlendorf (12 MB)?">
 </p>
 
 ### 2. See where the moon is visible
@@ -59,7 +59,7 @@ Below that is the skyline from that spot, as you would see it looking towards th
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
   &nbsp;
-  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 19:20 to 07:10, visible at the chosen time, and the skyline with the moon's arc">
+  <img src="docs/screenshots/3-spot-detail.png" width="300" alt="Spot card: moon in view 16:45 to 07:10, visible at the chosen time, and the moon glowing over the skyline with the hours of its path">
 </p>
 
 ### 4. Scrub through the night
@@ -116,7 +116,7 @@ Trees in leaf count as shade from late April to early November. With the forecas
 <p align="center">
   <img src="docs/screenshots/8-sun.png" width="300" alt="Sun mode at 13:00 on 21 June: the sunny streets and parks glow amber">
   &nbsp;
-  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Dieffenbachstraße in sun mode: in the sun 05:30 to 20:35, the sun straight down the street around 13 March, and the sun's arc over the skyline">
+  <img src="docs/screenshots/8-sun-spot.png" width="300" alt="A path near Carl-Herz-Ufer in sun mode: in the sun 05:20 to 20:35, and the sun high over the houses and the trees in leaf">
 </p>
 
 ### 8. Sky events and clouds
@@ -141,10 +141,12 @@ The cloud and rain forecast for the next 16 days appears in several places:
 Cloud, rain, fog and sunshine are marked with the same small line icons everywhere, in the colour of the text around them.
 
 <p align="center">
-  <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band">
+  <img src="docs/screenshots/9-clouds.png" width="300" alt="Timeline with the cloud band, from a sample forecast">
   &nbsp;
-  <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky, by month: the moon near Jupiter, new moon, the Geminids, the moon near the Pleiades, a supermoon">
+  <img src="docs/screenshots/9-events.png" width="300" alt="Coming up in the sky, by month: the Geminids, the moon near the Pleiades, a supermoon, the moon near Jupiter">
 </p>
+
+(The clouds in these two pictures are a sample forecast.)
 
 ### 9. German, and a red screen for the dark
 

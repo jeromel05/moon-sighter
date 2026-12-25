@@ -67,10 +67,11 @@ function drawStatic(c, W, H, sc, V) {
     for (const d of OV.districts) for (const r of d.rings) if (vis(r.bb)) { c.beginPath(); for (let i = 0; i < r.pts.length; i += 2) { if (i) c.lineTo(sx(r.pts[i]), sy(r.pts[i + 1])); else c.moveTo(sx(r.pts[i]), sy(r.pts[i + 1])); } c.closePath(); c.stroke(); }
     c.setLineDash([]);
     if (V.scale >= PLACE_AT[1]) return; // from there on the places' own names
-    const fs = V.scale < 0.012 ? 11 : 12, boxes = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
-    for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed is skipped
-      const x = sx(d.x), y = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
-      const b = [x - w / 2 - 3, y - h / 2 - 2, x + w / 2 + 3, y + h / 2 + 2]; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H || boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b);
+    const fs = V.scale < 0.012 ? 11 : 12, boxes = mapControls(W, H); NAMES.districts = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
+    for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed or a button moves a little, or is left out
+      const x0 = sx(d.x), y0 = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
+      if (x0 < 0 || x0 > W || y0 < 0 || y0 > H) continue; const x = Math.max(w / 2 + 7, Math.min(W - w / 2 - 7, x0)); // (whole, also at the map's edge)
+      const at = [0, -16, 16, -32, 32].map((q) => [x - w / 2 - 3, y0 + q - h / 2 - 2, x + w / 2 + 3, y0 + q + h / 2 + 2]), b = at.find((b) => b[1] > 0 && b[3] < H && !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])); if (!b) continue; boxes.push(b); NAMES.districts.push({ name: d.name, b }); const y = (b[1] + b[3]) / 2;
       parts.forEach((t, q) => { const yy = y + (q - (parts.length - 1) / 2) * (fs + 2) + fs * 0.35; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(t, x, yy); c.fillStyle = d.local ? '#c8cde3' : '#8a92b4'; c.fillText(t, x, yy); }); }
     c.textAlign = 'left';
   }
@@ -236,15 +237,20 @@ function drawNames(c, W, H, V) {
   Object.assign(N, { key, cx: V.cx, cy: V.cy, scale: V.scale });
   c.drawImage(N.cv, 0, 0, W, H);
 }
+// what lies on the map, which no name goes under (x0, y0, x1, y1): the buttons for location and red mode (left), the compass and
+// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend and the credit
+// under it, the hint (under the search field)
+function mapControls(W, H) {
+  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 40, W, H]];
+  if (!$('mapHint').classList.contains('gone')) out.push([W / 2 - 135, 54, W / 2 + 135, 100]); // "Tap the map to pick a place"
+  return out;
+}
 function layoutNames(c, W, H, V) {
   const s = V.scale, sx = (x) => (x - V.cx) * s + W / 2, sy = (y) => H / 2 - (y - V.cy) * s;
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass and the bigger map under it (right), the search field
-  // (top), the search button or message (bottom), the legend and the credit under it, the hint (under the search field)
-  const taken = [rect(0, 0, 58, 110), rect(W - 62, 0, W, 60), rect(W - 58, 60, W, 110), rect(54, 0, W - 60, 56), rect(W / 2 - 125, H - 92, W / 2 + 125, H - 38), rect(0, H - 40, W, H)];
-  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 54, W / 2 + 135, 100)); // "Tap the map to pick a place"
+  const taken = mapControls(W, H).map((b) => rect(...b));
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
   c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';

@@ -49,5 +49,7 @@ module.exports = [
   // mostly cloudy but not overcast: no warnings either
   sky(60, 30, 0), nights,
   keep('60% low cloud: no overcast warning', (v) => (/: visible/.test(v.spot) && !v.fcWarn && v.top === null && v.ocNights === 0) || 'partly'),
+  // under one even sky the time line's cloud band is one even colour in the dark hours (its pieces overlapped, which showed as stripes)
+  { eval: "const cv = document.getElementById('tl'), d = cv.width / cv.clientWidth, W = cv.clientWidth - 38, n = __S.track.n, x0 = Math.round((30 + W * 0.4) * d), w = Math.round(W * 0.35 * d), a = cv.getContext('2d').getImageData(x0, Math.round(14 * d), w, 1).data, kx = (30 + W * __S.tIdx / (n - 1)) * d; const s = new Set(); for (let x = 0; x < w; x++) if (Math.abs(x0 + x - kx) > 4 * d) s.add(a[4 * x]); [Math.min(...s), Math.max(...s)]", label: 'the cloud band has no stripes', expect: (v) => (v[0] > 60 && v[1] - v[0] <= 3) || v }, // (3: rounding)
   L.noErrors
 ];

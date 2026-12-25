@@ -79,7 +79,7 @@ ul.notes li{margin:3px 0}
 #mapCard{padding:0;overflow:hidden}#mapCard>.bar,#mapCard>.ask,#mapCard>.muted{margin:12px var(--pad)}.mapwrap>canvas{border-radius:0}
 #legend{position:absolute;left:10px;bottom:10px;margin:0;padding:5px 12px;gap:11px;border-radius:14px;max-width:calc(100% - 20px);background:var(--ui);color:#c4cce6;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;pointer-events:none}#legend>span{flex:none}#legend>span:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 #mapCard>#status:empty{display:none}
-.moonsum{font-size:16px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow:has(.nowbtn:not(.hide)) .t1{padding:0 56px}.nowbtn{position:absolute;right:0;top:-3px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;border-radius:19px}
+.moonsum{font-size:16px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow:has(.nowbtn:not(.hide)) .t1{margin-right:62px}.t1.tight .hi{display:none}.nowbtn{position:absolute;right:0;top:-3px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
 .tnow b{color:var(--tx);font-size:22px;letter-spacing:-.01em;margin-right:4px}#v3t b{letter-spacing:0}
 .row.nowrap{flex-wrap:nowrap}.row.nowrap>*{min-width:0}
@@ -2910,8 +2910,11 @@ function fitLine(el) {
   shrink(); if (el.scrollWidth > el.clientWidth + 0.5) { el.innerHTML = el._short; el.style.fontSize = '15px'; shrink(); }
 }
 const CLOUD_DARK = '#4f5d9c'; // overcast or fog on the timeline's cloud band
+// the line under the chart whole beside the Now button: where there is no room, "moon 24° WNW"
+function fitNow() { const e = $('tNow').firstElementChild; if (!e || !e.clientWidth) return; e.classList.remove('tight'); if (e.scrollWidth > e.clientWidth) e.classList.add('tight'); }
 function drawTimeline() {
   if (!onTab('map')) return; // drawn when the map tab opens
+  fitNow();
   const tr = S.track; const cv = $('tl'); const { c, W, H } = fitCanvas(cv, 120); c.clearRect(0, 0, W, H);
   if (!tr) return;
   const L = 30, R = 8, T = 8, B = 20, pw = W - L - R, ph = H - T - B, X = (k) => L + pw * k / (tr.n - 1), maxA = Math.max(60, Math.ceil(Math.max(...tr.alt) / 10) * 10), Y = (a) => T + ph * (1 - a / maxA);
@@ -2931,8 +2934,9 @@ function drawTimeline() {
   for (const pass of [false, true]) { c.beginPath(); let pen = false; for (let k = 0; k < tr.n; k++) { if (tr.alt[k] < 0 || clear(k) !== pass && !(pass && k && clear(k - 1))) { pen = false; continue; } if (!pen) { c.moveTo(X(k), Y(tr.alt[k])); pen = true; } else c.lineTo(X(k), Y(tr.alt[k])); } c.strokeStyle = byAlt(pass ? 1 : 0.35); c.lineWidth = 2.5; c.stroke(); }
   // cloud band: thin high cloud on top (pale, the moon shines through it), thick low and mid cloud below, pale and the
   // stronger the more there is; overcast or fog, which hide the moon, in solid night blue (never yellow: that is the sun's)
+  const D = cv.width / W, snap = (k) => Math.round(X(k) * D) / D; // (on whole pixels: see-through pieces that overlap would show as stripes)
   for (let k = 0; k < tr.n - 1; k++) {
-    const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = X(k), w = X(k + 1) - X(k) + 0.6;
+    const cl = cloudAt(tr.t[k]); if (!cl) continue; const x = snap(k), w = snap(k + 1) - x;
     c.fillStyle = 'rgba(214,220,240,' + (0.06 + 0.5 * cl.hi / 100).toFixed(2) + ')'; c.fillRect(x, T, w, 3);
     c.fillStyle = overcast(cl) || foggy(cl) ? CLOUD_DARK : 'rgba(214,220,240,' + (0.08 + 0.6 * thickCloud(cl) / 100).toFixed(2) + ')'; c.fillRect(x, T + 3, w, 5);
   }
@@ -2948,7 +2952,7 @@ function drawTimeline() {
   // meteor showers: a pale violet band along the bottom where meteors are expected (brighter where more are), and a
   // shooting star over the best hour
   for (const m of meteorsFor(tr, S.date)) {
-    for (let k = 0; k < tr.n - 1; k++) if (m.rates[k] >= 1) { c.fillStyle = 'rgba(201,184,255,' + (0.18 + 0.6 * m.rates[k] / m.max).toFixed(2) + ')'; c.fillRect(X(k), T + ph - 10, X(k + 1) - X(k) + 0.6, 3); }
+    for (let k = 0; k < tr.n - 1; k++) if (m.rates[k] >= 1) { c.fillStyle = 'rgba(201,184,255,' + (0.18 + 0.6 * m.rates[k] / m.max).toFixed(2) + ')'; c.fillRect(snap(k), T + ph - 10, snap(k + 1) - snap(k), 3); }
     const x = X(m.kBest), y = T + ph - 17, g = c.createLinearGradient(x - 13, y - 9, x, y); g.addColorStop(0, 'rgba(201,184,255,0)'); g.addColorStop(1, 'rgba(230,222,255,.95)');
     c.strokeStyle = g; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 13, y - 9); c.lineTo(x, y); c.stroke(); c.lineCap = 'butt';
     c.fillStyle = '#efe9ff'; c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill();
@@ -2996,7 +3000,7 @@ function renderTime() {
   const cl = cloudAt(tr.t[S.tIdx]), wx = !cl ? '' : foggy(cl) ? ico('fog') + TX('fog', 'Nebel') + ' (' + (Math.round(cl.vis / 100) * 100) + TX(' m visibility)', ' m Sicht)') : ico('cloud') + Math.round(cl.c) + '% ' + cloudWord(cl);
   const mt = meteorsFor(tr, S.date).find((m) => m.rates[S.tIdx] >= 1), met = mt ? ico('meteor') + mt.name + ' ~' + Math.round(mt.rates[S.tIdx]) + TX('/h', '/h') : ''; // a meteor shower at this time
   const l2 = [!isSun() && tr.salt[S.tIdx] > -6 ? lightNote(tr, S.tIdx) : '', wx, met, rainNote(cl)].filter(Boolean).join(' · ');
-  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + TX('° high in the ', '° hoch im ') + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
+  $('tNow').innerHTML = '<div class="t1"><b>' + Core.fmtHM(tr.t[S.tIdx]) + '</b> ' + (alt > -0.27 ? bodyName() + ' ' + Math.round(alt) + '°<span class="hi">' + TX(' high in the', ' hoch im') + '</span> ' + compass(az) + (tr.hz && alt <= tr.hz[S.tIdx] - 0.27 ? TX(', behind the hills', ', hinter den Hügeln') : '') : bodyName() + TX(' below the horizon', ' unter dem Horizont')) + '</div><div class="t2">' + l2 + '</div>';
   timeAria();
   S.live = S.date === curDay() && S.tIdx === defaultTimeIdx(tr, S.vis); // on the current time: it follows the clock (liveTick)
   $('nowBtn').classList.toggle('hide', S.live); // "Now" shows once the time line has moved off the current time
@@ -3085,10 +3089,11 @@ function drawStatic(c, W, H, sc, V) {
     for (const d of OV.districts) for (const r of d.rings) if (vis(r.bb)) { c.beginPath(); for (let i = 0; i < r.pts.length; i += 2) { if (i) c.lineTo(sx(r.pts[i]), sy(r.pts[i + 1])); else c.moveTo(sx(r.pts[i]), sy(r.pts[i + 1])); } c.closePath(); c.stroke(); }
     c.setLineDash([]);
     if (V.scale >= PLACE_AT[1]) return; // from there on the places' own names
-    const fs = V.scale < 0.012 ? 11 : 12, boxes = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
-    for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed is skipped
-      const x = sx(d.x), y = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
-      const b = [x - w / 2 - 3, y - h / 2 - 2, x + w / 2 + 3, y + h / 2 + 2]; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H || boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b);
+    const fs = V.scale < 0.012 ? 11 : 12, boxes = mapControls(W, H); NAMES.districts = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
+    for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed or a button moves a little, or is left out
+      const x0 = sx(d.x), y0 = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
+      if (x0 < 0 || x0 > W || y0 < 0 || y0 > H) continue; const x = Math.max(w / 2 + 7, Math.min(W - w / 2 - 7, x0)); // (whole, also at the map's edge)
+      const at = [0, -16, 16, -32, 32].map((q) => [x - w / 2 - 3, y0 + q - h / 2 - 2, x + w / 2 + 3, y0 + q + h / 2 + 2]), b = at.find((b) => b[1] > 0 && b[3] < H && !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])); if (!b) continue; boxes.push(b); NAMES.districts.push({ name: d.name, b }); const y = (b[1] + b[3]) / 2;
       parts.forEach((t, q) => { const yy = y + (q - (parts.length - 1) / 2) * (fs + 2) + fs * 0.35; c.lineWidth = 3; c.strokeStyle = 'rgba(6,10,24,.85)'; c.strokeText(t, x, yy); c.fillStyle = d.local ? '#c8cde3' : '#8a92b4'; c.fillText(t, x, yy); }); }
     c.textAlign = 'left';
   }
@@ -3254,15 +3259,20 @@ function drawNames(c, W, H, V) {
   Object.assign(N, { key, cx: V.cx, cy: V.cy, scale: V.scale });
   c.drawImage(N.cv, 0, 0, W, H);
 }
+// what lies on the map, which no name goes under (x0, y0, x1, y1): the buttons for location and red mode (left), the compass and
+// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend and the credit
+// under it, the hint (under the search field)
+function mapControls(W, H) {
+  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 40, W, H]];
+  if (!$('mapHint').classList.contains('gone')) out.push([W / 2 - 135, 54, W / 2 + 135, 100]); // "Tap the map to pick a place"
+  return out;
+}
 function layoutNames(c, W, H, V) {
   const s = V.scale, sx = (x) => (x - V.cx) * s + W / 2, sy = (y) => H / 2 - (y - V.cy) * s;
   const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   // overlap of two convex quadrilaterals (separating axes)
   const apart = (a, b) => { for (const q of [a, b]) for (let i = 0; i < 4; i++) { const p = q[i], r = q[(i + 1) % 4], nx = r[1] - p[1], ny = p[0] - r[0]; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const v of a) { const d = v[0] * nx + v[1] * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); } for (const v of b) { const d = v[0] * nx + v[1] * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); } if (a1 < b0 || b1 < a0) return true; } return false; };
-  // the buttons on the map: location and red mode (left), the compass and the bigger map under it (right), the search field
-  // (top), the search button or message (bottom), the legend and the credit under it, the hint (under the search field)
-  const taken = [rect(0, 0, 58, 110), rect(W - 62, 0, W, 60), rect(W - 58, 60, W, 110), rect(54, 0, W - 60, 56), rect(W / 2 - 125, H - 92, W / 2 + 125, H - 38), rect(0, H - 40, W, H)];
-  if (!$('mapHint').classList.contains('gone')) taken.push(rect(W / 2 - 135, 54, W / 2 + 135, 100)); // "Tap the map to pick a place"
+  const taken = mapControls(W, H).map((b) => rect(...b));
   const free = (q) => q.every((v) => v[0] >= 2 && v[0] <= W - 2 && v[1] >= 2 && v[1] <= H - 2) && taken.every((t) => apart(q, t));
   const halo = (t, x, y) => { c.strokeText(t, x, y); c.fillText(t, x, y); };
   c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,12,28,.92)'; c.lineWidth = 3; c.textBaseline = 'middle';
@@ -4491,7 +4501,7 @@ async function computeEvents() {
   for (const t of crossings((t) => wrap180(ahead(t) - 180), t0, t1, 6 * HR)) {
     const e = lunarEclipse(t); if (e) list.push(e);
     const dist = Astro.moonGeo(t).dist, ds = nightOf(t), tr = trackFor0(ds); let rise = -1, top = 0; for (let k = 1; k < tr.n; k++) { if (rise < 0 && tr.alt[k - 1] <= evHz(tr.az[k - 1]) && tr.alt[k] > evHz(tr.az[k])) rise = k; if (tr.alt[k] > tr.alt[top]) top = k; }
-    list.push({ src: dist < 360000 ? wiki('Supermoon', 'Supermond') : wiki('Full_moon', 'Vollmond'), t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX(' 000 km), a little bigger and brighter than usual. ', '.000 km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
+    list.push({ src: dist < 360000 ? wiki('Supermoon', 'Supermond') : wiki('Full_moon', 'Vollmond'), t: rise >= 0 ? tr.t[rise] + 1800000 : tr.t[top], kind: dist < 360000 ? 'supermoon' : '', body: 'moon', icon: '🌕', title: dist < 360000 ? TX('Supermoon', 'Supermond') : TX('Full moon', 'Vollmond'), desc: (dist < 360000 ? TX('The full moon close to Earth (', 'Der Vollmond nahe an der Erde (') + Math.round(dist / 1000) + TX('\u00a0000\u00a0km), a little bigger and brighter than usual. ', '.000\u00a0km), etwas größer und heller als sonst. ') : '') + (rise >= 0 ? TX('Rises ', 'Aufgang ') + hmB(tr.t[rise]) + TX(' in the ', ' im ') + compass(tr.az[rise]) + '.' : TX('Up all night, highest at ', 'Die ganze Nacht am Himmel, am höchsten um ') + hmB(tr.t[top]) + '.'), ds });
   }
   await tick(); if (gen !== EV.gen) return;
   for (const t of crossings((t) => wrap180(ahead(t)), t0, t1, 6 * HR)) {
@@ -4635,8 +4645,8 @@ function rareLine(e) {
   let last = '';
   if (r.prevDs) last = TX('the one before on ', 'das vorige am ') + fmtDay(r.prevDs);
   else if (r.prev != null) {
-    const days = (Date.now() - r.prev) / 864e5, mo = Math.round(days / 30.44), n = days < 60 ? Math.max(1, Math.round(days / 7)) : mo < 18 ? mo : Math.round(days / 365.25);
-    const unit = days < 60 ? TX(n === 1 ? ' week' : ' weeks', n === 1 ? ' Woche' : ' Wochen') : mo < 18 ? TX(n === 1 ? ' month' : ' months', n === 1 ? ' Monat' : ' Monaten') : TX(' years', ' Jahren');
+    const days = (Date.now() - r.prev) / 864e5, mo = Math.round(days / 30.44), near = days < 13.5, n = near ? Math.max(1, Math.round(days)) : days < 60 ? Math.round(days / 7) : mo < 18 ? mo : Math.round(days / 365.25);
+    const unit = near ? TX(n === 1 ? ' day' : ' days', n === 1 ? ' Tag' : ' Tagen') : days < 60 ? TX(' weeks', ' Wochen') : mo < 18 ? TX(n === 1 ? ' month' : ' months', n === 1 ? ' Monat' : ' Monaten') : TX(' years', ' Jahren');
     last = GER ? 'zuletzt vor ' + n + unit : 'last one ' + n + unit + ' ago';
   }
   return often + (last ? ' · ' + last : '');
@@ -5543,7 +5553,7 @@ async function loadIndex() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts
+window.__S = S; window.__ev = { rareLine, terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is
