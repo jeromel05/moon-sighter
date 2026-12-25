@@ -3,6 +3,7 @@
 #   pip install osmium
 #   python tools/cafes.py brandenburg-latest.osm.pbf        (run in the repo; about 2 minutes)
 # Any other extract in OpenStreetMap's .pbf or .osm format that covers the app's area will do.
+# (The first list, of 21 December 2026, was cut with osmium from the whole planet's file on Amazon's open data, 97 GB.)
 # Writes android-app/www/tiles/cafes.json, and notes it in tiles/index.json ("cafes": its date and count), which is how the
 # app knows it is there. Run it after packs.js, which writes a new index.json.
 # A place is taken when it is a café, restaurant, bar, pub, beer garden or ice cream shop with outdoor seating
