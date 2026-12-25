@@ -35,6 +35,8 @@ Outside Berlin and the land around it, the streets and buildings come from [Open
 
 ### 2. See where the moon is visible
 
+The line above the map gives the answer in a sentence: "Tonight: best now, until 04:20 · clear · 6 min from the pin: Admiralstraße". It names the nearest spot whose longest clear stretch is at least 80% as good as the best one's (more than 2½ hours count as 2½), weighs in the cloud forecast, and when tonight is hopeless says why and when the next good night is. Tap it to see the spot. Where all the map data is on the device, the app searches by itself when it opens (not in the browser's data-saver mode); elsewhere the line says when the moon is up and a tap searches.
+
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
 The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in the spot chart and in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend under the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
@@ -48,7 +50,9 @@ The results are drawn as light: the streets, paths and parks where the moon is i
 The map zooms in and draws the line of sight towards the moon, out to the edge of the map, so you can follow it along the streets. The spot card shows:
 - when the moon is in view there;
 - whether it is visible at the chosen time. When it only just clears the skyline, the card says so; when it is hidden, it says behind what and from when it is in view;
-- two buttons: **Compass** and **Google Maps** to open the spot there. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
+- three buttons: **Compass**, **Share** and **Google Maps** to open the spot there. The compass is a dial that turns with the phone, with the moon on its rim, an arc showing which way to turn and an arrow in the middle ("Turn right", then "✓ Facing the moon" and how many fists up). Beside it, a quarter circle shows how high the moon stands; held up like a camera, the phone's own tilt shows there too, with "Tilt up a little" or "Right on it". Phone compasses are often off in a city, so a line suggests a figure 8 to calibrate.
+
+**Share** makes a message, a link and a picture of the spot (the moon or sun over its skyline, with the time and where to look) and hands them to the phone's share sheet. If the moon is hidden at the chosen time, the next time it is in view goes out. Whoever opens the link sees the meeting point on the map, at that date and time, with a **Route** button. The place stands after the `#` of the link, so no server sees it, and the friend's own remembered place stays as it was. Links open the web app, also on Android.
 
 Below that is the skyline from that spot. The teal line is the moon's path across the night, with its hours marked. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
 
@@ -103,6 +107,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and, in the fainter arcs, how it climbs or sinks over the coming weeks.
 - **Sunset** shows the spots that keep the low evening sun (under 6°) longest, where you can watch it go down. The timeline jumps to the low-sun moment most spots share, and picking a spot moves it to that spot's last sun.
+- **Cafés** answers "which terrace has sun at 17:00?": cafés, restaurants, bars, beer gardens and ice cream shops with outdoor seating in OpenStreetMap, on the map and in a list, those with an hour of sun left first, nearest first, with the time their sun ends. The terrace is taken to be on the pavement in front of the house. Around Berlin the list comes with the app (`tools/cafes.py`); elsewhere from the map tiles of the search, which do not say whether there are tables outside. The button shows only where there is data.
 
 The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the spot's skyline chart, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
 
@@ -201,12 +206,13 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 | `index.html` | The whole app in one file, with no dependencies. It is built from `src/`: edit there, then run `node tools/build.js` |
 | `src/page.html`, `src/style.css` | The page and its styles |
 | `src/engine/` | `astro.js` (moon, sun and planet positions), `core.js` (map data, skylines, visibility, the clock in the place's time zone), `magnetic.js` (the World Magnetic Model, for the compass), `tz.js` (the time zone of any place, from tz-lookup), `terrain.js` (the horizon of hills and mountains) and `mvt.js` (OpenFreeMap's vector map tiles into the app's map data, read in a worker); also used by the Node tools |
-| `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, start-up, the web app |
+| `src/app/` | The interface, in numbered parts joined in order: language, state, controls, map data and downloads, search, timeline, map, lists, 3D view, stars, events, clouds, the answer on top, cafés, sharing, start-up, the web app |
 | `android-app/www/tiles/` | Built-in map data: 81 tiles of about 1 km plus `overview.json`, the light base map, and `world.json`, the world map and its towns. `tiles` at the root links here. |
 | `android-app/` | Capacitor wrapper for Android |
 | `web/` | The web app's files (iPhone version): `manifest.webmanifest`, the icons, and `sw.js`, the service worker that keeps the app and the tiles it used for offline use |
 | `tools/bake/` | The data pipeline: `grid.json` (the tile grid, the region and the built-in area), `osm_split.py`, `region.js`, `urls.js`, `dl.sh`, `lod2.js` (with `utm.js`), `areas.js` (the packs and the outlines on the map) |
 | `tools/bake.js`, `overview.js`, `packs.js` | Build the tiles, the light base map and the packs |
+| `tools/cafes.py` | Lists the cafés and restaurants with outdoor seating (`tiles/cafes.json`), from the same OpenStreetMap extract |
 | `tools/publish-data.sh` | Publishes the packs to the data site |
 | `tools/web-site.sh <outDir>` | Puts together the web app's site (the iPhone version); GitHub Pages publishes it from `.github/workflows/pages.yml` |
 | `tools/stars.py` | Builds the star and constellation catalogue (`pip install ephem`); paste the output into `SKYCAT` |
@@ -233,6 +239,7 @@ node lod2.js                                              # Brandenburg's 3D bui
 cd .. && OUT=/tmp/moonspots
 node bake.js $OUT && node overview.js $OUT && node packs.js $OUT
 cp $OUT/app/tiles/* ../android-app/www/tiles/            # built-in tiles, index and base map
+python cafes.py bake/brandenburg-latest.osm.pbf           # cafés with outdoor seating, for sun mode (after packs.js: it adds to index.json)
 tools/publish-data.sh $OUT                                # the packs to the data site
 ```
 
@@ -299,6 +306,9 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `network` | a bad connection: the app's index arriving late, street tiles that fail, a log-in page in place of the terrain, a district download that goes quiet |
 | `moved` | the pin and the results in step: moved during a search, moved a little and searched again, places that do not exist |
 | `elsewhere` | texts by place: the orbit view by hemisphere and by name, total, annular and partial solar eclipses |
+| `answer` | the answer at the top, before and after a search (checked against a slow calculation), clouds, new moon, the search on opening |
+| `share` | the message, link and picture of a spot, the share sheet and its fallbacks, Android's own way; opening a link: place, date and time, nothing remembered, nothing in a request; broken links |
+| `cafes` | terraces in the sun at a time, checked against the sun itself; back to the spots; outside Berlin from the tiles already loaded |
 | `light` | the light on the map: each step of the timeline, drawn with what was kept from the step before, looks the same as one drawn from scratch; the map's rim as bright as the rest |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 

@@ -31,6 +31,7 @@
 
 <div class="tab on" id="tab-map" role="tabpanel" aria-labelledby="tb-map">
 <div class="ask hide" id="installAsk" style="margin:0 0 10px"><div id="installMsg"></div><div class="row" style="margin-top:8px"><button id="installYes" class="primary hide">Install</button><button id="installNo">OK</button></div></div>
+<div class="ans" id="ans"><button id="ansGo" type="button"><span class="a1"></span><span class="a2"></span></button><a id="ansRoute" class="hide" target="_blank" rel="noopener">Route</a><button id="ansX" class="hide" type="button" aria-label="Close the meeting point">×</button></div>
 <section class="card" id="mapCard">
   <div class="mapwrap">
     <canvas id="map" style="touch-action:none" role="img" aria-label="Map. Tap to move the pin, or tap a lit street to choose a spot."></canvas>
@@ -59,7 +60,7 @@
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y" tabindex="0" role="slider" aria-label="Time of night"></canvas>
   <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button><button class="chip hide" data-mode="cafe" id="chipCafe">Cafés</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">
@@ -91,6 +92,13 @@
     </div>
     <div id="cmpTxt" class="cmptxt"></div>
     <div class="muted cmphint" id="cmpHint">Compass off? Wave the phone in a figure 8.</div>
+  </div>
+  <div id="shareBox" class="cmpbox hide">
+    <button id="shareX" class="cmpx" type="button" aria-label="Close sharing">×</button>
+    <div id="shareMsg"></div>
+    <canvas id="shareCv" width="1080" height="1080" role="img" aria-label="Picture to send: the skyline, with the time and the direction"></canvas>
+    <div class="acts" id="shareActs"><button id="shareLink" type="button">Send link</button><button id="sharePic" type="button">Send picture</button><button id="shareCopy" type="button">Copy</button></div>
+    <div class="muted" id="shareNote" role="status"></div>
   </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
@@ -171,6 +179,9 @@
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
+    <li>Cafés (in sun mode): places with outdoor seating in OpenStreetMap; outside Berlin all cafés and restaurants there, as its map tiles do not say which have tables outside. The map does not say where the tables stand: the app takes the pavement in front of the house, 2.5 m from the wall. Awnings and parasols are not known.</li>
+    <li>The line at the top names the nearest place that is almost as good as the best one. On opening, the app searches by itself only where all the map data is on the device already.</li>
+    <li>Sharing: nothing is sent until you pick an app in your phone’s share sheet. The link holds the shared place and time after its # sign, a part that browsers do not send to the website.</li>
     <li>The spot search covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
     <li>Anywhere else on earth the app shows the sky: the moon’s and the sun’s times, the nights, events, stars and clouds, in the place’s own time zone. How dark the sky is there (Settings → Sky at night) is estimated from the towns around.</li>
     <li>Hills and mountains count too, out to 150 km, from a terrain grid of about 0.9 km (Settings → Hills and mountains): the moon or sun is up once it clears them, and the events take them into account.</li>
@@ -222,6 +233,9 @@
 @@include app/13-scenes3d.js
 @@include app/14-events.js
 @@include app/15-clouds.js
+@@include app/15-answer.js
+@@include app/15-cafes.js
+@@include app/15-share.js
 @@include app/16-tabs.js
 @@include app/16-place.js
 @@include app/16-terrain.js

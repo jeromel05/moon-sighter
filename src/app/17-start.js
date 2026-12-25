@@ -1,10 +1,11 @@
 // ---------- init ----------
-window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); });
+window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); fitAnswer(); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
 // the last place put by hand, if there is one (not with a test's ?place)
 const PIN0 = (() => { if (PLACE.test) return null; try { const p = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return p && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 ? p : null; } catch (e) { return null; } })();
 if (PIN0) { S.lat = PIN0.lat; S.lon = PIN0.lon; }
 bodyTexts(); setCenter(S.lat, S.lon, PIN0 ? { boot: true, name: PIN0.name, tz: PIN0.tz } : { boot: true }); S.date = curDay(); $('date').value = S.date; dateLabel(); $('preset').value = PIN0 ? '' : '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+if (MEET0) openMeet(MEET0); // opened from a shared link (15-share.js)
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
@@ -47,14 +48,15 @@ async function loadIndex() {
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
   S.indexP = loadIndex().catch(() => { if (!S.baked) S.noTiles = true; });
   await race(S.indexP, 4000); if (S.packReady) await S.packReady; // slower than that: the page starts, and the index is taken when it comes
-  if ($('startHere').checked) findMe(true); // Settings: start at my location
+  const found = $('startHere').checked && !S.meet ? findMe(true) : null; // Settings: start at my location
   // back in the app after a while (Android keeps it running in the background): show the current date and time again
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
+    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter && !S.meet) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
   });
   S.ready = true; // startup done (the tests wait for this)
+  if (found) await Promise.race([found, new Promise((r) => setTimeout(r, 8000))]); await firstSearch(); // the answer without a tap (15-answer.js)
   await S.indexP; if (S.baked) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
@@ -63,4 +65,4 @@ async function loadIndex() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts

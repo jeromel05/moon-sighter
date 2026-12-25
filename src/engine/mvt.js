@@ -2,7 +2,8 @@
 // features ({ c, t, rings: [{ pts: [[lat, lon], ...], inner }] }, as Core.featuresFromGeoJSON makes them), for the map
 // and the skylines outside Berlin. Every feature is clipped to its own tile, so a street or a park on the edge of two
 // tiles is not counted twice. Classes as in Core.classify: building, part, road, green, water; and, for the map only,
-// 'way' (motorways, service roads: drawn, but no spots on them) and 'wood'.
+// 'way' (motorways, service roads: drawn, but no spots on them) and 'wood'; and 'cafe', the point of a café, restaurant
+// or bar with its kind and name (zoom 14 only), for sun mode's cafés.
 // Buildings come at zoom 14 with render_height: from height, or from the floor count (3.66 m a floor), else 5 m. The
 // 5 m of an untagged building is left out here (no height: the app gives it the place's average), so a building really
 // tagged 5 m high counts as untagged.
@@ -110,7 +111,8 @@ const Mvt = (function () {
     return null;
   }
   // The features of a tile at z/x/y. Untagged buildings get no height (see above).
-  const USED = new Set(['water', 'park', 'landuse', 'landcover', 'building', 'transportation', 'transportation_name']);
+  const USED = new Set(['water', 'park', 'landuse', 'landcover', 'building', 'transportation', 'transportation_name', 'poi']);
+  const CAFES = new Set(['cafe', 'restaurant', 'bar', 'pub', 'biergarten', 'ice_cream']);
   function features(bytes, z, x, y) {
     const layers = decode(bytes, USED), out = [], n2 = Math.pow(2, z);
     const ll = (E) => (px, py) => { const t = Math.PI * (1 - 2 * (y + py / E) / n2); return [Math.atan(Math.sinh(t)) * 180 / Math.PI, (x + px / E) / n2 * 360 - 180]; };
@@ -136,6 +138,10 @@ const Mvt = (function () {
         const h = F.tags.render_height, mh = F.tags.render_min_height || 0; if (F.type !== 3 || h == null || F.tags.hide_3d) continue;
         const t = h === 5 && !mh ? {} : { height: String(h) }; if (mh > 0) t.min_height = String(mh);
         polys(L, F, mh > 0 ? 'part' : 'building', t);
+      }
+      else if (name === 'poi') for (const F of L.feats) { // (a tile repeats its neighbours' points just over its edge: left out)
+        if (F.type !== 1 || !CAFES.has(F.tags.subclass)) continue; const p = parts(F.geom)[0]; if (!p || p[0] < 0 || p[1] < 0 || p[0] >= L.extent || p[1] >= L.extent) continue;
+        out.push({ c: 'cafe', t: { kind: F.tags.subclass, name: F.tags.name || '' }, rings: [{ pts: ring(p.slice(0, 2), ll(L.extent)), inner: false }] });
       }
       else if (name === 'transportation_name') for (const F of L.feats) { // the names to write along the streets (cable cars and ferries have no rank)
         if (F.type === 2 && F.tags.name && RANK[F.tags.class]) lines(L, F, 'name', { name: F.tags.name, rank: RANK[F.tags.class] });
@@ -173,7 +179,7 @@ const Mvt = (function () {
   // reads the tiles: src/app/06-streets.js): cls[i] the class of feature i (CLASSES), its rings feat[i] .. feat[i + 1] - 1,
   // ring r's points ring[r] .. ring[r + 1] - 1 (inner[r] for a hole), point k at pts[2k] (lat) and pts[2k + 1] (lon); the
   // tags as they are. unpack(p, i) gives feature i back as features() made it.
-  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name'];
+  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name', 'cafe'];
   function pack(fs) {
     let nr = 0, np = 0; for (const f of fs) { nr += f.rings.length; for (const r of f.rings) np += r.pts.length; }
     const cls = new Uint8Array(fs.length), feat = new Uint32Array(fs.length + 1), ring = new Uint32Array(nr + 1), inner = new Uint8Array(nr), pts = new Float64Array(np * 2), tags = new Array(fs.length);

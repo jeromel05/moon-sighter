@@ -68,7 +68,7 @@ const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.
 function cloudsChanged() {
   const i = $('cloudInfo');
   if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : CLOUD.cell !== 'berlin' && FAR.ok !== true ? TX('Here only if you allow it outside Berlin (below).', 'Hier nur, wenn du es außerhalb Berlins erlaubst (unten).') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
-  if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
+  if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot(); renderAnswer();
 }
 try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
 $('cloudOn').checked = S.cloudOn;

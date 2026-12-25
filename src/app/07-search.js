@@ -1,10 +1,10 @@
 // ---------- compute ----------
 $('go').onclick = () => runAll();
-async function runAll() {
+async function runAll(auto) { // auto: the search on opening (firstSearch), which leaves the hint on the map
   if (S.busy) { S.runId++; }
   if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
   farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
-  const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
+  const id = ++S.runId, cafe = S.cafe; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); if (auto !== true) $('mapHint').classList.add('gone');
   try {
     if (!S.baked && S.indexP && !dataFits()) { setStatus(TX('Loading the map data …', 'Lade die Kartendaten …'), 0.01); await S.indexP; if (id !== S.runId) return; } // a slow start: where the app has data is not known yet
     if (dataFits()) { /* loaded data already covers the circle */ }
@@ -17,13 +17,8 @@ async function runAll() {
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
-    S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
-    const c = sc.cover; S.edge = new Uint8Array(cand.n);
-    for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
-    if (S.baked && S.bakedKey && !S.far) { // near the edge of the region: buildings beyond it are not in the data
-      const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
-      for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
-    }
+    cafeDrop(); S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
+    S.edge = edgesOf(sc, cand);
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
     mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
@@ -32,9 +27,22 @@ async function runAll() {
     S.cxy = [cx, cy]; S.pending = S.pendVer !== ver; if (!S.pending) flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
-    setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
+    setStatus(''); modeChips(); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
+    if (S.meet && !S.pending) meetSpot(); // a shared meeting point: its spot, at its time (15-share.js)
+    if (cafe && isSun()) await cafeOn(id); // the terraces were open: here too
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
+}
+
+// 1 for each spot near the edge of the map data, where buildings beyond it are missing: too optimistic
+function edgesOf(sc, cand) {
+  const c = sc.cover, out = new Uint8Array(cand.n);
+  for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); out[i] = mg < 400 ? 1 : 0; }
+  if (S.baked && S.bakedKey && !S.far) { // near the edge of the region: buildings beyond it are not in the data
+    const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
+    for (let i = 0; i < cand.n; i++) if (!out[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { out[i] = 1; break; }
+  }
+  return out;
 }
 
 // ---------- skylines ----------
@@ -126,7 +134,7 @@ function defaultTimeIdx(track, vis) {
 function refreshMoon() {
   const was = S.track; S.track = trackFor(S.date);
   S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, null);
-  renderMoonSummary(); renderTime();
+  renderMoonSummary(); renderTime(); renderAnswer();
   if (!S.hor) computeNights(); // the coming nights from the pin, until there are spots
 }
 function refreshNight() {
@@ -134,7 +142,7 @@ function refreshNight() {
   S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
   S.vis = visFor(S.track, S.hor);
   S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, S.vis);
-  renderMoonSummary(); renderTime(); renderTop(); renderSpot();
+  renderMoonSummary(); renderTime(); renderTop(); renderSpot(); renderAnswer();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }
 // The coming fortnight: for each night, how long the best spot of the search sees the moon (or sun). Before a search
@@ -153,7 +161,7 @@ async function computeNights() {
     rows.push({ ds, tr, mins, best, bi, see, mx, ph, leaf: !pin && !!S.horLeaf && leafOn(ds), pin });
     if (!pin || j % 7 === 6) { await tick(); if (gen !== S.nightsGen || !S.hor !== pin || body !== S.body) return; }
   }
-  S.nights = rows; renderNights();
+  S.nights = rows; renderNights(); renderAnswer(); // (which may point to the next good night)
 }
 function upSegments(track) {
   const segs = []; let s = -1;

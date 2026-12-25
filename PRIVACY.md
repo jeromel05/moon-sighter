@@ -1,6 +1,6 @@
 # Privacy policy: Moon spots
 
-*Effective 6 December 2026* · [Deutsche Fassung](PRIVACY.de.md)
+*Effective 25 December 2026* · [Deutsche Fassung](PRIVACY.de.md)
 
 Moon spots shows where in Berlin and Potsdam you can see the moon or the sun from street level, and the moon, the sun and the night sky for any other place on earth. It is built so that it does not need to know anything about you. There is no account, no advertising, no analytics and no tracking, and the developer runs no server that receives data from the app.
 
@@ -18,6 +18,7 @@ The **Compass** button on a spot card reads the phone's orientation sensors to t
 - your choice under **Sky at night**, and your answers to the questions about the forecast and the street map outside Berlin;
 - the last place you put the pin yourself (by tapping the map, searching or typing coordinates), so the app opens there next time; never a place from your location;
 - the latest cloud and rain forecast, for Berlin or for the square of about 55 km the map was on last (replaced every few hours, or when the map moves to another square);
+- in the Android app, the last picture you sent with **Share** (in the app's cache, replaced by the next one);
 - the terrain (hills and mountains) of each 5° square the app has fetched for a place away from Berlin;
 - the street map tiles of the areas you have looked at outside Berlin with the street map on (up to about 80 MB; the least recently used go first);
 - the map data of any Berlin district you have downloaded, or of a map data file you loaded under **Settings → Advanced**.
@@ -46,6 +47,8 @@ The app connects only to the services below. None of the requests contains your 
 ## Sharing and selling
 
 The developer receives no data from the app, so there is nothing to share or sell.
+
+**Share** on a spot card makes a message, a link and a picture that name the spot, the date and the time, for you to send to someone. The app sends them nowhere itself: it opens your phone's share sheet (or copies the link), and only the app you pick there gets them, under that app's own privacy policy. A spot near you says roughly where you are, or where you will be, to whoever you send it to. In the link the place and the time stand after the # sign, a part that web browsers keep to themselves: when someone opens it, the website (GitHub Pages) is asked for the app's page, not for the place. The app that opens a link shows the place and does not store it.
 
 ## Children
 

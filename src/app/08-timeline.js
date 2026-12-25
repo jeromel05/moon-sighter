@@ -122,7 +122,7 @@ function renderTime() {
 // where it was put; "Now" brings it back and it follows the clock again.
 function liveTick() {
   if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay
-  if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); return true; }
+  if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); return true; } // (S.live is off at a shared meeting time, unless that is now)
   const k = defaultTimeIdx(S.track, S.vis); if (k === S.tIdx) return false;
   S.tIdx = k; renderTime(); return true;
 }

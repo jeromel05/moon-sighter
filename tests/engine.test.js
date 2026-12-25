@@ -514,3 +514,21 @@ test('moon series from shared sines and cosines: the same as term by term', () =
 test('one planet asked for by name: the same as in the full list', () => {
   for (const y of [1970, 2026, 2060]) { const t = Date.UTC(y, 5, 3), all = Astro.planets(t); assert.equal(all.length, 5); for (const p of all) assert.deepEqual(Astro.planets(t, p.n), [p]); }
 });
+test('a café’s terrace: in front of its house, towards the street, not in the courtyard', () => {
+  const ky = 6371008.8 * Math.PI / 180, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx], box = (a, b, c, d) => [ll(a, b), ll(c, b), ll(c, d), ll(a, d), ll(a, b)];
+  // a house 30 m wide and 40 m deep around a courtyard; the street runs along its south side, a footpath along the north
+  const house = { id: 'h', c: 'building', t: { building: 'yes', height: '20' }, rings: [{ pts: box(0, 0, 30, 40), inner: false }, { pts: box(8, 14, 22, 32), inner: true }] };
+  const way = (id, y, highway) => ({ id, c: 'road', t: { highway, name: id }, rings: [{ pts: [ll(-80, y), ll(110, y)] }] });
+  const sc = Core.buildScene([house, way('street', -10, 'residential'), way('path', 43, 'footway')], { defaultHeight: 18, lat0: 52.5, lon0: 13.4 });
+  const t = Core.terrace(sc, 15, 9); // nearer to the courtyard (5 m) than to the street front (9 m)
+  assert.ok(t && !t.open && Math.abs(t.y + 2.5) < 0.6 && Math.abs(t.x - 15) < 4, JSON.stringify(t)); assert.ok(!Core.inBuilding(sc, t.x, t.y));
+  assert.deepEqual(Core.terrace(sc, 50, 5), { x: 50, y: 5, open: true }); // its point already outside: as it is
+  const big = Core.buildScene([{ id: 'b', c: 'building', t: { building: 'yes', height: '20' }, rings: [{ pts: box(-60, -60, 60, 60), inner: false }] }, way('street', -70, 'residential')], { defaultHeight: 18, lat0: 52.5, lon0: 13.4 });
+  assert.equal(Core.terrace(big, 0, 0), null); // deep inside a large building: no terrace claimed
+});
+test('cafés from the map tiles: their kind, name and place, each in one tile only', () => {
+  const f = ofm(14, 8755, 5732).filter((x) => x.c === 'cafe'), [s, w, n, e] = Mvt.tileBox(14, 8755, 5732);
+  assert.ok(f.length > 10 && f.some((x) => x.t.kind === 'cafe' && x.t.name) && f.every((x) => ['cafe', 'restaurant', 'bar', 'pub', 'biergarten', 'ice_cream'].includes(x.t.kind)));
+  for (const x of f) { const [la, lo] = x.rings[0].pts[0]; assert.ok(la >= s && la <= n && lo >= w && lo <= e); }
+  assert.deepEqual(ofm(13, 4377, 2866).filter((x) => x.c === 'cafe'), []); // not in the wider tiles
+});

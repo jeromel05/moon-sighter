@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the app shares no files; keep the provider's reach to its own cache -->
+<!-- the only file the app shares is the picture of a spot (SharePlugin.java) -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="cache" path="." />
+    <cache-path name="shared" path="shared/" />
 </paths>

@@ -24,7 +24,7 @@ function showTab(t, fromHistory) {
   window.scrollTo(0, TABS.y[t] || 0); main.scrollTop = t === 'sky' ? TABS.skyY || 0 : 0;
   // the canvases of a hidden tab are not drawn; draw them now that they are visible (reading their width lays the page
   // out, so they get their real size), in the same frame as the switch
-  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); fitLine($('moonSum')); } else if (t === 'sky') draw3D(); else if (t === 'events') meteorsSoon(); // a meteor shower in the next days: shooting stars
+  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); fitLine($('moonSum')); renderAnswer(); } else if (t === 'sky') draw3D(); else if (t === 'events') meteorsSoon(); // a meteor shower in the next days: shooting stars
 }
 document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 window.addEventListener('popstate', () => { if (TABS.skipPop) { TABS.skipPop = false; return; } showTab((history.state && history.state.tab) || 'map', true); });

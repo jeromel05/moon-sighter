@@ -207,6 +207,17 @@ body.skytab #v3box{height:auto}
 #mapCard.max>*{flex:none}#mapCard.max>.mapwrap{flex:1 1 0;min-height:200px;overflow:hidden}
 body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transform would hold the card while it runs) */body.red.mapmax main{filter:none}body.red #mapCard.max{filter:grayscale(1) brightness(.8)}
 .qres button.online{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.qres button.online .ico{margin-right:.35em}
+/* the answer at the top of the map tab (15-answer.js): two lines; one on a short phone, so the chart below stays in view */
+.ans{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:0 6px 0 0;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--moon);border-radius:12px;min-height:50px}
+#ansGo{flex:1;min-width:0;text-align:left;border:0;background:none;padding:3px 4px 3px 10px;min-height:44px;line-height:1.3;opacity:1;cursor:pointer}#ansGo:disabled{cursor:default}
+#ansGo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a1{font-size:16.5px;font-weight:650}.a2{font-size:13.5px;color:var(--mu)}
+#ansRoute{flex:none;padding:9px 10px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none}#ansX{flex:none;width:38px;padding:0;border:0;background:none;color:var(--mu);font-size:22px;line-height:1}
+@media (max-height:600px) and (max-width:480px){.ans{min-height:40px;margin-bottom:5px}#ansGo{min-height:38px}#ansGo .a2,#moonSum{display:none}}
+/* sharing (15-share.js) */
+#shareMsg{padding-right:30px;font-size:14.5px}#shareCv{width:min(100%,320px);height:auto;aspect-ratio:1;margin:10px auto 0}#shareNote{margin-top:6px;overflow-wrap:anywhere}#shareNote:empty{display:none}
+#top .it .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shareX{width:38px;height:38px}
+#modes{gap:5px}#modes .chip{flex:1 1 auto;padding:8px 4px}@media (max-width:400px){#modes.four{gap:4px}#modes.four .chip{font-size:12px;padding:8px 2px}}@media (max-width:359px){#modes{gap:3px}#modes .chip{font-size:12px;padding:8px 2px}}
 </style>
 </head>
 <body>
@@ -222,6 +233,7 @@ body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transfor
 
 <div class="tab on" id="tab-map" role="tabpanel" aria-labelledby="tb-map">
 <div class="ask hide" id="installAsk" style="margin:0 0 10px"><div id="installMsg"></div><div class="row" style="margin-top:8px"><button id="installYes" class="primary hide">Install</button><button id="installNo">OK</button></div></div>
+<div class="ans" id="ans"><button id="ansGo" type="button"><span class="a1"></span><span class="a2"></span></button><a id="ansRoute" class="hide" target="_blank" rel="noopener">Route</a><button id="ansX" class="hide" type="button" aria-label="Close the meeting point">×</button></div>
 <section class="card" id="mapCard">
   <div class="mapwrap">
     <canvas id="map" style="touch-action:none" role="img" aria-label="Map. Tap to move the pin, or tap a lit street to choose a spot."></canvas>
@@ -250,7 +262,7 @@ body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transfor
   <div id="moonSum" class="moonsum"></div>
   <canvas id="tl" style="touch-action:pan-y" tabindex="0" role="slider" aria-label="Time of night"></canvas>
   <div class="nowrow"><div id="tNow" class="tnow"></div><button id="nowBtn" class="nowbtn hide" type="button">Now</button></div>
-  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button></div>
+  <div class="chips hide" id="modes"><button class="chip on" data-mode="now">At this time</button><button class="chip" data-mode="total" id="chipTotal">Whole night</button><button class="chip hide" data-mode="sunset" id="chipSunset">Sunset</button><button class="chip hide" data-mode="cafe" id="chipCafe">Cafés</button></div>
 </section>
 
 <section class="card hide reveal" id="spotCard">
@@ -282,6 +294,13 @@ body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transfor
     </div>
     <div id="cmpTxt" class="cmptxt"></div>
     <div class="muted cmphint" id="cmpHint">Compass off? Wave the phone in a figure 8.</div>
+  </div>
+  <div id="shareBox" class="cmpbox hide">
+    <button id="shareX" class="cmpx" type="button" aria-label="Close sharing">×</button>
+    <div id="shareMsg"></div>
+    <canvas id="shareCv" width="1080" height="1080" role="img" aria-label="Picture to send: the skyline, with the time and the direction"></canvas>
+    <div class="acts" id="shareActs"><button id="shareLink" type="button">Send link</button><button id="sharePic" type="button">Send picture</button><button id="shareCopy" type="button">Copy</button></div>
+    <div class="muted" id="shareNote" role="status"></div>
   </div>
   <canvas id="pano" style="margin-top:10px"></canvas>
 </section>
@@ -362,6 +381,9 @@ body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transfor
   <ul class="notes">
     <li>For each spot the app measures the skyline in every direction and checks whether the whole moon clears it. The moon’s position is exact to better than 0.01°.</li>
     <li>Sun mode uses the same skylines to show where the sun reaches at street level: sunny benches, terraces and corners of a park. It shows direct sun only, not clouds.</li>
+    <li>Cafés (in sun mode): places with outdoor seating in OpenStreetMap; outside Berlin all cafés and restaurants there, as its map tiles do not say which have tables outside. The map does not say where the tables stand: the app takes the pavement in front of the house, 2.5 m from the wall. Awnings and parasols are not known.</li>
+    <li>The line at the top names the nearest place that is almost as good as the best one. On opening, the app searches by itself only where all the map data is on the device already.</li>
+    <li>Sharing: nothing is sent until you pick an app in your phone’s share sheet. The link holds the shared place and time after its # sign, a part that browsers do not send to the website.</li>
     <li>The spot search covers Berlin, Potsdam and the towns within about 10 km of them. Buildings come from OpenStreetMap, with heights from Berlin’s building register and Brandenburg’s 3D building model; trees from Berlin’s tree register and, outside Berlin, OpenStreetMap. Leafy trees only block from late April to early November.</li>
     <li>Anywhere else on earth the app shows the sky: the moon’s and the sun’s times, the nights, events, stars and clouds, in the place’s own time zone. How dark the sky is there (Settings → Sky at night) is estimated from the towns around.</li>
     <li>Hills and mountains count too, out to 150 km, from a terrain grid of about 0.9 km (Settings → Hills and mountains): the moon or sun is up once it clears them, and the events take them into account.</li>
@@ -995,6 +1017,23 @@ const Core = (function () {
   // side: the compass direction (deg) from the street's middle to the spot's pavement, NaN when not beside a street;
   // off: the spot's distance (m) from the street's middle (0 when not beside a street).
   const PATHS = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'track']);
+  // Where a café's tables stand: 2.5 m in front of its house, on the side where a street is near. (x, y) is the café's point,
+  // usually somewhere inside the building; each way out of it is weighed by its length plus the distance from there to the
+  // nearest street, so a courtyard wins only when no street is about as close. A point in the open stays where it is; null
+  // when there is no way out within 45 m.
+  const TABLES = 2.5;
+  function terrace(scene, x, y) {
+    if (!inBuilding(scene, x, y)) return { x, y, open: true };
+    const segs = [], R = 90; for (const r of scene.roads) { if (r.hw !== 'pedestrian' && PATHS.has(r.hw)) continue; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) if (Math.max(p[i], p[i + 2]) > x - R && Math.min(p[i], p[i + 2]) < x + R && Math.max(p[i + 1], p[i + 3]) > y - R && Math.min(p[i + 1], p[i + 3]) < y + R) segs.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
+    const toStreet = (px, py) => { let b = 45 * 45; for (let i = 0; i < segs.length; i += 4) { const dx = segs[i + 2] - segs[i], dy = segs[i + 3] - segs[i + 1], L2 = dx * dx + dy * dy, f = L2 ? Math.max(0, Math.min(1, ((px - segs[i]) * dx + (py - segs[i + 1]) * dy) / L2)) : 0, ex = segs[i] + f * dx - px, ey = segs[i + 1] + f * dy - py, d = ex * ex + ey * ey; if (d < b) b = d; } return Math.sqrt(b); };
+    let best = null, bs = Infinity;
+    for (let a = 0; a < 32; a++) {
+      const ux = Math.sin(a * Math.PI / 16), uy = Math.cos(a * Math.PI / 16); let t = 0.5; while (t <= 45 && inBuilding(scene, x + ux * t, y + uy * t)) t += 0.5;
+      if (t > 45 || t >= bs) continue; const px = x + ux * (t + TABLES), py = y + uy * (t + TABLES); if (inBuilding(scene, px, py)) continue;
+      const s = t + toStreet(px, py); if (s < bs) { bs = s; best = { x: px, y: py, open: false }; }
+    }
+    return best;
+  }
   const cellKey = (ix, iy) => (ix + 1e6) * 2e6 + iy + 1e6; // one number for a cell of a fine grid (text would be slower)
   function candidates(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
@@ -1359,7 +1398,7 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
 })();
 
 // Magnetic declination from the World Magnetic Model 2025 (NOAA and the British Geological Survey, public domain), valid
@@ -1520,7 +1559,8 @@ const Terrain = (function () {
 // features ({ c, t, rings: [{ pts: [[lat, lon], ...], inner }] }, as Core.featuresFromGeoJSON makes them), for the map
 // and the skylines outside Berlin. Every feature is clipped to its own tile, so a street or a park on the edge of two
 // tiles is not counted twice. Classes as in Core.classify: building, part, road, green, water; and, for the map only,
-// 'way' (motorways, service roads: drawn, but no spots on them) and 'wood'.
+// 'way' (motorways, service roads: drawn, but no spots on them) and 'wood'; and 'cafe', the point of a café, restaurant
+// or bar with its kind and name (zoom 14 only), for sun mode's cafés.
 // Buildings come at zoom 14 with render_height: from height, or from the floor count (3.66 m a floor), else 5 m. The
 // 5 m of an untagged building is left out here (no height: the app gives it the place's average), so a building really
 // tagged 5 m high counts as untagged.
@@ -1628,7 +1668,8 @@ const Mvt = (function () {
     return null;
   }
   // The features of a tile at z/x/y. Untagged buildings get no height (see above).
-  const USED = new Set(['water', 'park', 'landuse', 'landcover', 'building', 'transportation', 'transportation_name']);
+  const USED = new Set(['water', 'park', 'landuse', 'landcover', 'building', 'transportation', 'transportation_name', 'poi']);
+  const CAFES = new Set(['cafe', 'restaurant', 'bar', 'pub', 'biergarten', 'ice_cream']);
   function features(bytes, z, x, y) {
     const layers = decode(bytes, USED), out = [], n2 = Math.pow(2, z);
     const ll = (E) => (px, py) => { const t = Math.PI * (1 - 2 * (y + py / E) / n2); return [Math.atan(Math.sinh(t)) * 180 / Math.PI, (x + px / E) / n2 * 360 - 180]; };
@@ -1654,6 +1695,10 @@ const Mvt = (function () {
         const h = F.tags.render_height, mh = F.tags.render_min_height || 0; if (F.type !== 3 || h == null || F.tags.hide_3d) continue;
         const t = h === 5 && !mh ? {} : { height: String(h) }; if (mh > 0) t.min_height = String(mh);
         polys(L, F, mh > 0 ? 'part' : 'building', t);
+      }
+      else if (name === 'poi') for (const F of L.feats) { // (a tile repeats its neighbours' points just over its edge: left out)
+        if (F.type !== 1 || !CAFES.has(F.tags.subclass)) continue; const p = parts(F.geom)[0]; if (!p || p[0] < 0 || p[1] < 0 || p[0] >= L.extent || p[1] >= L.extent) continue;
+        out.push({ c: 'cafe', t: { kind: F.tags.subclass, name: F.tags.name || '' }, rings: [{ pts: ring(p.slice(0, 2), ll(L.extent)), inner: false }] });
       }
       else if (name === 'transportation_name') for (const F of L.feats) { // the names to write along the streets (cable cars and ferries have no rank)
         if (F.type === 2 && F.tags.name && RANK[F.tags.class]) lines(L, F, 'name', { name: F.tags.name, rank: RANK[F.tags.class] });
@@ -1691,7 +1736,7 @@ const Mvt = (function () {
   // reads the tiles: src/app/06-streets.js): cls[i] the class of feature i (CLASSES), its rings feat[i] .. feat[i + 1] - 1,
   // ring r's points ring[r] .. ring[r + 1] - 1 (inner[r] for a hole), point k at pts[2k] (lat) and pts[2k + 1] (lon); the
   // tags as they are. unpack(p, i) gives feature i back as features() made it.
-  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name'];
+  const CLASSES = ['building', 'part', 'road', 'green', 'water', 'way', 'wood', 'name', 'cafe'];
   function pack(fs) {
     let nr = 0, np = 0; for (const f of fs) { nr += f.rings.length; for (const r of f.rings) np += r.pts.length; }
     const cls = new Uint8Array(fs.length), feat = new Uint32Array(fs.length + 1), ring = new Uint32Array(nr + 1), inner = new Uint8Array(nr), pts = new Float64Array(np * 2), tags = new Array(fs.length);
@@ -1765,14 +1810,17 @@ const DE_TEXT = [
   ['@startHere', 'Beim Start an meinem Standort'], ['#startInfo', 'Fragt nach Standortzugriff. Der Standort wird nur auf diesem Gerät verwendet und nie gespeichert.'],
   ['@redOn', 'Roter Nachtmodus'], ['#redInfo', 'Gedimmter roter Bildschirm, damit sich die Augen an die Dunkelheit gewöhnen.'],
   ['label[for=lang]', 'Sprache'], ['#lang option[value=auto]', 'Automatisch (Sprache des Handys)'],
-  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Sonnenuntergang'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'],
+  ['label[for=preset]', 'Springe zu'], ['label[for=latlon]', 'Koordinaten'], ['label[for=defh]', 'Höhe, falls unbekannt'], ['#dataH', 'Kartendaten'], ['#advanced > summary', 'Erweitert'], ['#chipSunset', 'Abendsonne'], ['#shareLink', 'Link senden'], ['#sharePic', 'Bild senden'], ['#shareCopy', 'Kopieren'], ['@rawPts', 'Rohe Messpunkte zeigen (ohne Glättung)'],
   ['#btnFile', 'Datei laden …'], ['#btnDemo', 'Demo-Stadt'], ['#btnSave', 'Datendatei speichern'], ['#about > summary', 'Über die App']
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#mapBig', 'Karte vergrößern'], ['#bodySeg', 'Suchen nach'],
-  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#tabs', 'Bereiche'],
+  ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#ansX', 'Treffpunkt schließen'], ['#shareX', 'Teilen schließen'], ['#shareCv', 'Bild zum Senden: die Silhouette mit Uhrzeit und Richtung'], ['#tabs', 'Bereiche'],
   ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
+<li>Cafés (im Sonnenmodus): Lokale mit Plätzen draußen laut OpenStreetMap; außerhalb Berlins alle Cafés und Restaurants dort, weil die Kartenkacheln nicht sagen, welche Tische draußen haben. Wo die Tische stehen, sagt die Karte nicht: Die App nimmt den Gehweg vor dem Haus, 2,5 m von der Wand. Markisen und Schirme kennt sie nicht.</li>
+<li>Die Zeile ganz oben nennt den nächsten Platz, der fast so gut ist wie der beste. Beim Öffnen sucht die App nur dort von selbst, wo alle Kartendaten schon auf dem Gerät sind.</li>
+<li>Teilen: Nichts wird gesendet, bis du im Teilen-Menü deines Handys eine App wählst. Der Link enthält den geteilten Ort und die Zeit hinter dem #-Zeichen, einem Teil, den Browser nicht an die Website senden.</li>
 <li>Die Platzsuche deckt Berlin, Potsdam und die Orte bis etwa 10 km darum ab. Gebäude stammen aus OpenStreetMap, ihre Höhen aus dem Berliner Gebäudekataster (ALKIS) und dem 3D-Gebäudemodell Brandenburgs; Bäume aus dem Berliner Baumkataster und außerhalb Berlins aus OpenStreetMap. Belaubte Bäume verdecken nur von Ende April bis Anfang November.</li>
 <li>Überall sonst auf der Erde zeigt die App den Himmel: die Zeiten von Mond und Sonne, die Nächte, Ereignisse, Sterne und Wolken, in der Zeitzone des Ortes. Wie dunkel der Himmel dort ist (Einstellungen → Himmel bei Nacht), wird aus den Orten ringsum geschätzt.</li>
 <li>Hügel und Berge zählen auch, bis 150 km weit, aus einem Geländeraster von etwa 0,9 km (Einstellungen → Hügel und Berge): Mond oder Sonne sind oben, sobald sie darüber stehen, und die Ereignisse berücksichtigen sie.</li>
@@ -1918,6 +1966,7 @@ function setStatus(msg, pct) {
 // the floating search button shows while the pin has no results yet
 function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
+  renderAnswer(); // (15-answer.js: what it can say changes with the results)
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
 // (pendVer: a search under way can tell that the pin or a setting changed after it started)
@@ -1935,18 +1984,17 @@ function bodyTexts() {
   document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
   $('chipTotal').textContent = sun ? TX('Whole day', 'Ganzer Tag') : TX('Whole night', 'Ganze Nacht');
   if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
-  $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
-  $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
-  $('nightsH').textContent = nightsTitle();
+  modeChips(); // (and the lists' headings: 15-cafes.js)
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
   $('chipOrbit').classList.toggle('hide', sun);
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
-function setBody(b) {
+function setBody(b, quiet) { // quiet: for a shared meeting point, not remembered
   if (b === S.body) return;
+  if (!quiet) S.meet = null; if (S.cafe) cafeOff(); // (the terraces are for the sun only)
   const wasCur = S.date === curDay();
-  S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
+  S.body = b; if (!quiet) try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
   if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit view for the sun
   bodyTexts(); V3.capKey = '';
   if (wasCur) S.date = curDay();
@@ -1964,6 +2012,7 @@ $('preset').onchange = () => { if ($('preset').value === '') return; const p = P
 const PIN_KEY = 'moonspots-place';
 function setCenter(lat, lon, hint) {
   lat = Math.max(-89.99, Math.min(89.99, lat)); // (a tap above the top of the world map; at the pole itself there is no east or west)
+  if (!(hint && hint.boot)) { S.meet = null; S.atMe = !!(hint && hint.gps); } // (atMe: distances are from where you are, not just from the pin)
   S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
   if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
   if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainSoon, 150); }
@@ -1986,8 +2035,8 @@ $('date').addEventListener('click', () => { try { $('date').showPicker(); } catc
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
-  S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
-  $('topH').textContent = !isSun() ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
+  if (b.dataset.mode === 'cafe') { cafeOn(); return; } if (S.cafe) cafeOff();
+  S.mode = b.dataset.mode; modeChips();
   if (S.mode === 'sunset' && S.track && S.vis) { const k = sunsetMins().busy; if (k >= 0) { S.tIdx = k; renderTime(); } } // the timeline to the low-sun moment most spots share
   drawMap(); renderTop(); });
 // the phone's location: moves the pin and the map there. Resolves true when the location could be read.
@@ -2050,7 +2099,7 @@ function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far);
-  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
+  cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
   buildSceneNow();
   dataInfo();
   if (persist && !S.baked) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
@@ -2636,11 +2685,11 @@ async function loadFar(runId) {
 }
 // ---------- compute ----------
 $('go').onclick = () => runAll();
-async function runAll() {
+async function runAll(auto) { // auto: the search on opening (firstSearch), which leaves the hint on the map
   if (S.busy) { S.runId++; }
   if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
   farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
-  const id = ++S.runId; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); $('mapHint').classList.add('gone');
+  const id = ++S.runId, cafe = S.cafe; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); if (auto !== true) $('mapHint').classList.add('gone');
   try {
     if (!S.baked && S.indexP && !dataFits()) { setStatus(TX('Loading the map data …', 'Lade die Kartendaten …'), 0.01); await S.indexP; if (id !== S.runId) return; } // a slow start: where the app has data is not known yet
     if (dataFits()) { /* loaded data already covers the circle */ }
@@ -2653,13 +2702,8 @@ async function runAll() {
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
-    S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
-    const c = sc.cover; S.edge = new Uint8Array(cand.n);
-    for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); S.edge[i] = mg < 400 ? 1 : 0; }
-    if (S.baked && S.bakedKey && !S.far) { // near the edge of the region: buildings beyond it are not in the data
-      const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
-      for (let i = 0; i < cand.n; i++) if (!S.edge[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { S.edge[i] = 1; break; }
-    }
+    cafeDrop(); S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
+    S.edge = edgesOf(sc, cand);
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
     mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
@@ -2668,9 +2712,22 @@ async function runAll() {
     S.cxy = [cx, cy]; S.pending = S.pendVer !== ver; if (!S.pending) flyTo(cx, cy, fitScale());
     S.tIdx = -1;
     refreshNight();
-    setStatus(''); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
+    setStatus(''); modeChips(); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
+    if (S.meet && !S.pending) meetSpot(); // a shared meeting point: its spot, at its time (15-share.js)
+    if (cafe && isSun()) await cafeOn(id); // the terraces were open: here too
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
+}
+
+// 1 for each spot near the edge of the map data, where buildings beyond it are missing: too optimistic
+function edgesOf(sc, cand) {
+  const c = sc.cover, out = new Uint8Array(cand.n);
+  for (let i = 0; i < cand.n; i++) { const mg = Math.min(cand.x[i] - c[0], c[2] - cand.x[i], cand.y[i] - c[1], c[3] - cand.y[i]); out[i] = mg < 400 ? 1 : 0; }
+  if (S.baked && S.bakedKey && !S.far) { // near the edge of the region: buildings beyond it are not in the data
+    const inCity = (x, y) => inRegion(...sc.proj.toLL(x, y));
+    for (let i = 0; i < cand.n; i++) if (!out[i]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]]) if (!inCity(cand.x[i] + 400 * a, cand.y[i] + 400 * b)) { out[i] = 1; break; }
+  }
+  return out;
 }
 
 // ---------- skylines ----------
@@ -2762,7 +2819,7 @@ function defaultTimeIdx(track, vis) {
 function refreshMoon() {
   const was = S.track; S.track = trackFor(S.date);
   S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, null);
-  renderMoonSummary(); renderTime();
+  renderMoonSummary(); renderTime(); renderAnswer();
   if (!S.hor) computeNights(); // the coming nights from the pin, until there are spots
 }
 function refreshNight() {
@@ -2770,7 +2827,7 @@ function refreshNight() {
   S.hor = horFor(S.date); S.leafNow = !!S.horLeaf && S.hor === S.horLeaf;
   S.vis = visFor(S.track, S.hor);
   S.tIdx = was && S.tIdx >= 0 && S.tIdx < was.n ? sameTimeIdx(was, S.tIdx, S.track) : defaultTimeIdx(S.track, S.vis);
-  renderMoonSummary(); renderTime(); renderTop(); renderSpot();
+  renderMoonSummary(); renderTime(); renderTop(); renderSpot(); renderAnswer();
   S.nights = null; computeNights(); // always restart: settings may have changed mid-calculation
 }
 // The coming fortnight: for each night, how long the best spot of the search sees the moon (or sun). Before a search
@@ -2789,7 +2846,7 @@ async function computeNights() {
     rows.push({ ds, tr, mins, best, bi, see, mx, ph, leaf: !pin && !!S.horLeaf && leafOn(ds), pin });
     if (!pin || j % 7 === 6) { await tick(); if (gen !== S.nightsGen || !S.hor !== pin || body !== S.body) return; }
   }
-  S.nights = rows; renderNights();
+  S.nights = rows; renderNights(); renderAnswer(); // (which may point to the next good night)
 }
 function upSegments(track) {
   const segs = []; let s = -1;
@@ -2927,7 +2984,7 @@ function renderTime() {
 // where it was put; "Now" brings it back and it follows the clock again.
 function liveTick() {
   if (!S.live || !S.track || S.busy || document.hidden || onTab('sky')) return false; // on the Sky tab its 3D clock follows the timeline: a time picked there must stay
-  if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); return true; }
+  if (S.date !== curDay()) { S.tIdx = -1; setDate(curDay()); return true; } // (S.live is off at a shared meeting time, unless that is now)
   const k = defaultTimeIdx(S.track, S.vis); if (k === S.tIdx) return false;
   S.tIdx = k; renderTime(); return true;
 }
@@ -3320,7 +3377,7 @@ function drawMap() {
   if (!onTab('map')) return; // drawn when the map tab opens
   // as tall as leaves the chart of the night in view below it, above the tab bar (the legend, the moon card's first line
   // and the chart take MAP_BELOW px); at least 200 px, which a small phone (320 × 568) needs to show both
-  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - MAP_BELOW - ($('tabs').offsetHeight || 60);
+  const side = Math.min(mapCv.parentElement.clientWidth - 24, 640), top = mapCv.getBoundingClientRect().top + window.scrollY, room = screenH() - top - ($('moonSum').offsetHeight ? MAP_BELOW : MAP_BELOW - 31) - ($('tabs').offsetHeight || 60);
   const { c, W, H } = fitCanvas(mapCv, Math.max(200, MAXMAP.on ? mapCv.parentElement.clientHeight : Math.round(Math.min(side * 1.05, room))));
   c.fillStyle = '#0b1126'; c.fillRect(0, 0, W, H);
   const sc = sceneOK() ? S.scene : null, V = S.view; // (the scene only in the projection it was built in)
@@ -3329,8 +3386,8 @@ function drawMap() {
   drawBase(c, W, H, sc, V);
   if (S.cand && S.vis && S.track && sc) {
     if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
-    const rad = 5; if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
-    drawNames(c, W, H, V);
+    const rad = 5; if (S.cafe) { /* over the names, below */ } else if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
+    drawNames(c, W, H, V); if (S.cafe) drawCafes(c, W, H, V); // (15-cafes.js)
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)
       mapPill(c, W, H, (isSun() ? TX('The sun is down at ', 'Die Sonne ist um ') : TX('The moon is down at ', 'Der Mond ist um ')) + Core.fmtHM(S.track.t[S.tIdx]) + TX('', ' unter'));
     }
@@ -3357,7 +3414,7 @@ function drawMap() {
   // legend
   const lg = $('legend');
   const lc = 'rgb(' + lightRGB().join(',') + ')', glow = (o) => '<i class="sw" style="background:' + lc + ';opacity:' + o + ';box-shadow:0 0 6px ' + lc + '"></i>', dark = '<i class="sw" style="background:#1c2440;border:1px solid #2c375c"></i>';
-  if (DEV.points) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
+  if (DEV.points && !S.cafe) lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('Spots in the sun (raw, no smoothing)', 'Plätze in der Sonne (roh, ohne Glättung)') : TX('Spots that see the moon (raw, no smoothing)', 'Plätze mit Blick auf den Mond (roh, ohne Glättung)')) + '</span>';
   else if (S.mode === 'now') lg.innerHTML = '<span>' + glow(1) + (isSun() ? TX('in the sun', 'in der Sonne') : TX('moon visible', 'Mond sichtbar')) + '</span><span>' + dark + (isSun() ? TX('in shade', 'im Schatten') : TX('blocked', 'verdeckt')) + '</span>';
   else lg.innerHTML = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
@@ -3418,7 +3475,7 @@ function spotLabel(i, types) {
 const sideWord = (az) => (GER ? ['Nordseite', 'Nordostseite', 'Ostseite', 'Südostseite', 'Südseite', 'Südwestseite', 'Westseite', 'Nordwestseite'] : ['north side', 'north-east side', 'east side', 'south-east side', 'south side', 'south-west side', 'west side', 'north-west side'])[(Math.round(az / 45) % 8 + 8) % 8];
 function select(i, center) {
   if (i >= 0 && !(S.hor && S.vis)) return; // a search is still running
-  S.sel = i; if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));
+  S.sel = i; if (i >= 0) $('mapHint').classList.add('gone'); if (center && i >= 0) flyTo(S.cand.x[i], S.cand.y[i], Math.max(S.view.scale, 0.9));
   if (i >= 0 && S.mode === 'sunset') { const k = sunsetMins().lastK[i]; if (k >= 0 && k !== S.tIdx) { S.tIdx = k; renderTime(); } } // a sunset spot: its last moment of sun
   renderSpot(); drawTimeline(); drawMap(); drawPano(); renderTop(); draw3D();
 }
@@ -3463,20 +3520,22 @@ function spotWindows(i) {
 }
 function renderSpot() {
   const el = $('spotInfo'), card = $('spotCard');
-  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); drawPano(); return; }
+  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); renderShare(); drawPano(); return; }
   card.classList.remove('hide');
   const i = S.sel, tr = S.track, [lat, lon] = S.scene.proj.toLL(S.cand.x[i], S.cand.y[i]);
   const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
-    '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
+    (S.cafe ? cafeNote(i) : '') + '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
     forecastLine(i, w) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
-    (isSun() ? streetLine(i) : '') +
+    (isSun() && !S.cafe ? streetLine(i) : '') +
     '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
+    '<button id="shareBtn" type="button" aria-controls="shareBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>' + TX('Share', 'Teilen') + '</button>' +
+    '<a target="_blank" rel="noopener" href="' + mapsLink(lat, lon) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
   $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
+  $('shareBtn').onclick = () => { SHR.on = !SHR.on; renderShare(); if (SHR.on) $('shareBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   renderSpotLine();
 }
 // the forecast while the spot sees it, in one short line: cloud, the chance of rain, and in sun mode the real sunshine
@@ -3531,6 +3590,7 @@ function renderSpotLine() {
   el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : oc ? '<b class="cldc">' + (sun ? TX('open to the sun, but overcast', 'zur Sonne offen, aber bedeckt') : TX('clear view, but overcast', 'freie Sicht, aber bedeckt')) + '</b>'
     : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') + (more ? ' · ' + more : '');
   if (CMP.on) renderCompass();
+  renderShare(); // (the time in it follows the timeline)
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // The spot chart spans 300° of the horizon, centred on the side where the moon (or sun) culminates that night: south
@@ -3570,6 +3630,7 @@ function drawPano() {
 // ---------- lists ----------
 function renderTop() {
   const el = $('top'); $('topCard').classList.toggle('hide', !S.cand); if (!S.cand || !S.vis) return;
+  if (S.cafe) { renderCafes(el); return; }
   const n = S.track.n, N = S.cand.n, v = S.vis; let score;
   if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
@@ -3591,6 +3652,7 @@ function renderTop() {
 // the list's heading: the best spot of a search, or (before one) the open ground at the pin
 function nightsTitle() {
   const pin = S.nights ? S.nights[0].pin : !S.cand, sun = isSun();
+  if (S.cafe && !pin) return TX('Coming days · sunniest café', 'Nächste Tage · sonnigstes Café');
   return pin ? (sun ? TX('Coming days · in the open here', 'Nächste Tage · im Freien hier') : TX('Coming nights · in the open here', 'Nächste Nächte · im Freien hier'))
     : sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
 }
@@ -4646,7 +4708,7 @@ const matters = (tr) => (k) => (isSun() ? tr.alt[k] > 0 : tr.salt[k] < -6 && tr.
 function cloudsChanged() {
   const i = $('cloudInfo');
   if (i) i.textContent = !S.cloudOn ? TX('Off: no request is made.', 'Aus: Es wird nichts abgefragt.') : CLOUD.cell !== 'berlin' && FAR.ok !== true ? TX('Here only if you allow it outside Berlin (below).', 'Hier nur, wenn du es außerhalb Berlins erlaubst (unten).') : S.clouds ? TX('Updated ', 'Aktualisiert ') + Core.fmtHM(S.clouds.at) + TX(' · covers the next 16 days', ' · für die nächsten 16 Tage') + (S.cloudErr ? TX(' · last update failed', ' · letzte Aktualisierung fehlgeschlagen') : '') : S.cloudErr ? TX('Could not load the forecast (', 'Vorhersage nicht verfügbar (') + S.cloudErr + ').' : TX('Loading …', 'Lädt …');
-  if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot();
+  if (S.track) renderTime(); renderEvents(); renderNights(); renderSpot(); renderAnswer();
 }
 try { S.cloudOn = localStorage.getItem('moonspots-clouds-off') !== '1'; } catch (e) { S.cloudOn = true; }
 $('cloudOn').checked = S.cloudOn;
@@ -4660,6 +4722,307 @@ $('cloudOn').onchange = () => { S.cloudOn = $('cloudOn').checked; try { localSto
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadClouds(); });
 
 
+// ---------- the answer ----------
+// The card at the top of the map tab: when and where to go, in two lines ("Tonight: best 19:40–22:10", "clear · 6 min from
+// the pin: Görlitzer Park"). Each spot of the search is judged by its longest stretch from now on in which it sees the moon
+// (or has sun), it is dark enough, and the forecast shows no overcast, fog or rain; more than ANS_CAP minutes count as that
+// many. The answer is the nearest spot that comes within ANS_SHARE of the best: nobody walks 25 minutes for 5 more minutes.
+// Before a search it says only what is known without buildings, and never names a spot. A meeting point somebody shared
+// (S.meet, 15-share.js) shows here instead, until it is closed. Tapping the card does what it says (ANS_ACT).
+const ANS_CAP = 150, ANS_SHARE = 0.8, ANS_MIN = 20;
+let ANS_ACT = null;
+const badSky = (c) => !!c && (overcast(c) || foggy(c) || rainy(c));
+// the first step that still lies ahead: on the current night (or day) the step it is now, else the whole track counts
+const stepNow = (tr) => (S.date !== curDay() ? 0 : Math.max(0, Math.floor((Date.now() - tr.t[0]) / (tr.stepMin * 60000))));
+// the longest run of steps for which ok(k): [first, last], or null
+function longestRun(n, k0, ok) { let a = -1, best = null; for (let k = k0; k <= n; k++) { const y = k < n && ok(k); if (y && a < 0) a = k; if (!y && a >= 0) { if (!best || k - a > best[1] - best[0] + 1) best = [a, k - 1]; a = -1; } } return best; }
+function answerSpot() {
+  const v = S.vis, tr = S.track, C = S.cand, n = tr.n, k0 = stepNow(tr), key = k0 + '|' + (S.cloudOn && S.clouds ? S.clouds.at : 0);
+  if (v._ans && v._ans.key === key) return v._ans;
+  const up = new Uint8Array(n), fine = new Uint8Array(n); let any = false;
+  for (let k = k0; k < n; k++) if (v.active[k] && tr.alt[k] > Bd().disc) { up[k] = 1; any = true; fine[k] = badSky(cloudAt(tr.t[k])) ? 0 : 1; }
+  const pick = (use) => {
+    const len = new Int32Array(C.n), from = new Int32Array(C.n), cap = ANS_CAP / tr.stepMin; let top = 0;
+    for (let i = 0; i < C.n; i++) {
+      if (S.edge[i]) continue; const row = i * n; let run = 0;
+      for (let k = k0; k < n; k++) { if (use[k] && v.clr[row + k] > 0) { if (++run > len[i]) { len[i] = run; from[i] = k - run + 1; } } else run = 0; }
+      top = Math.max(top, Math.min(cap, len[i]));
+    }
+    if (top * tr.stepMin < ANS_MIN) return null;
+    let best = -1, bd = Infinity; for (let i = 0; i < C.n; i++) if (Math.min(cap, len[i]) >= ANS_SHARE * top) { const d = Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]); if (d < bd) { bd = d; best = i; } }
+    return { i: best, a: from[best], b: from[best] + len[best] - 1, d: bd };
+  };
+  const spot = any ? pick(fine) : null;
+  return (v._ans = { key, k0, spot, why: spot ? '' : !any ? 'down' : pick(up) ? 'sky' : 'hidden' }); // (sky: only the weather is in the way)
+}
+// the next night (or day) of the list below with a good stretch: { ds, tr, a, b }
+function nextGood() {
+  if (!S.nights) return null;
+  for (const r of S.nights) {
+    if (r.ds <= S.date || !r.see) continue; const tr = r.tr;
+    const w = longestRun(tr.n, 0, (k) => r.see[k] > 0 && (isSun() || !S.dark || tr.salt[k] < -6) && !badSky(cloudAt(tr.t[k])));
+    if (w && (w[1] - w[0] + 1) * tr.stepMin >= ANS_MIN) return { ds: r.ds, tr, a: w[0], b: w[1] };
+  }
+  return null;
+}
+// the forecast for the first ANS_CAP minutes of a stretch, on average, in a word or two; '' without one
+function skyWords(tr, a, b) {
+  const s = { c: 0, lo: 0, mi: 0, hi: 0, vis: 0 }; let n = 0; for (let k = a; k <= Math.min(b, a + ANS_CAP / tr.stepMin); k++) { const c = cloudAt(tr.t[k]); if (c) { n++; for (const q in s) s[q] += c[q] != null ? c[q] : q === 'vis' ? 2e4 : 0; } }
+  if (!n) return ''; for (const q in s) s[q] /= n; return cloudWord(s);
+}
+// on foot: 80 m a minute, and streets a third longer than the straight line. Only a pin set by the phone's location is "you"
+function walkText(d) {
+  if (d < 40) return S.atMe ? TX('right here', 'gleich hier') : TX('at the pin', 'an der Markierung');
+  const m = Math.max(1, Math.round(d * 1.33 / 80)) + ' min '; return m + (S.atMe ? TX('walk', 'zu Fuß') : TX('from the pin', 'ab Markierung'));
+}
+const dayWord = () => { const t = curDay(); return S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? (isSun() ? TX('Tomorrow', 'Morgen') : TX('Tomorrow night', 'Morgen Nacht')) : fmtDate(S.date); };
+const endHM = (tr, k) => Core.fmtHM(tr.t[k] + tr.stepMin * 60000);
+function answerText() {
+  const tr = S.track, sun = isSun(), day = dayWord() + ': ', hm = (k) => Core.fmtHM(tr.t[k]);
+  if (S.meet) return meetText();
+  const goNext = (q) => ({ l2: TX('Next: ', 'Nächste Chance: ') + fmtDate(q.ds) + TX(', from ', ', ab ') + Core.fmtHM(q.tr.t[q.a]) + ((w) => (w ? ' · ' + w : ''))(skyWords(q.tr, q.a, q.b)), act: () => { S.tIdx = -1; setDate(q.ds); } });
+  const next = nextGood(), later = next ? goNext(next) : { l2: '', act: null };
+  if (S.vis && S.cand && !S.pending && !S.busy) { // measured spots around the pin
+    const r = answerSpot(), s = r.spot;
+    if (s) {
+      const on = S.date === curDay() && s.a <= r.k0, till = endHM(tr, s.b);
+      const l1 = sun ? (on ? TX('sun until ', 'Sonne bis ') + till : TX('sun ', 'Sonne ') + hm(s.a) + '–' + till) : on ? TX('best now, until ', 'ideal jetzt, bis ') + till : TX('best ', 'ideal ') + hm(s.a) + '–' + till;
+      return { l1: day + l1, l2: [skyWords(tr, s.a, s.b), walkText(s.d) + ': ' + spotLabel(s.i, GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'])].filter(Boolean).join(' · '),
+        act: () => { S.tIdx = s.a; select(s.i, true); S.tIdx = s.a; renderTime(); } };
+    }
+    return { l1: day + (r.why === 'sky' ? (sun ? TX('clouds, hardly any sun', 'Wolken, kaum Sonne') : TX('clouds, moon likely hidden', 'Wolken, Mond wohl verdeckt'))
+      : r.why === 'down' ? (sun ? (S.date === curDay() ? TX('no more sun', 'keine Sonne mehr') : TX('no sun', 'keine Sonne')) : r.k0 && tr.alt.some((a, k) => k < r.k0 && a > 0) ? TX('the moon has set', 'Mond schon untergegangen') : TX('no moon while it is dark', 'kein Mond, solange es dunkel ist'))
+      : sun ? (S.cafe ? TX('no terrace here in the sun', 'keine Terrasse hier in der Sonne') : TX('no direct sun here', 'keine direkte Sonne hier')) : TX('no clear view near here', 'keine freie Sicht in der Nähe')), l2: later.l2, act: later.act };
+  }
+  // no spots yet (or the pin has moved on): the open sky at the pin, over its hills
+  const k0 = stepNow(tr), w = longestRun(tr.n, k0, (k) => tr.alt[k] > Math.max(0, tr.hz ? tr.hz[k] : 0) && (sun || !S.dark || tr.salt[k] < -6));
+  const polar = !sun ? '' : tr.alt.every((a) => a > 0) ? TX('the sun does not set', 'Sonne geht nicht unter') : tr.alt.every((a) => a <= 0) ? TX('the sun does not rise', 'Sonne geht nicht auf') : '';
+  const l1 = day + (polar || (w ? (sun ? TX('sun up ', 'Sonne ') : TX('moon up ', 'Mond ')) + hm(w[0]) + '–' + endHM(tr, w[1]) : sun ? TX('no more sun', 'keine Sonne mehr') : TX('no moon while it is dark', 'kein Mond, solange es dunkel ist')));
+  if (S.busy) return { l1, l2: TX('Looking for the best spot …', 'Suche den besten Platz …'), act: null };
+  if (!w) return { l1, l2: later.l2, act: later.act };
+  const sky = skyWords(tr, w[0], w[1]);
+  return dataHere() ? { l1, l2: (sky ? sky + ' · ' : '') + TX('tap to find a spot', 'tippen für einen Platz'), act: () => runAll() } : { l1, l2: sky, act: null };
+}
+function renderAnswer() {
+  const tr = S.track; if (!tr || !S.date || tr.ds !== S.date) return; // (called while the page is still being set up)
+  const a = answerText(), b = $('ansGo'), l1 = b.firstElementChild, l2 = b.lastElementChild, tall = $('ans').offsetHeight;
+  ANS_ACT = a.act; if (l1.textContent !== a.l1) l1.textContent = a.l1; if (l2.textContent !== a.l2) l2.textContent = a.l2;
+  l2.classList.toggle('hide', !a.l2); b.disabled = !a.act; $('ans').classList.toggle('meet', !!S.meet);
+  ['ansRoute', 'ansX'].forEach((x) => $(x).classList.toggle('hide', !S.meet));
+  if (S.meet) $('ansRoute').href = mapsLink(S.meet.lat, S.meet.lon);
+  fitAnswer(); if (tall !== $('ans').offsetHeight) scheduleMap(); // the map gives way, so the chart below it stays in view
+}
+// the first line always whole: it shrinks from 16.5 px down to 13 if it must; the second ends in "…" (the spot's name)
+function fitAnswer() { const l = $('ansGo').firstElementChild; let f = 16.5; l.style.fontSize = f + 'px'; if (!l.clientWidth) return; while (l.scrollWidth > l.clientWidth + 0.5 && f > 13) { f -= 0.5; l.style.fontSize = f + 'px'; } }
+$('ansGo').onclick = () => { if (ANS_ACT) ANS_ACT(); };
+$('ansX').onclick = () => { S.meet = null; renderAnswer(); drawMap(); };
+setInterval(() => { if (!document.hidden) renderAnswer(); }, 60000); // the time goes on
+
+// On opening, the search runs by itself, so the answer is there without a tap: only where all its map data is on the device
+// already (built in, downloaded, or kept from before), so it asks nothing and loads nothing from anywhere else. (The web
+// app does load the built-in tiles from its own site the first time, about 1 MB: not in the browser's data-saver mode.)
+// On a test server only with ?auto=1.
+const AUTO = NATIVE || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || new URLSearchParams(location.search).get('auto') === '1';
+function dataOnDevice() {
+  if (!S.baked) return false; const { keys } = tilesAround(); if (keys.length) return keys.every((k) => S.local.has(k));
+  if (FM.ok !== true) return false; const kept = farKept(); return farCut().keys.every((k) => kept[k]);
+}
+async function firstSearch() { if (AUTO && (!S.cand || S.pending) && !S.busy && !(navigator.connection && navigator.connection.saveData) && dataOnDevice()) await runAll(true); }
+// ---------- cafés in the sun ----------
+// Sun mode's fourth view: the café, restaurant and bar terraces around the pin, each lit or in shade at the chosen time, and
+// a list of those in the sun with how long it lasts. Around Berlin they are the places OpenStreetMap says have outdoor
+// seating, in one small file with the built-in map data (tiles/cafes.json, made by tools/cafes.py): nothing is asked from
+// anyone. Elsewhere they come with the street map's tiles that the search has loaded anyway; those do not say whether there
+// are tables outside, so the spot card does not claim it. A terrace is measured in front of the house, towards the street
+// (Core.terrace). The view takes the place of the search's spots (S.cand and what belongs to them), so the timeline, the
+// spot card, the 3D view, the answer and the coming days work on terraces as they do on spots; CAFE.spots keeps the
+// others. Worked out only when the view is opened.
+const CAFE = { spots: null, data: null, p: null, max: 1500 };
+const CAFE_KIND = { cafe: ['Café', 'Café'], restaurant: ['Restaurant', 'Restaurant'], bar: ['Bar', 'Bar'], pub: ['Pub', 'Kneipe'], biergarten: ['Beer garden', 'Biergarten'], ice_cream: ['Ice cream shop', 'Eisdiele'] };
+const cafeKind = (k) => { const w = CAFE_KIND[k]; return w ? TX(w[0], w[1]) : TX('Café', 'Café'); };
+const cafesHere = () => isSun() && !!S.scene && (S.far || !!(S.baked && S.baked.cafes && S.bakedKey)); // whether there is anything to show the view for
+function modeChips() {
+  const four = cafesHere() || S.cafe; $('chipCafe').classList.toggle('hide', !four); $('modes').classList.toggle('four', four); $('chipSunset').classList.toggle('hide', !isSun());
+  document.querySelectorAll('.chip[data-mode]').forEach((x) => { const on = x.dataset.mode === (S.cafe ? 'cafe' : S.mode); x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  $('topH').textContent = !isSun() ? TX('Best spots', 'Beste Plätze') : S.cafe ? (S.far ? TX('Cafés in the sun', 'Cafés in der Sonne') : TX('Terraces in the sun', 'Terrassen in der Sonne')) : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
+  $('nightsH').textContent = nightsTitle();
+}
+// the file for Berlin and around: { format, built, q, s, w, kinds, p: [lat, lon, kind, name, …] }, positions as whole
+// steps of 1/q degree from s, w. Read once; a failed try is made again next time.
+function cafeFile() {
+  if (!CAFE.p) CAFE.p = fetchJSON('tiles/cafes.json', {}, 30000).then((o) => {
+    if (!o || o.format !== 'moonspots-cafes/1') throw new Error('unexpected file'); const out = [];
+    for (let i = 0; i < o.p.length; i += 4) out.push({ lat: o.s + o.p[i] / o.q, lon: o.w + o.p[i + 1] / o.q, kind: o.kinds[o.p[i + 2]], name: o.p[i + 3], seats: true }); return (CAFE.data = out);
+  }).catch((e) => { CAFE.p = null; throw e; });
+  return CAFE.p;
+}
+async function cafeList() {
+  if (!S.far) return cafeFile();
+  const out = [], want = Mvt.CLASSES.indexOf('cafe');
+  for (const t of await Promise.all(farCut().keys.map(farTile))) { const P = t.p; for (let i = 0; i < P.n; i++) if (P.cls[i] === want) { const k = P.ring[P.feat[i]]; out.push({ lat: P.pts[2 * k], lon: P.pts[2 * k + 1], kind: P.tags[i].kind, name: P.tags[i].name, seats: P.tags[i].kind === 'biergarten' }); } }
+  return out;
+}
+// their terraces inside the search circle, as the search's own spots are kept (type 4), nearest first
+function cafeCand(list) {
+  const sc = S.scene, [cx, cy] = S.cxy, near = [];
+  for (const q of list) { const [x, y] = sc.proj.toXY(q.lat, q.lon), d = Math.hypot(x - cx, y - cy); if (d <= S.radius) near.push([d, x, y, q]); }
+  near.sort((a, b) => a[0] - b[0]); const got = [];
+  for (const [, x, y, q] of near) { if (got.length >= CAFE.max) break; const t = Core.terrace(sc, x, y); if (t) got.push([t.x, t.y, q]); }
+  const n = got.length, nan = new Float32Array(n).fill(NaN);
+  return { n, x: Float64Array.from(got, (g) => g[0]), y: Float64Array.from(got, (g) => g[1]), type: new Uint8Array(n).fill(4), name: got.map((g) => g[2].name || cafeKind(g[2].kind)), side: nan, off: new Float32Array(n), dir: nan, thinned: false, info: got.map((g) => g[2]) };
+}
+// into the view. id: the search it follows on from (runAll, when the view was open before it), else a run of its own
+async function cafeOn(id) {
+  const own = id == null; if (S.cafe || (own && (S.busy || !S.hor || !S.cand))) return;
+  if (own) { id = ++S.runId; S.busy = true; updateGo(); }
+  try {
+    setStatus(TX('Looking for cafés …', 'Suche Cafés …'), 0.02); await tick();
+    let list; try { list = await cafeList(); } catch (e) { if (id === S.runId) setStatus(TX('The list of cafés could not be loaded: ', 'Die Liste der Cafés konnte nicht geladen werden: ') + e.message); return; }
+    if (id !== S.runId) return; const cand = cafeCand(list);
+    if (!cand.n) { setStatus(S.far ? TX('No cafés known in this circle.', 'In diesem Umkreis sind keine Cafés bekannt.') : TX('No café with outdoor seating known in this circle.', 'In diesem Umkreis ist kein Café mit Außenplätzen bekannt.')); return; }
+    const sk = await skylines(S.scene, cand, id); if (!sk || id !== S.runId) return;
+    mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n);
+    CAFE.spots = { cand: S.cand, horBare: S.horBare, horLeaf: S.horLeaf, edge: S.edge, mode: S.mode };
+    Object.assign(S, { cand, horBare: sk.hor, horLeaf: sk.horL, edge: edgesOf(S.scene, cand), sel: -1, nights: null, cafe: true, mode: 'now' });
+    $('mapHint').classList.add('gone'); compassStop(); modeChips(); refreshNight(); setStatus('');
+  } finally { if (own && id === S.runId) { S.busy = false; setStatus($('status').textContent); updateGo(); } }
+}
+// back to the search's own spots
+function cafeOff() {
+  const s = CAFE.spots; cafeDrop(); if (!s || !S.cand) return;
+  Object.assign(S, { cand: s.cand, horBare: s.horBare, horLeaf: s.horLeaf, edge: s.edge, sel: -1, nights: null, mode: s.mode }); compassStop(); modeChips(); refreshNight();
+}
+function cafeDrop() { S.cafe = false; CAFE.spots = null; } // the results are going anyway (a new search, a new place)
+// how long each terrace stays in the sun from the chosen time on (minutes, 0 in the shade)
+function sunLeft(i) { const n = S.track.n, v = S.vis; let k = S.tIdx; while (k < n && v.clr[i * n + k] > 0 && v.active[k]) k++; return (k - S.tIdx) * S.track.stepMin; }
+const distText = (m) => (m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : nf(m / 1000, 1) + ' km');
+// the list: those with an hour or more of sun left first, the nearest on top; then the others, the longest first
+const CAFE_ROWS = 6;
+function cafeRank() {
+  const C = S.cand, out = []; for (let i = 0; i < C.n; i++) { const m = sunLeft(i); if (m > 0) out.push({ i, m, d: Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]) }); }
+  return out.sort((a, b) => (b.m >= 60) - (a.m >= 60) || (a.m >= 60 ? a.d - b.d : b.m - a.m || a.d - b.d));
+}
+function renderCafes(el) {
+  const all = cafeRank(), tr = S.track, hm = Core.fmtHM(tr.t[S.tIdx]), oc = overcast(cloudAt(tr.t[S.tIdx])); CAFE.top = all.slice(0, CAFE_ROWS).map((r) => r.i);
+  const head = '<div class="muted" id="cafeSum" style="margin-bottom:4px">' + TX('At ' + hm + ': ' + all.length + ' of ' + S.cand.n + ' in the sun', 'Um ' + hm + ': ' + all.length + ' von ' + S.cand.n + ' in der Sonne') + (oc && all.length ? TX(', but overcast', ', aber bedeckt') : '') + '</div>';
+  keepFocus(el, 'data-i', () => { el.innerHTML = head + all.slice(0, CAFE_ROWS).map((r, q) => '<div class="it' + (r.i === S.sel ? ' on' : '') + '" data-i="' + r.i + '" tabindex="0" role="button"><span class="cn">' + (q + 1) + '. <b>' + esc(S.cand.name[r.i]) + '</b></span><span>' + TX('until ', 'bis ') + Core.fmtHM(tr.t[S.tIdx] + r.m * 60000) + ' · ' + distText(r.d) + '</span></div>').join(''); });
+  el.querySelectorAll('.it').forEach((d) => d.onclick = () => { select(+d.dataset.i, true); $('mapCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+// on the map: a dot per terrace, in the sun's colour or dark, and the list's numbers on the first ones
+function drawCafes(c, W, H, V) {
+  const C = S.cand, tr = S.track, n = tr.n, k = S.tIdx, up = tr.alt[k] > Bd().disc, sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale, r0 = Math.max(2.5, Math.min(5.5, 2.5 + V.scale * 4)), sun = 'rgb(' + BODY.sun.rgb + ')', top = CAFE.top || [];
+  c.save(); c.lineWidth = 1; for (const pass of [0, 1]) for (let i = 0; i < C.n; i++) { // the lit ones over the others
+    const lit = up && S.vis.clr[i * n + k] > 0; if (lit !== !!pass) continue; const x = sx(C.x[i]), y = sy(C.y[i]); if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+    c.fillStyle = lit ? sun : '#3b4672'; c.strokeStyle = lit ? '#1a1630' : '#8a94ba'; c.beginPath(); c.arc(x, y, r0, 0, 7); c.fill(); c.stroke();
+  }
+  if (up) { c.font = '700 11px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let q = Math.min(top.length, CAFE_ROWS) - 1; q >= 0; q--) { const i = top[q]; if (!(i < C.n) || !(S.vis.clr[i * n + k] > 0)) continue; const x = sx(C.x[i]), y = sy(C.y[i]); c.fillStyle = sun; c.strokeStyle = '#1a1630'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 8.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#1a1630'; c.fillText(String(q + 1), x, y + 0.5); } }
+  c.restore();
+}
+// the café's line on the spot card: what it is, and what is known about its tables outside
+const cafeNote = (i) => { const q = S.cand.info[i]; return '<div class="muted" id="cafeNote">' + cafeKind(q.kind) + (q.seats ? TX(' with outdoor seating', ' mit Außenplätzen') : TX(' · not known if it has tables outside', ' · Außenplätze nicht bekannt')) + TX('. Sun on the pavement in front', '. Sonne auf dem Gehweg davor') + '</div>'; };
+// ---------- sharing a spot ----------
+// The Share button on the spot card opens a box with the message, a picture of the spot's skyline with the moon (or sun) in
+// it, and buttons to send either through the phone's own share sheet. The link opens the web app at the same spot, date
+// and time: <web app>#meet=<lat>_<lon>_<moon|sun>_<time, UTC, yyyymmddhhmm>. Browsers never send what follows the # to a
+// website, so not even the app's own site learns the place. The link holds numbers only, no text: whatever else somebody
+// puts into one is ignored (meetFrom), and names are worked out by the app that opens it.
+const APP_URL = 'https://jeromel05.github.io/moon-sighter/';
+const shareBase = () => (!NATIVE && /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : APP_URL);
+const mapsLink = (lat, lon) => 'https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6);
+const SHR = { on: false, k: 0 };
+function meetHash(m) { return '#meet=' + m.lat.toFixed(5) + '_' + m.lon.toFixed(5) + '_' + m.body + '_' + new Date(m.t).toISOString().slice(0, 16).replace(/\D/g, ''); }
+function meetFrom(hash) { // the meeting point in a link, or null
+  const m = /^#meet=(-?\d{1,2}(?:\.\d{1,8})?)_(-?\d{1,3}(?:\.\d{1,8})?)_(moon|sun)_(20\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(hash || ''); if (!m) return null;
+  const lat = +m[1], lon = +m[2], t = Date.UTC(+m[4], +m[5] - 1, +m[6], +m[7], +m[8]), r = { lat, lon, body: m[3], t };
+  return Math.abs(lat) <= 89 && Math.abs(lon) <= 180 && meetHash(r).slice(-12) === m.slice(4).join('') ? r : null; // (no 31 February)
+}
+const MEET0 = meetFrom(location.hash); // (16-tabs.js clears the address)
+// Opening one: the pin, the body, the night and the time. Nothing of it is remembered: the next start is as before.
+function openMeet(m) {
+  showTab('map'); if (S.body !== m.body) setBody(m.body, true);
+  S.meet = null; setCenter(m.lat, m.lon, { boot: true }); S.meet = m; S.atMe = false; // (the place's time zone holds from here on)
+  const p = Core.localParts(m.t), day = p.y + '-' + two(p.m) + '-' + two(p.d); $('preset').value = ''; $('mapHint').classList.add('gone');
+  S.tIdx = -1; setDate(m.body === 'moon' && p.h < 12 ? addDays(day, -1) : day); meetTime(); // (a night runs from noon to noon at most)
+  const [x, y] = MP.toXY(m.lat, m.lon); flyTo(x, y, dataHere() ? fitScale() : 0.05); updateGo();
+}
+function meetTime() { const tr = S.track; S.tIdx = Math.max(0, Math.min(tr.n - 1, Math.round((S.meet.t - tr.t[0]) / (tr.stepMin * 60000)))); renderTime(); }
+// after a search around a meeting point: the measured spot nearest to it opens (within 25 m), at the agreed time
+function meetSpot() {
+  const [x, y] = S.scene.proj.toXY(S.meet.lat, S.meet.lon), C = S.cand; let best = -1, bd = 25; for (let i = 0; i < C.n; i++) { const d = Math.hypot(C.x[i] - x, C.y[i] - y); if (d < bd) { bd = d; best = i; } }
+  if (best >= 0) select(best); meetTime();
+}
+function meetText() {
+  const m = S.meet, p = Astro[m.body + 'Pos'](m.t, m.lat, m.lon), past = m.t < Date.now() - 2 * 3600000, w = cloudAt(m.t), nm = m.body === 'sun' ? TX('Sun', 'Sonne') : TX('Moon', 'Mond');
+  return { l1: (past ? TX('Met ', 'Treffpunkt war ') : TX('Meet at ', 'Treffpunkt ')) + Core.fmtHM(m.t) + ', ' + fmtDate(calDay(m.t)), // (the time first: a narrow phone cuts the end off)
+    l2: (p.alt > 0 ? nm + ' ' + Math.round(p.alt) + TX('° high in the ', '° hoch im ') + compass(p.az) : nm + TX(' below the horizon', ' unter dem Horizont')) + (w ? ' · ' + cloudWord(w) : ''),
+    act: () => { const [x, y] = MP.toXY(m.lat, m.lon); if (S.date !== S.track.ds || m.t < S.track.t[0] || m.t > S.track.t[S.track.n - 1]) openMeet(m); else { meetTime(); flyTo(x, y, Math.max(S.view.scale, dataHere() ? 0.5 : 0.01)); } } };
+}
+window.addEventListener('hashchange', () => { const m = meetFrom(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search); openMeet(m); firstSearch(); }); // a link opened while the app is open
+
+// ---- the box ----
+// The time that is shared: the chosen one if the spot sees the moon (or has sun) then, else the next time it does (or, late in
+// the night, its first): nobody should be sent to a wall. -1 when it never does: the box then says so and shares nothing.
+function shareStep() {
+  const k = S.tIdx, w = spotWindows(S.sel); if (!w.length) return -1;
+  if (w.some(([a, b]) => k >= a && k <= b)) return k; const nx = w.find(([a]) => a > k) || w[0]; return nx[0];
+}
+function shareData() {
+  const tr = S.track, k = SHR.k, [lat, lon] = S.scene.proj.toLL(S.cand.x[S.sel], S.cand.y[S.sel]), name = spotLabel(S.sel, GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path']);
+  const when = fmtDate(calDay(tr.t[k])) + ', ' + Core.fmtHM(tr.t[k]), run = spotWindows(S.sel).find(([a, b]) => k >= a && k <= b), sun = isSun();
+  const text = sun ? TX('Sun at ', 'Sonne: ') + name + ', ' + when + (run ? TX(' (in the sun ', ' (in der Sonne ') + Core.fmtHM(tr.t[run[0]]) + '–' + endHM(tr, run[1]) + ')' : '') + '.'
+    : TX('Moon from ', 'Mond: ') + name + ', ' + when + TX('. Look ', '. Blick nach ') + compass(tr.az[k]) + ', ' + Math.round(tr.alt[k]) + TX('° high.', '° hoch.');
+  return { name, when, text, url: shareBase() + meetHash({ lat, lon, body: S.body, t: tr.t[k] }) };
+}
+function renderShare() {
+  const box = $('shareBox'); if (S.sel < 0 || !S.vis) SHR.on = false; box.classList.toggle('hide', !SHR.on); const b = $('shareBtn'); if (b) { b.classList.toggle('on', SHR.on); b.setAttribute('aria-expanded', String(SHR.on)); }
+  if (!SHR.on) return;
+  SHR.k = shareStep(); const none = SHR.k < 0; ['shareCv', 'shareActs'].forEach((x) => $(x).classList.toggle('hide', none)); $('shareNote').textContent = '';
+  if (none) { SHR.data = null; $('shareMsg').textContent = isSun() ? TX('No direct sun here this day. Pick another spot or day to share.', 'An diesem Tag hier keine direkte Sonne. Wähle zum Teilen einen anderen Platz oder Tag.') : TX('No clear view of the moon from here this night. Pick another spot or night to share.', 'In dieser Nacht von hier kein freier Blick auf den Mond. Wähle zum Teilen einen anderen Platz oder eine andere Nacht.'); return; }
+  SHR.data = shareData(); $('shareMsg').textContent = SHR.data.text; if (onTab('map')) drawShare($('shareCv'), SHR.data);
+}
+// The picture, 1080 × 1080: the time and place, and the skyline over 120° around the moon (or sun), to scale, with its path
+function drawShare(cv, d) {
+  const N = 1080, c = sizeCanvas(cv, N, N), tr = S.track, i = S.sel, k = SHR.k, sun = isSun(), az0 = tr.az[k] - 60, PX = N / 120, base = 930, PY = Math.min(PX, 560 / Math.max(1, tr.alt[k])), /* (a very high moon or sun: lower, so it stays clear of the words) */ font = (w, s) => { c.font = w + ' ' + s + 'px system-ui, sans-serif'; };
+  const g = c.createLinearGradient(0, 0, 0, base); (sun ? ['#1f4f93', '#a9cdec'] : ['#070b1a', '#26336a']).forEach((q, j) => g.addColorStop(j, q)); c.fillStyle = g; c.fillRect(0, 0, N, N);
+  const rel = (az) => ((az - az0) % 360 + 360) % 360, X = (az) => { const r = rel(az); return (r > 240 ? r - 360 : r) * PX; }, Y = (a) => base - a * PY;
+  // its path, a dot every ten minutes and the hours
+  for (let q = 0; q < tr.n; q++) { const p = Core.localParts(tr.t[q]), x = X(tr.az[q]), y = Y(tr.alt[q]); if (tr.alt[q] < 0 || p.mi % 10 || x < 0 || x > N) continue; c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x, y, p.mi ? 3 : 6, 0, 7); c.fill(); if (!p.mi && Math.abs(q - k) > 5 && y > 330) { font(500, 26); const up = q + 1 < tr.n && tr.alt[q + 1] > tr.alt[q]; if (up ? x < 90 : x > N - 90) continue; c.textAlign = up ? 'right' : 'left'; c.fillText(two(p.h) + ':00', x + (up ? -14 : 14), y - 12); } }
+  const mx = X(tr.az[k]), my = Y(tr.alt[k]), col = sun ? '#ffd76a' : '#fdf3cf', gl = c.createRadialGradient(mx, my, 10, mx, my, 150); gl.addColorStop(0, sun ? 'rgba(255,220,120,.9)' : 'rgba(253,243,207,.55)'); gl.addColorStop(1, 'rgba(253,243,207,0)');
+  c.fillStyle = gl; c.fillRect(mx - 150, my - 150, 300, 300); c.fillStyle = col; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill();
+  const sil = (hor, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(0, N); for (let x = 0; x <= N; x += 2) { const b = Math.floor((((az0 + x / PX) % 360) + 360) % 360 / BIN) % NB; c.lineTo(x, Y(Math.max(0, hor[i * NB + b]))); } c.lineTo(N, N); c.closePath(); c.fill(); };
+  if (S.horLeaf && S.leafNow) sil(S.horLeaf, sun ? '#2f6b45' : '#12301f'); sil(S.horBare, sun ? '#28324a' : '#04060f');
+  // the words, over a shade so they stay readable whatever is behind them
+  const sh = c.createLinearGradient(0, 0, 0, 330); sh.addColorStop(0, 'rgba(5,8,20,.72)'); sh.addColorStop(1, 'rgba(5,8,20,0)'); c.fillStyle = sh; c.fillRect(0, 0, N, 330);
+  const line = (t, y, w, s, colr) => { font(w, s); while (c.measureText(t).width > N - 96 && s > 24) font(w, s -= 2); c.fillStyle = colr; c.fillText(t, 48, y); }; c.textAlign = 'left';
+  line((sun ? '☀ ' : phaseNm(Astro.phase(tr.t[k])).glyph + ' ') + d.when, 100, 700, 68, '#fff'); line(d.name, 168, 600, 46, '#e8ebf7');
+  line((sun ? TX('Sun in the ', 'Sonne im ') : TX('Look ', 'Blick nach ')) + compass(tr.az[k]) + ', ' + Math.round(tr.alt[k]) + TX('° high', '° hoch'), 226, 500, 38, '#d5dcf5');
+  c.fillStyle = 'rgba(5,8,20,.6)'; c.fillRect(0, base + 20, N, N - base - 20); c.textAlign = 'center'; font(600, 32); c.fillStyle = '#c8cde3';
+  for (let a = Math.ceil(az0 / 22.5) * 22.5; a < az0 + 120; a += 22.5) { const x = (a - az0) * PX; if (x > 40 && x < N - 40) c.fillText(compass(a), x, base + 64); }
+  font(500, 28); c.fillStyle = '#97a0c0'; c.fillText('Moon spots · ' + APP_URL.replace(/^https:\/\/|\/$/g, ''), N / 2, base + 122);
+}
+const shareNote = (t) => { $('shareNote').textContent = t; };
+async function copyLink() {
+  const t = SHR.data.text + '\n' + SHR.data.url;
+  try { await navigator.clipboard.writeText(t); shareNote(TX('Copied. Paste it into a message.', 'Kopiert. Füge es in eine Nachricht ein.')); } catch (e) { shareNote(SHR.data.url); } // (no access to the clipboard: the link to copy by hand)
+}
+const cancelled = (e) => e && (e.name === 'AbortError' || /cancel/i.test(e.message || '')); // closed without sending
+async function sendLink() {
+  const { text, url } = SHR.data;
+  try {
+    if (NATIVE) await window.Capacitor.nativePromise('ShareSheet', 'share', { text: text + '\n' + url });
+    else if (navigator.share) await navigator.share({ text, url }); else await copyLink();
+  } catch (e) { if (!cancelled(e)) await copyLink(); }
+}
+async function sendPicture() {
+  const { text, url } = SHR.data, cv = $('shareCv'), all = text + '\n' + url, file = 'moon-spots.png';
+  try {
+    if (NATIVE) { await window.Capacitor.nativePromise('ShareSheet', 'share', { text: all, png: cv.toDataURL('image/png').split(',')[1] }); return; }
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png')), f = new File([blob], file, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: all }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); shareNote(TX('Picture saved.', 'Bild gespeichert.'));
+  } catch (e) { if (!cancelled(e)) shareNote(TX('The picture could not be sent. The link still works.', 'Das Bild konnte nicht gesendet werden. Der Link funktioniert trotzdem.')); }
+}
+$('shareLink').onclick = sendLink; $('sharePic').onclick = sendPicture; $('shareCopy').onclick = copyLink; $('shareX').onclick = () => { SHR.on = false; renderShare(); };
 // ---------- tabs ----------
 // Four sections behind the bar at the bottom: the map (with the timeline, the chosen spot and the lists), the sky (the 3D
 // view, planets and stars), events, and settings. Each tab keeps its scroll position; tapping the open tab scrolls it to
@@ -4686,7 +5049,7 @@ function showTab(t, fromHistory) {
   window.scrollTo(0, TABS.y[t] || 0); main.scrollTop = t === 'sky' ? TABS.skyY || 0 : 0;
   // the canvases of a hidden tab are not drawn; draw them now that they are visible (reading their width lays the page
   // out, so they get their real size), in the same frame as the switch
-  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); fitLine($('moonSum')); } else if (t === 'sky') draw3D(); else if (t === 'events') meteorsSoon(); // a meteor shower in the next days: shooting stars
+  if (t === 'map') { drawMap(); drawTimeline(); drawPano(); fitLine($('moonSum')); renderAnswer(); } else if (t === 'sky') draw3D(); else if (t === 'events') meteorsSoon(); // a meteor shower in the next days: shooting stars
 }
 document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
 window.addEventListener('popstate', () => { if (TABS.skipPop) { TABS.skipPop = false; return; } showTab((history.state && history.state.tab) || 'map', true); });
@@ -4784,7 +5147,7 @@ function setPlace(p) {
 function clearResults() {
   if (S.busy) { S.runId++; S.busy = false; setStatus(''); }
   if (ASK.res) ASK.res(false); farAskCancel();
-  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
+  cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
   ['modes', 'legend'].forEach((k) => $(k).classList.add('hide')); renderSpot(); renderTop(); renderNights(); updateGo();
 }
 // whether spots can be searched at the pin: map data under the search circle, or the street map outside Berlin
@@ -4985,12 +5348,13 @@ function terrainInfo(msg) {
 $('terrOn').checked = TERR.on;
 $('terrOn').onchange = () => { TERR.on = $('terrOn').checked; try { localStorage.setItem('moonspots-terrain', TERR.on ? '1' : '0'); } catch (e) { /* this session only */ } TERR.at = null; TERR.phAt = null; terrainUpdate(); };
 // ---------- init ----------
-window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); });
+window.addEventListener('resize', () => { drawTimeline(); drawMap(); drawPano(); draw3D(); fitLine($('moonSum')); fitAnswer(); });
 try { if (localStorage.getItem('moonspots-body') === 'sun') S.body = 'sun'; } catch (e) { /* moon */ }
 // the last place put by hand, if there is one (not with a test's ?place)
 const PIN0 = (() => { if (PLACE.test) return null; try { const p = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return p && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 ? p : null; } catch (e) { return null; } })();
 if (PIN0) { S.lat = PIN0.lat; S.lon = PIN0.lon; }
 bodyTexts(); setCenter(S.lat, S.lon, PIN0 ? { boot: true, name: PIN0.name, tz: PIN0.tz } : { boot: true }); S.date = curDay(); $('date').value = S.date; dateLabel(); $('preset').value = PIN0 ? '' : '0'; S.tIdx = -1; refreshMoon(); drawMap(); updateGo(); legend3();
+if (MEET0) openMeet(MEET0); // opened from a shared link (15-share.js)
 // the overview is delta-encoded integers (1e-5°); decode into map coordinates with bounding boxes
 async function loadOverview() {
   try {
@@ -5033,14 +5397,15 @@ async function loadIndex() {
   if (location.hash.indexOf('#demo') === 0) { $('btnDemo').click(); await runAll(); if (location.hash === '#demosel') { const k = Math.floor(S.cand.n * 0.43); select(k, true); } return; }
   S.indexP = loadIndex().catch(() => { if (!S.baked) S.noTiles = true; });
   await race(S.indexP, 4000); if (S.packReady) await S.packReady; // slower than that: the page starts, and the index is taken when it comes
-  if ($('startHere').checked) findMe(true); // Settings: start at my location
+  const found = $('startHere').checked && !S.meet ? findMe(true) : null; // Settings: start at my location
   // back in the app after a while (Android keeps it running in the background): show the current date and time again
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
+    if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter && !S.meet) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
   });
   S.ready = true; // startup done (the tests wait for this)
+  if (found) await Promise.race([found, new Promise((r) => setTimeout(r, 8000))]); await firstSearch(); // the answer without a tap (15-answer.js)
   await S.indexP; if (S.baked) return;
   try { // single data file shipped next to this page?
     const r = await race(fetch('berlin-data.json', { cache: 'no-store' }), 3000);
@@ -5049,7 +5414,7 @@ async function loadIndex() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES }; // for the test scripts
+window.__S = S; window.__ev = { terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is

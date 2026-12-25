@@ -1,7 +1,7 @@
 # Known limitations
 
 What the app does not do, or does only roughly, and why. Kept up to date with each change; the plan for the world is in
-[global-plan.md](global-plan.md). Last updated 6 December 2026 (phase 2, terrain, its follow-ups, and streets and buildings outside Berlin).
+[global-plan.md](global-plan.md). Last updated 25 December 2026 (the answer on top, sharing, cafés).
 
 Each entry says what is wrong, how much it matters, and what would fix it. "Backlog" means a fix is planned but not
 scheduled; "by design" means it follows from the decisions (no budget, privacy first) and stays unless they change.
@@ -61,6 +61,17 @@ scheduled; "by design" means it follows from the decisions (no budget, privacy f
 | Buildings without a known height get 18 m, set from Berlin's housing blocks. | About 3% of Berlin's buildings, more in Brandenburg (LoD2 heights match about 85% of OSM buildings). | Better height sources. |
 | Trees are in leaf on fixed dates (20 April to 10 November in the north). | Early or late springs. | None planned. |
 | Tree heights and crowns come from Berlin's register; outside Berlin only OpenStreetMap's single trees. | Woods and parks in Brandenburg count less. | Canopy height maps. Backlog. |
+
+## The answer, sharing and cafés
+
+| Limitation | How much it matters | Fix |
+| --- | --- | --- |
+| Where a café's tables stand is not in the map data. The app takes the pavement 2.5 m in front of the house, on the side nearest a street. | Tables in a courtyard, round the corner or across the pavement get other sun, at worst for hours. The card says "sun on the pavement in front". | Outlines of terraces, where OpenStreetMap has them. Backlog. |
+| Awnings, parasols and opening hours are not known. Cafés whose entry lacks "outdoor seating" are missing. | A place in the sun may be closed. Many terraces are not marked in OpenStreetMap. | Opening hours from OpenStreetMap. Backlog. |
+| Outside Berlin the map tiles do not say which places have tables outside. | All cafés and restaurants are listed there, and the card says it is not known. | None with these tiles. |
+| Walking times are the straight line times 1.33 at 80 m a minute. | A canal or a railway in between makes it longer. | Routing on the phone. Not planned. |
+| Shared links open the web app, not the Android app. | The friend needs no app, but an Android user with the app sees the web version. | Android app links need a file at the root of the domain, which the GitHub Pages address does not give the app. |
+| A sender's outside-Berlin spot needs the receiver's own yes to the street map. | Until then the friend sees the place and the sky, not the buildings. | By design (privacy). |
 
 ## Services, hosting and cost
 

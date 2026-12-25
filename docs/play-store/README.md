@@ -78,7 +78,7 @@ Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Gebäudehöhen und Bäume: Geop
 | Privacy policy | the URL above |
 | Ads | No, the app contains no ads |
 | App access | All functionality is available without special access (no login) |
-| Content rating (IARC questionnaire) | Category "Reference, News, or Educational" (or "Utility"); answer No to every question (no violence, no user content, no sharing of location with other users, no purchases). Expected rating: Everyone / USK 0 / PEGI 3 |
+| Content rating (IARC questionnaire) | Category "Reference, News, or Educational" (or "Utility"); answer No to every question (no violence, no user content, no purchases; on sharing location with other users: the app itself does not, but **Share** hands a chosen spot to an app the user picks, so read the question's wording again before answering No). Expected rating: Everyone / USK 0 / PEGI 3 |
 | Target audience | 13 and over (not designed for children, so the Families policy does not apply) |
 | News app | No |
 | Data safety | see below |

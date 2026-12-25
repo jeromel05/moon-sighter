@@ -5,18 +5,17 @@ function bodyTexts() {
   document.querySelectorAll('#bodySeg button').forEach((b) => b.classList.toggle('on', b.dataset.b === S.body));
   $('chipTotal').textContent = sun ? TX('Whole day', 'Ganzer Tag') : TX('Whole night', 'Ganze Nacht');
   if (!sun && S.mode === 'sunset') S.mode = 'now'; // the sunset view is for the sun only
-  $('chipSunset').classList.toggle('hide', !sun); document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x.dataset.mode === S.mode));
-  $('topH').textContent = !sun ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
-  $('nightsH').textContent = nightsTitle();
+  modeChips(); // (and the lists' headings: 15-cafes.js)
   $('v3H').textContent = sun ? TX('The sun’s path in 3D', 'Der Weg der Sonne in 3D') : TX('The moon’s path in 3D', 'Der Weg des Mondes in 3D');
   $('v3use').textContent = sun ? TX('Show this day', 'Diesen Tag zeigen') : TX('Show this night', 'Diese Nacht zeigen');
   $('chipOrbit').classList.toggle('hide', sun);
   if (typeof renderEvents === 'function' && $('events')) renderEvents();
 }
-function setBody(b) {
+function setBody(b, quiet) { // quiet: for a shared meeting point, not remembered
   if (b === S.body) return;
+  if (!quiet) S.meet = null; if (S.cafe) cafeOff(); // (the terraces are for the sun only)
   const wasCur = S.date === curDay();
-  S.body = b; try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
+  S.body = b; if (!quiet) try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
   if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit view for the sun
   bodyTexts(); V3.capKey = '';
   if (wasCur) S.date = curDay();
@@ -34,6 +33,7 @@ $('preset').onchange = () => { if ($('preset').value === '') return; const p = P
 const PIN_KEY = 'moonspots-place';
 function setCenter(lat, lon, hint) {
   lat = Math.max(-89.99, Math.min(89.99, lat)); // (a tap above the top of the world map; at the pole itself there is no east or west)
+  if (!(hint && hint.boot)) { S.meet = null; S.atMe = !!(hint && hint.gps); } // (atMe: distances are from where you are, not just from the pin)
   S.lat = lat; S.lon = lon; $('latlon').value = lat.toFixed(4) + ', ' + lon.toFixed(4); mapFollow(lat, lon); markPending();
   if (!(hint && (hint.gps || hint.boot))) try { localStorage.setItem(PIN_KEY, JSON.stringify({ lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: (hint && hint.name) || '', tz: (hint && hint.tz) || '' })); } catch (e) { /* not remembered */ }
   if (placeFollow(lat, lon, hint && (hint.name || hint.tz) ? hint : null) && S.date) { S.tIdx = -1; refreshMoon(); } /* (at start-up the night comes after) */ if (typeof sync3D === 'function' && cv3) sync3D(); clearTimeout(setCenter.tt); setCenter.tt = setTimeout(terrainSoon, 150); }
@@ -56,8 +56,8 @@ $('date').addEventListener('click', () => { try { $('date').showPicker(); } catc
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
-  S.mode = b.dataset.mode; document.querySelectorAll('.chip[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
-  $('topH').textContent = !isSun() ? TX('Best spots', 'Beste Plätze') : S.mode === 'sunset' ? TX('Sunset spots', 'Plätze für den Sonnenuntergang') : TX('Sunniest spots', 'Sonnigste Plätze');
+  if (b.dataset.mode === 'cafe') { cafeOn(); return; } if (S.cafe) cafeOff();
+  S.mode = b.dataset.mode; modeChips();
   if (S.mode === 'sunset' && S.track && S.vis) { const k = sunsetMins().busy; if (k >= 0) { S.tIdx = k; renderTime(); } } // the timeline to the low-sun moment most spots share
   drawMap(); renderTop(); });
 // the phone's location: moves the pin and the map there. Resolves true when the location could be read.

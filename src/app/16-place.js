@@ -90,7 +90,7 @@ function setPlace(p) {
 function clearResults() {
   if (S.busy) { S.runId++; S.busy = false; setStatus(''); }
   if (ASK.res) ASK.res(false); farAskCancel();
-  S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
+  cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; S.nightsGen = (S.nightsGen || 0) + 1; S.pending = true;
   ['modes', 'legend'].forEach((k) => $(k).classList.add('hide')); renderSpot(); renderTop(); renderNights(); updateGo();
 }
 // whether spots can be searched at the pin: map data under the search circle, or the street map outside Berlin

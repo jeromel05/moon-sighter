@@ -30,6 +30,13 @@ const test = Object.assign({}, idx, {
   builtin: { label: idx.builtin.label, have: idx.builtin.have.filter((k) => !east.includes(k)) },
   packs: [pack('test-north', 'Test north', north), pack('test-south', 'Test south', south)]
 });
+// made-up cafés for sun mode (the app's own file, tiles/cafes.json, comes from tools/cafes.py): in the middle of every ninth
+// building of the four tiles around the start's pin
+{
+  const o = { format: 'moonspots-cafes/1', built: 'test', q: 1e5, s: 52.3, w: 13.0, kinds: ['cafe', 'restaurant', 'bar', 'pub', 'biergarten', 'ice_cream'], p: [] }; let n = 0;
+  for (const k of ['18_22', '18_23', '19_22', '19_23']) JSON.parse(fs.readFileSync(path.join(TILES, 't_' + k + '.json'))).f.filter((f) => f.c === 'building').forEach((f, i) => { if (i % 9) return; const r = f.rings[0].pts, m = (j) => r.reduce((a, q) => a + q[j], 0) / r.length; o.p.push(Math.round((m(0) - o.s) * o.q), Math.round((m(1) - o.w) * o.q), n % 6, 'Test café ' + ++n); });
+  fs.rmSync(path.join(OUT, 'tiles', 'cafes.json'), { force: true }); fs.writeFileSync(path.join(OUT, 'tiles', 'cafes.json'), JSON.stringify(o)); test.cafes = { n, built: 'test' };
+}
 fs.writeFileSync(path.join(OUT, 'tiles', 'index.json'), JSON.stringify(test));
 // the terrain site (?terrainapi=…/host/terrain/): one square, the eastern Alps (tests/fixtures/terrain); any other square it
 // lacks, as an unreachable site would

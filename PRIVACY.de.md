@@ -1,6 +1,6 @@
 # Datenschutzerklärung: Moon spots
 
-*Gültig ab 6. Dezember 2026* · [English version](PRIVACY.md)
+*Gültig ab 25. Dezember 2026* · [English version](PRIVACY.md)
 
 Moon spots zeigt, wo in Berlin und Potsdam man den Mond oder die Sonne von der Straße aus sehen kann, und den Mond, die Sonne und den Nachthimmel für jeden anderen Ort der Erde. Die App ist so gebaut, dass sie nichts über dich wissen muss. Es gibt kein Konto, keine Werbung, keine Analyse und kein Tracking, und der Entwickler betreibt keinen Server, der Daten von der App empfängt.
 
@@ -18,6 +18,7 @@ Die Taste **Kompass** auf der Karte eines Platzes liest die Lagesensoren des Han
 - deine Wahl unter **Himmel bei Nacht** und deine Antworten auf die Fragen zur Vorhersage und zur Straßenkarte außerhalb Berlins;
 - der letzte Ort, an den du die Markierung selbst gesetzt hast (durch Tippen auf die Karte, Suchen oder Koordinaten), damit die App beim nächsten Mal dort öffnet; nie ein Ort aus deinem Standort;
 - die letzte Wolken- und Regenvorhersage, für Berlin oder für das Quadrat von etwa 55 km, auf dem die Karte zuletzt war (sie wird alle paar Stunden ersetzt, oder wenn die Karte in ein anderes Quadrat wechselt);
+- in der Android-App das letzte Bild, das du mit **Teilen** gesendet hast (im Cache der App, vom nächsten ersetzt);
 - das Gelände (Hügel und Berge) jedes 5°-Quadrats, das die App für einen Ort abseits von Berlin geladen hat;
 - die Kacheln der Straßenkarte der Gebiete, die du dir außerhalb Berlins mit eingeschalteter Straßenkarte angesehen hast (bis etwa 80 MB; die am längsten nicht genutzten zuerst entfernt);
 - die Kartendaten der Berliner Bezirke, die du geladen hast, oder einer Kartendatei, die du unter **Einstellungen → Erweitert** geöffnet hast.
@@ -46,6 +47,8 @@ Die App verbindet sich nur mit den folgenden Diensten. Keine der Anfragen enthä
 ## Weitergabe und Verkauf
 
 Der Entwickler erhält keine Daten von der App, daher gibt es nichts weiterzugeben oder zu verkaufen.
+
+**Teilen** auf der Karte eines Platzes erstellt eine Nachricht, einen Link und ein Bild mit Platz, Datum und Uhrzeit, die du jemandem schicken kannst. Die App selbst sendet sie nirgendwohin: Sie öffnet das Teilen-Menü deines Handys (oder kopiert den Link), und nur die App, die du dort wählst, bekommt sie; für sie gilt deren eigene Datenschutzerklärung. Ein Platz in deiner Nähe sagt dem Empfänger ungefähr, wo du bist oder sein wirst. Im Link stehen Ort und Zeit hinter dem #-Zeichen, einem Teil, den Browser für sich behalten: Wenn jemand ihn öffnet, wird bei der Website (GitHub Pages) die Seite der App abgerufen, nicht der Ort. Die App, die einen Link öffnet, zeigt den Ort und speichert ihn nicht.
 
 ## Kinder
 

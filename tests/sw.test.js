@@ -22,6 +22,7 @@ test('service worker: a tile is checked with the server before it is kept, whate
   assert.equal((await w.get(TILE, { cache: 'force-cache' })).body, 'new');
   assert.equal(w.asked[0].cache, 'no-cache'); // the browser's own copy may be from before this version of the map data
   assert.equal((await w.get(TILE)).body, 'new'); assert.equal(w.asked.length, 1, 'kept: not asked for again');
+  await w.get('tiles/cafes.json'); await w.get('tiles/cafes.json'); assert.equal(w.asked.length, 2, 'the cafés are kept the same way');
 });
 test('service worker: the app’s files are checked with the server when a new version is installed', async () => {
   const w = worker(() => res(200, 'x')); await w.install();

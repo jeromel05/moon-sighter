@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(BASE)) return; // packs and forecasts: straight to the network
   const rel = u.pathname.slice(BASE.length);
-  if (/^tiles\/t_[-\d]+_[-\d]+\.json$/.test(rel) || /^tiles\/terrain\/\w+\.bin\.gz$/.test(rel)) e.respondWith(kept(req)); // map tiles, and the built-in terrain squares
+  if (/^tiles\/(t_[-\d]+_[-\d]+|cafes)\.json$/.test(rel) || /^tiles\/terrain\/\w+\.bin\.gz$/.test(rel)) e.respondWith(kept(req)); // map tiles, the cafés, and the built-in terrain squares
   else if (rel === '' || rel === 'index.html') e.respondWith(fresh(req, './')); // the app, with or without ?… (other pages are not the app)
   else if (SHELL.includes(rel)) e.respondWith(fresh(req, rel));
 });

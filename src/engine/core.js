@@ -411,6 +411,23 @@ const Core = (function () {
   // side: the compass direction (deg) from the street's middle to the spot's pavement, NaN when not beside a street;
   // off: the spot's distance (m) from the street's middle (0 when not beside a street).
   const PATHS = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'track']);
+  // Where a café's tables stand: 2.5 m in front of its house, on the side where a street is near. (x, y) is the café's point,
+  // usually somewhere inside the building; each way out of it is weighed by its length plus the distance from there to the
+  // nearest street, so a courtyard wins only when no street is about as close. A point in the open stays where it is; null
+  // when there is no way out within 45 m.
+  const TABLES = 2.5;
+  function terrace(scene, x, y) {
+    if (!inBuilding(scene, x, y)) return { x, y, open: true };
+    const segs = [], R = 90; for (const r of scene.roads) { if (r.hw !== 'pedestrian' && PATHS.has(r.hw)) continue; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) if (Math.max(p[i], p[i + 2]) > x - R && Math.min(p[i], p[i + 2]) < x + R && Math.max(p[i + 1], p[i + 3]) > y - R && Math.min(p[i + 1], p[i + 3]) < y + R) segs.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
+    const toStreet = (px, py) => { let b = 45 * 45; for (let i = 0; i < segs.length; i += 4) { const dx = segs[i + 2] - segs[i], dy = segs[i + 3] - segs[i + 1], L2 = dx * dx + dy * dy, f = L2 ? Math.max(0, Math.min(1, ((px - segs[i]) * dx + (py - segs[i + 1]) * dy) / L2)) : 0, ex = segs[i] + f * dx - px, ey = segs[i + 1] + f * dy - py, d = ex * ex + ey * ey; if (d < b) b = d; } return Math.sqrt(b); };
+    let best = null, bs = Infinity;
+    for (let a = 0; a < 32; a++) {
+      const ux = Math.sin(a * Math.PI / 16), uy = Math.cos(a * Math.PI / 16); let t = 0.5; while (t <= 45 && inBuilding(scene, x + ux * t, y + uy * t)) t += 0.5;
+      if (t > 45 || t >= bs) continue; const px = x + ux * (t + TABLES), py = y + uy * (t + TABLES); if (inBuilding(scene, px, py)) continue;
+      const s = t + toStreet(px, py); if (s < bs) { bs = s; best = { x: px, y: py, open: false }; }
+    }
+    return best;
+  }
   const cellKey = (ix, iy) => (ix + 1e6) * 2e6 + iy + 1e6; // one number for a cell of a fine grid (text would be slower)
   function candidates(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
@@ -775,6 +792,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist };
+  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
 })();
 

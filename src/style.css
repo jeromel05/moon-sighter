@@ -190,3 +190,14 @@ body.skytab #v3box{height:auto}
 #mapCard.max>*{flex:none}#mapCard.max>.mapwrap{flex:1 1 0;min-height:200px;overflow:hidden}
 body.mapmax{overflow:hidden}body.mapmax .tab.on{animation:none} /* (its transform would hold the card while it runs) */body.red.mapmax main{filter:none}body.red #mapCard.max{filter:grayscale(1) brightness(.8)}
 .qres button.online{margin-top:2px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.qres button.online .ico{margin-right:.35em}
+/* the answer at the top of the map tab (15-answer.js): two lines; one on a short phone, so the chart below stays in view */
+.ans{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:0 6px 0 0;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--moon);border-radius:12px;min-height:50px}
+#ansGo{flex:1;min-width:0;text-align:left;border:0;background:none;padding:3px 4px 3px 10px;min-height:44px;line-height:1.3;opacity:1;cursor:pointer}#ansGo:disabled{cursor:default}
+#ansGo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a1{font-size:16.5px;font-weight:650}.a2{font-size:13.5px;color:var(--mu)}
+#ansRoute{flex:none;padding:9px 10px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:#1b2543;color:var(--tx);text-decoration:none}#ansX{flex:none;width:38px;padding:0;border:0;background:none;color:var(--mu);font-size:22px;line-height:1}
+@media (max-height:600px) and (max-width:480px){.ans{min-height:40px;margin-bottom:5px}#ansGo{min-height:38px}#ansGo .a2,#moonSum{display:none}}
+/* sharing (15-share.js) */
+#shareMsg{padding-right:30px;font-size:14.5px}#shareCv{width:min(100%,320px);height:auto;aspect-ratio:1;margin:10px auto 0}#shareNote{margin-top:6px;overflow-wrap:anywhere}#shareNote:empty{display:none}
+#top .it .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shareX{width:38px;height:38px}
+#modes{gap:5px}#modes .chip{flex:1 1 auto;padding:8px 4px}@media (max-width:400px){#modes.four{gap:4px}#modes.four .chip{font-size:12px;padding:8px 2px}}@media (max-width:359px){#modes{gap:3px}#modes .chip{font-size:12px;padding:8px 2px}}

@@ -120,6 +120,7 @@ function setStatus(msg, pct) {
 // the floating search button shows while the pin has no results yet
 function updateGo() {
   const b = $('go'); b.classList.toggle('gone', !(S.busy || !S.cand || S.pending) || (!S.busy && !dataHere())); // no map data at the pin: no spot search
+  renderAnswer(); // (15-answer.js: what it can say changes with the results)
   if (!S.busy) { b.disabled = false; b.textContent = isSun() ? TX('Find sunny spots here', 'Hier Sonnenplätze finden') : TX('Find moon spots here', 'Hier Mondplätze finden'); } else b.disabled = true;
 }
 // (pendVer: a search under way can tell that the pin or a setting changed after it started)

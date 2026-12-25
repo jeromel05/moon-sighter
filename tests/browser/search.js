@@ -11,7 +11,7 @@ module.exports = [
   { shot: 'first', viewport: true },
   // a real finger tap on the map, right of the pin, moves the pin there
   { eval: "window.__before = document.getElementById('latlon').value; 1" },
-  tap(240, 190), { sleep: 300 },
+  tap(240, 260), { sleep: 300 }, // (below the search field)
   { eval: "[document.getElementById('latlon').value !== window.__before, document.getElementById('mapHint').classList.contains('gone')]", label: 'tap moves the pin', expect: (v) => (v[0] && v[1]) || 'pin moved / hint gone: ' + v },
   ...L.search,
   { eval: "[document.getElementById('go').classList.contains('gone'), document.getElementById('status').textContent]", label: 'after the search', expect: (v) => (v[0] && v[1] === '') || 'button hidden / status: ' + v },

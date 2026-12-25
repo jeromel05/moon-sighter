@@ -4,20 +4,22 @@ function spotWindows(i) {
 }
 function renderSpot() {
   const el = $('spotInfo'), card = $('spotCard');
-  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); drawPano(); return; }
+  if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); renderShare(); drawPano(); return; }
   card.classList.remove('hide');
   const i = S.sel, tr = S.track, [lat, lon] = S.scene.proj.toLL(S.cand.x[i], S.cand.y[i]);
   const name = spotLabel(i, GER ? ['Straße', 'Park oder Platz', 'Brücke', 'Weg'] : ['Street', 'Park or square', 'Bridge', 'Path']);
   const w = spotWindows(i), hm = (k) => Core.fmtHM(tr.t[k]);
   el.innerHTML = '<div class="spotname">' + esc(name) + '</div>' +
-    '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
+    (S.cafe ? cafeNote(i) : '') + '<div style="margin-top:4px">' + (w.length ? (isSun() ? TX('In the sun ', 'In der Sonne ') : TX('Moon in view ', 'Mond sichtbar ')) + '<b>' + w.map(([a, b]) => hm(a) + '–' + Core.fmtHM(tr.t[b] + tr.stepMin * 60000)).join(', ') + '</b> (' + fmtMin(S.vis.mins[i]) + ')' : isSun() ? TX('No direct sun here this day', 'An diesem Tag hier keine direkte Sonne') : TX('No clear view of the moon this night', 'In dieser Nacht kein freier Blick auf den Mond')) + '</div>' +
     forecastLine(i, w) +
     '<div id="spotLine" class="muted" style="margin-top:2px"></div>' +
     (S.edge[i] ? '<div class="warn" style="margin-top:4px">' + TX('Near the edge of the map data, so maybe too optimistic.', 'Nahe am Rand der Kartendaten, daher vielleicht zu optimistisch.') + '</div>' : '') +
-    (isSun() ? streetLine(i) : '') +
+    (isSun() && !S.cafe ? streetLine(i) : '') +
     '<div class="acts"><button class="' + (CMP.on ? 'on' : '') + '" id="cmpBtn" type="button" aria-pressed="' + CMP.on + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>' + TX('Compass', 'Kompass') + '</button>' +
-    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
+    '<button id="shareBtn" type="button" aria-controls="shareBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>' + TX('Share', 'Teilen') + '</button>' +
+    '<a target="_blank" rel="noopener" href="' + mapsLink(lat, lon) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a></div>';
   $('cmpBtn').onclick = () => (CMP.on ? compassStop() : compassStart());
+  $('shareBtn').onclick = () => { SHR.on = !SHR.on; renderShare(); if (SHR.on) $('shareBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   renderSpotLine();
 }
 // the forecast while the spot sees it, in one short line: cloud, the chance of rain, and in sun mode the real sunshine
@@ -72,6 +74,7 @@ function renderSpotLine() {
   el.innerHTML = TX('At ', 'Um ') + Core.fmtHM(tr.t[k]) + ': ' + (!up ? bodyName() + TX(' below the horizon', ' unter dem Horizont') : oc ? '<b class="cldc">' + (sun ? TX('open to the sun, but overcast', 'zur Sonne offen, aber bedeckt') : TX('clear view, but overcast', 'freie Sicht, aber bedeckt')) + '</b>'
     : clear ? '<b class="okc">' + (sun ? TX('in the sun', 'in der Sonne') : TX('visible', 'sichtbar')) + '</b>' : '<b class="badc">' + why + '</b>') + (more ? ' · ' + more : '');
   if (CMP.on) renderCompass();
+  renderShare(); // (the time in it follows the timeline)
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // The spot chart spans 300° of the horizon, centred on the side where the moon (or sun) culminates that night: south
@@ -111,6 +114,7 @@ function drawPano() {
 // ---------- lists ----------
 function renderTop() {
   const el = $('top'); $('topCard').classList.toggle('hide', !S.cand); if (!S.cand || !S.vis) return;
+  if (S.cafe) { renderCafes(el); return; }
   const n = S.track.n, N = S.cand.n, v = S.vis; let score;
   if (S.mode === 'now') score = (i) => { if (S.track.alt[S.tIdx] <= Bd().disc) return -1; const cl = v.clr[i * n + S.tIdx]; return cl > 0 ? (isSun() ? v.mins[i] + 1 : cl + v.mins[i] / 1000) : -1; }; // sun: in the sun now, most sun over the day first
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
@@ -132,6 +136,7 @@ function renderTop() {
 // the list's heading: the best spot of a search, or (before one) the open ground at the pin
 function nightsTitle() {
   const pin = S.nights ? S.nights[0].pin : !S.cand, sun = isSun();
+  if (S.cafe && !pin) return TX('Coming days · sunniest café', 'Nächste Tage · sonnigstes Café');
   return pin ? (sun ? TX('Coming days · in the open here', 'Nächste Tage · im Freien hier') : TX('Coming nights · in the open here', 'Nächste Nächte · im Freien hier'))
     : sun ? TX('Coming days · sunniest spot', 'Nächste Tage · sonnigster Platz') : TX('Coming nights · best spot', 'Nächste Nächte · bester Platz');
 }
