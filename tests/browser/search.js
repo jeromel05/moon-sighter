@@ -23,6 +23,8 @@ module.exports = [
   // names on the map: main streets at the results' zoom; none zoomed far out (the district names are there), places a few km across, more streets close in
   { eval: "const n = () => Object.assign({}, __ev.names.n), z = (s) => { __S.view.scale = s; __ev.drawMap(); return n(); }, s0 = __S.view.scale, a = n(), far = z(0.03), mid = z(0.07), near = z(0.3); z(s0); [a, far, mid, near]", label: 'names on the map: at the results, far out, a few km across, close in',
     expect: (v) => (v[0].streets >= 1 && v[1].streets === 0 && v[1].places === 0 && v[2].places >= 1 && v[3].streets >= 3) || JSON.stringify(v) },
+  // enough names to tell where one is: several at the zoom of a new search, and the neighbourhood's even when its middle is out of view
+  { eval: "const z = (s) => { __S.view.scale = s; __ev.drawMap(); return Object.assign({}, __ev.names.n); }, s0 = __S.view.scale, v = [z(0.1), z(0.14), z(0.5), z(0.9)]; z(s0); v", label: 'names at every zoom', expect: (v) => (v[0].places >= 3 && v[0].places + v[0].streets >= 5 && v[1].streets >= 4 && v[2].places === 1 && v[3].places === 1 && v[3].streets >= 1) || JSON.stringify(v) },
   // the results are drawn as light: a good share of the map glows the moon's teal, and buildings stay dark
   { eval: "const cv = document.getElementById('map'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 150 && d[i + 1] > d[i] + 60 && d[i + 2] > d[i] + 60) lit++; Math.round(lit / (d.length / 4) * 100)", label: 'map glows where the moon is visible (% of pixels)', expect: (v) => (v >= 3 && v <= 60) || v },
   // Settings → Advanced → raw spots: dots only where the moon is seen, in its teal, none for the blocked ones

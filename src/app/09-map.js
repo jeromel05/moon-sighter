@@ -66,7 +66,7 @@ function drawStatic(c, W, H, sc, V) {
     c.strokeStyle = 'rgba(160,172,220,.38)'; c.lineWidth = 1; c.setLineDash([4, 4]);
     for (const d of OV.districts) for (const r of d.rings) if (vis(r.bb)) { c.beginPath(); for (let i = 0; i < r.pts.length; i += 2) { if (i) c.lineTo(sx(r.pts[i]), sy(r.pts[i + 1])); else c.moveTo(sx(r.pts[i]), sy(r.pts[i + 1])); } c.closePath(); c.stroke(); }
     c.setLineDash([]);
-    if (V.scale > 0.05) return;
+    if (V.scale >= PLACE_AT[1]) return; // from there on the places' own names
     const fs = V.scale < 0.012 ? 11 : 12, boxes = []; c.font = '600 ' + fs + 'px system-ui'; c.textAlign = 'center'; c.lineJoin = 'round';
     for (const d of OV.districts) { // largest districts first; a label that would overlap one already placed is skipped
       const x = sx(d.x), y = sy(d.y), parts = V.scale < 0.022 ? d.name.split('-') : [d.name], w = Math.max(...parts.map((t) => c.measureText(t).width)), h = parts.length * (fs + 2);
@@ -221,9 +221,11 @@ function drawLight(c, W, H, V) {
 // ---------- names on the map: places, then streets along their lines ----------
 // On a layer of their own over the moon's light (so its glow does not wash them out), cached per view like the base map and
 // only moved and scaled during a gesture. Place names come first, then main streets, then side streets as you zoom in. A
-// name that would overlap one already placed, or a button on the map, is left out, and a street is named once per stretch.
+// name that would overlap one already placed, or a button on the map, moves a little (a street's along the street); if there
+// is no room there either, it is left out. A street is named once per stretch.
 const NAMES = { cv: document.createElement('canvas'), key: '' };
-const PLACE_AT = [0, 0.05, 0.09, 0.2], STREET_AT = [0, 0.06, 0.1, 0.18]; // from how many px per metre a place rank or road class is named
+const PLACE_AT = [0, 0.045, 0.08, 0.15], STREET_AT = [0, 0.05, 0.08, 0.13]; // from how many px per metre a place rank or road class is named
+const NUDGE = [[0, 0], [0, -14], [0, 14], [-26, 0], [26, 0], [0, -26], [0, 26], [-26, -16], [26, -16], [-26, 16], [26, 16]]; // where else a place's name may go, px
 function drawNames(c, W, H, V) {
   const ovOn = !!(OV && OV.places && MP.home); if (!ovOn && !WORLD.towns) return;
   const N = NAMES, dpr = mapCv.width / W, key = W + '|' + H + '|' + dpr + '|' + (ovOn ? OV.roads.length : 0) + '|' + $('mapHint').classList.contains('gone') + '|' + MP.ver + '|' + (WORLD.ver || 0);
@@ -268,8 +270,20 @@ function layoutNames(c, W, H, V) {
     c.font = (rank === 3 ? '500 11px' : rank === 2 ? '600 12px' : '650 13px') + ' system-ui'; c.fillStyle = rank === 1 ? '#e3e7f7' : '#c9cfe8';
     for (const p of OV.places) {
       if (p.rank !== rank) continue; const x = sx(p.x), y = sy(p.y); if (x < 0 || x > W || y < 0 || y > H) continue;
-      const w = c.measureText(p.name).width / 2 + 4, h = rank === 3 ? 8 : 9, q = rect(x - w, y - h, x + w, y + h);
-      if (!free(q)) continue; taken.push(q); halo(p.name, x, y); nP++;
+      const w = c.measureText(p.name).width / 2 + 4, h = rank === 3 ? 8 : 9;
+      for (const [dx, dy] of NUDGE) { // the name's middle stands near the middle of the place
+        const X = x + dx, Y = y + dy, q = rect(X - w, Y - h, X + w, Y + h); if (!free(q)) continue;
+        taken.push(q); halo(p.name, X, Y); nP++; break;
+      }
+    }
+  }
+  // so close in that no place has its middle in view: the nearest one's name, at the edge of the map on its side
+  if (ovOn && !nP && s >= PLACE_AT[3] && s < 2) {
+    let best = null, bd = 1; for (const p of OV.places) { if (p.rank === 3) continue; const d = Math.hypot(p.x - V.cx, p.y - V.cy) / (p.rank === 1 ? 1200 : 500); if (d < bd) { bd = d; best = p; } } // within about its own size, m
+    if (best) {
+      c.font = (best.rank === 2 ? '600 12px' : '650 13px') + ' system-ui'; c.fillStyle = best.rank === 1 ? '#e3e7f7' : '#c9cfe8';
+      const w = c.measureText(best.name).width / 2 + 4, x = Math.max(w + 4, Math.min(W - w - 4, sx(best.x))), y = Math.max(126, Math.min(H - 84, sy(best.y))), q = rect(x - w, y - 9, x + w, y + 9);
+      if (free(q)) { taken.push(q); halo(best.name, x, y); nP++; }
     }
   }
   // streets: the name along the street, on a straight stretch, upright, once per stretch of about 220 px
@@ -283,12 +297,16 @@ function layoutNames(c, W, H, V) {
     for (const r of list) {
       const n = r.pts.length / 2, X = new Float32Array(n), Y = new Float32Array(n), cum = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = sx(r.pts[2 * i]); Y[i] = sy(r.pts[2 * i + 1]); if (i) cum[i] = cum[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); }
-      const w = c.measureText(r.name).width, L = cum[n - 1]; if (L < w + 24) continue;
+      const w = c.measureText(r.name).width, L = cum[n - 1]; if (L < w + 10) continue;
       const at = (d) => { let i = 1; while (i < n - 1 && cum[i] < d) i++; const f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [X[i - 1] + (X[i] - X[i - 1]) * f, Y[i - 1] + (Y[i] - Y[i - 1]) * f]; };
-      for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-        const m = L * f, d0 = m - w / 2 - 5, d1 = m + w / 2 + 5; if (d0 < 0 || d1 > L) continue;
+      // where along the street the name may go: every 30 px or so of the part in view, from the middle of it outwards
+      const m0 = w / 2 + 5, len = L - w - 10, steps = Math.min(80, Math.ceil(len / 30)) || 1, ms = [];
+      for (let k = 0; k <= steps; k++) { const m = m0 + len * k / steps, [x, y] = at(m); if (x > 0 && x < W && y > 0 && y < H) ms.push(m); }
+      const mid = (ms[0] + ms[ms.length - 1]) / 2; ms.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+      for (const m of ms.slice(0, 12)) {
+        const d0 = m - w / 2 - 5, d1 = m + w / 2 + 5;
         const [ax, ay] = at(d0), [bx, by] = at(d1), cl = Math.hypot(bx - ax, by - ay) || 1;
-        let bent = false; for (let i = 0; i < n && !bent; i++) if (cum[i] > d0 && cum[i] < d1) bent = Math.abs((bx - ax) * (ay - Y[i]) - (ax - X[i]) * (by - ay)) / cl > 2.5; // curves: try elsewhere
+        let bent = false; for (let i = 0; i < n && !bent; i++) if (cum[i] > d0 && cum[i] < d1) bent = Math.abs((bx - ax) * (ay - Y[i]) - (ax - X[i]) * (by - ay)) / cl > 3.5; // curves: try elsewhere
         if (bent) continue;
         const cx = (ax + bx) / 2, cy = (ay + by) / 2, near = shown.get(r.name);
         if (near && near.some(([px, py]) => Math.hypot(px - cx, py - cy) < 220)) break;
