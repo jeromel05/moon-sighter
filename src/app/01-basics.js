@@ -64,7 +64,7 @@ const DE_TEXT = [
 ];
 const DE_ARIA = [['#prev', 'Vorheriger Tag'], ['#next', 'Nächster Tag'], ['#date', 'Datum wählen'], ['#loc', 'Meinen Standort verwenden'], ['#redBtn', 'Roter Nachtmodus'], ['#mapBig', 'Karte vergrößern'], ['#bodySeg', 'Suchen nach'],
   ['#v3reset', 'Ansicht zurücksetzen'], ['#v3speed', 'Abspielgeschwindigkeit'], ['#v3slider', 'Zeit in den gezeigten 30 Tagen'], ['#cmpStop', 'Kompass schließen'], ['#ansX', 'Treffpunkt schließen'], ['#shareX', 'Teilen schließen'], ['#shareCv', 'Bild zum Senden: die Silhouette mit Uhrzeit und Richtung'], ['#tabs', 'Bereiche'],
-  ['#pano', 'Die Silhouette um diesen Platz mit der Bahn des Mondes'], ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
+  ['#map', 'Karte. Tippe, um die Markierung zu versetzen, oder auf eine helle Straße, um einen Platz zu wählen.'], ['#tl', 'Uhrzeit in der Nacht']];
 const DE_ABOUT = `<li>Für jeden Platz misst die App die Silhouette der Umgebung in alle Richtungen und prüft, ob der ganze Mond darüber steht. Die Mondposition ist auf besser als 0,01° genau.</li>
 <li>Der Sonnenmodus zeigt mit denselben Silhouetten, wohin die Sonne auf Straßenhöhe scheint: sonnige Bänke, Terrassen und Ecken im Park. Er zeigt nur direkte Sonne, keine Wolken.</li>
 <li>Cafés (im Sonnenmodus): Lokale mit Plätzen draußen laut OpenStreetMap; außerhalb Berlins alle Cafés und Restaurants dort, weil die Kartenkacheln nicht sagen, welche Tische draußen haben. Wo die Tische stehen, sagt die Karte nicht: Die App nimmt den Gehweg vor dem Haus, 2,5 m von der Wand. Markisen und Schirme kennt sie nicht.</li>

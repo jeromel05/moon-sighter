@@ -91,24 +91,24 @@ function panoCentre(tr) {
 // azimuth at the left edge), px and py per degree, u (the size of dots and disc), fs (the hours' type), top (no hours above).
 function skyline(c, v) {
   const tr = S.track, i = S.sel, n = tr.n, sun = isSun(), { W, H, base, az0, px, py, k, u, fs } = v, span = W / px;
-  const g = c.createLinearGradient(0, 0, 0, base); const low = sun ? Math.max(0, Math.min(1, 1 - tr.alt[k] / 12)) : 0, mix = (a, b) => 'rgb(' + a.map((q, j) => Math.round(q + (b[j] - q) * low)) + ')'; // (a low sun: a warm horizon under a deeper blue)
-  (sun ? [mix([31, 79, 147], [34, 52, 108]), mix([169, 205, 236], [246, 178, 122])] : ['#070b1a', '#26336a']).forEach((q, j) => g.addColorStop(j, q)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, base); const part = (x) => Math.max(0, Math.min(1, x)), low = part(1 - tr.alt[k] / 12), dark = part(-tr.alt[k] / 10), mix = (...a) => 'rgb(' + a[0].map((q, j) => { const w = q + (a[1][j] - q) * low; return Math.round(w + (a[2][j] - w) * dark); }) + ')'; // (a low sun: a warm horizon under a deeper blue; once it is down: on into the night)
+  (sun ? [mix([31, 79, 147], [34, 52, 108], [7, 11, 26]), mix([169, 205, 236], [246, 178, 122], [38, 51, 106])] : ['#070b1a', '#26336a']).forEach((q, j) => g.addColorStop(j, q)); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const X = (az) => { const r = ((az - az0) % 360 + 360) % 360; return (r > 180 + span / 2 ? r - 360 : r) * px; }, Y = (a) => base - a * py, up = tr.alt[k] > 0, mx = X(tr.az[k]), my = Y(tr.alt[k]);
-  const hor = S.horLeaf && S.leafNow ? [S.horBare, S.horLeaf] : [S.horBare], hz = (x) => { const b = Math.floor((((az0 + x / px) % 360) + 360) % 360 / BIN) % NB; return Math.max(0, ...hor.map((h) => h[i * NB + b])); };
+  const leafy = !!S.horLeaf && S.leafNow, at = (hor) => (az) => Math.max(0, hor[i * NB + Math.floor(((az % 360) + 360) % 360 / BIN) % NB]), bare = at(S.horBare), top = leafy ? at(S.horLeaf) : bare;
   for (let q = 0; q < n; q++) {
     const p = Core.localParts(tr.t[q]), x = X(tr.az[q]), y = Y(tr.alt[q]); if (tr.alt[q] < 0 || p.mi % 10 || x < 0 || x > W) continue;
     c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x, y, (p.mi ? 3 : 6) * u, 0, 7); c.fill();
     if (p.mi || y < v.top || (up && Math.hypot(x - mx, y - my) < 40 * u + fs * 1.4)) continue;
     const rises = q + 1 < n && tr.alt[q + 1] > tr.alt[q]; if (rises ? x < fs * 3.4 : x > W - fs * 3.4) continue; // beside the path, on its outer side
-    const x0 = x + (rises ? -3.4 : 0.55) * fs, y0 = y - fs * 0.45; let shut = false; for (let j = 0; j <= 6 && !shut; j++) shut = Y(hz(x0 + j / 6 * fs * 2.85)) < y0 + 2 * u; if (shut) continue; // (not half behind a building)
+    const x0 = x + (rises ? -3.4 : 0.55) * fs, y0 = y - fs * 0.45; let shut = false; for (let j = 0; j <= 6 && !shut; j++) { const az = az0 + (x0 + j / 6 * fs * 2.85) / px; shut = Y(Math.max(bare(az), top(az))) < y0 + 2 * u; } if (shut) continue; // (not half behind a building)
     c.font = '500 ' + fs + 'px system-ui, sans-serif'; c.textAlign = rises ? 'right' : 'left'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText(two(p.h) + ':00', x + (rises ? -1 : 1) * fs * 0.55, y0);
   }
   if (up) {
     const R = 150 * u, gl = c.createRadialGradient(mx, my, 10 * u, mx, my, R); gl.addColorStop(0, sun ? 'rgba(255,220,120,.9)' : 'rgba(253,243,207,.55)'); gl.addColorStop(1, 'rgba(253,243,207,0)');
     c.fillStyle = gl; c.fillRect(mx - R, my - R, 2 * R, 2 * R); c.fillStyle = sun ? '#ffd76a' : '#fdf3cf'; c.beginPath(); c.arc(mx, my, 34 * u, 0, 7); c.fill();
   }
-  const sil = (h, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += W / 540) { const b = Math.floor((((az0 + x / px) % 360) + 360) % 360 / BIN) % NB; c.lineTo(x, Y(Math.max(0, h[i * NB + b]))); } c.lineTo(W, H); c.closePath(); c.fill(); };
-  if (S.horLeaf && S.leafNow) sil(S.horLeaf, sun ? '#2d5648' : '#12301f'); sil(S.horBare, sun ? '#28324a' : '#04060f');
+  if (leafy) drawLeaves(c, v, top, bare, sun, up ? { x: mx, y: my, R: 150 * u } : null); // (10-leaves.js)
+  c.fillStyle = sun ? '#28324a' : '#04060f'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += W / 540) c.lineTo(x, Y(bare(az0 + x / px))); c.lineTo(W, H); c.closePath(); c.fill();
   return { X, Y };
 }
 // the chart on the spot card: 120° around the moon (or sun) at the chosen time (more on a wide screen), so it turns as the
@@ -116,12 +116,13 @@ function skyline(c, v) {
 function drawPano() {
   if (!onTab('map')) return; // drawn when the map tab opens
   const cv = $('pano'); if (S.sel < 0 || !S.track || !S.vis) { cv.style.display = 'none'; return; } cv.style.display = 'block';
+  cv.setAttribute('aria-label', isSun() ? TX('The skyline from this spot, with the sun’s path', 'Die Silhouette um diesen Platz mit der Bahn der Sonne') : TX('The skyline from this spot, with the moon’s path', 'Die Silhouette um diesen Platz mit der Bahn des Mondes'));
   const tr = S.track, i = S.sel, n = tr.n, { c, W, H } = fitCanvas(cv, 236), up = (q) => q >= 0 && q < n && tr.alt[q] > 0;
   let k = S.tIdx; for (let d = 1; d < n && !up(k); d++) k = up(S.tIdx - d) ? S.tIdx - d : up(S.tIdx + d) ? S.tIdx + d : k; // below the horizon: toward where it is up next to that time
   const mid = up(k) ? tr.az[k] : panoCentre(tr), span = Math.max(120, Math.min(240, W / 2.7)), px = W / span, base = H - 28, az0 = mid - span / 2, py = Math.min(px, (base - 26) / Math.max(1, ...tr.alt));
   const { X, Y } = skyline(c, { W, H, base, az0, px, py, k: S.tIdx, u: 0.27, fs: 11, top: 12 });
   c.fillStyle = 'rgba(240,100,126,.6)'; for (let q = 0; q < n; q++) { if (tr.alt[q] < 0 || S.vis.clr[i * n + q] > 0 || Core.localParts(tr.t[q]).mi % 10) continue; const x = X(tr.az[q]); if (x < 0 || x > W) continue; c.beginPath(); c.arc(x, Y(tr.alt[q]), 1.2, 0, 7); c.fill(); }
-  if (up(S.tIdx) && !(S.vis.clr[i * n + S.tIdx] > 0)) { const x = X(tr.az[S.tIdx]), y = Y(tr.alt[S.tIdx]); c.fillStyle = 'rgba(240,100,126,.22)'; c.strokeStyle = '#f0647e'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, 9.2, 0, 7); c.fill(); c.stroke(); }
+  if (up(S.tIdx) && !(S.vis.clr[i * n + S.tIdx] > 0)) { const x = X(tr.az[S.tIdx]), y = Y(tr.alt[S.tIdx]); c.fillStyle = tr.alt[S.tIdx] - Bd().disc > Core.maxHorizon(S.horBare, i * NB, tr.az[S.tIdx]) ? 'rgba(240,100,126,0)' : 'rgba(240,100,126,.22)'; /* (behind leaves only: it shines through them) */ c.strokeStyle = '#f0647e'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, 9.2, 0, 7); c.fill(); c.stroke(); }
   c.fillStyle = 'rgba(5,8,20,.6)'; c.fillRect(0, base + 4, W, H - base - 4); c.font = '600 11.5px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8cde3';
   const step = span > 150 ? 45 : 22.5; for (let a = Math.ceil(az0 / step) * step; a < az0 + span; a += step) { const x = (a - az0) * px; if (x > 16 && x < W - 16) c.fillText(compass(a), x, H - 8); }
   c.textAlign = 'left';

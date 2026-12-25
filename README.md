@@ -54,7 +54,7 @@ The map zooms in and draws the line of sight towards the moon, out to the edge o
 
 **Share** makes a message, a link and a picture of the spot (the moon or sun over its skyline, with the time and where to look) and hands them to the phone's share sheet. If the moon is hidden at the chosen time, the next time it is in view goes out. Whoever opens the link sees the meeting point on the map, at that date and time, with a **Route** button. The place stands after the `#` of the link, so no server sees it, and the friend's own remembered place stays as it was. Links open the web app, also on Android.
 
-Below that is the skyline from that spot, as you would see it looking towards the moon, drawn like the picture that **Share** sends. The dots are the moon's path, with its hours marked; the view turns with the moon as you drag the time. Where buildings hide the moon, its path is red and the moon itself a red ring. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show in green.
+Below that is the skyline from that spot, as you would see it looking towards the moon, drawn like the picture that **Share** sends. The dots are the moon's path, with its hours marked; the view turns with the moon as you drag the time. Where buildings hide the moon, its path is red and the moon itself a red ring. Dark shapes are buildings; while the trees are in leaf (late April to early November, or as set in Settings), their crowns show as leaves that let some of the light through.
 
 <p align="center">
   <img src="docs/screenshots/3-spot-map.png" width="300" alt="Zoomed map with the selected spot and a line pointing towards the moon">
