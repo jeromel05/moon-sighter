@@ -4,7 +4,7 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
   if (S.busy) { S.runId++; }
   if (ASK.res) ASK.res(false); // a newer search answers an open download question with "not now"
   farAskCancel(); // (and the streets question, for the search that waited for it: 06-streets.js)
-  const id = ++S.runId, cafe = S.cafe; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); if (auto !== true) $('mapHint').classList.add('gone');
+  const id = ++S.runId, cafe = CAFE.want; S.busy = true; updateGo(); $('go').textContent = TX('Searching …', 'Suche …'); if (auto !== true) $('mapHint').classList.add('gone');
   try {
     if (!S.baked && S.indexP && !dataFits()) { setStatus(TX('Loading the map data …', 'Lade die Kartendaten …'), 0.01); await S.indexP; if (id !== S.runId) return; } // a slow start: where the app has data is not known yet
     if (dataFits()) { /* loaded data already covers the circle */ }
@@ -15,9 +15,9 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon), ver = S.pendVer;
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
-    const cand = Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000);
+    const cand = meetCand(sc, Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000)); // (with a shared meeting point itself: 15-share.js)
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
-    cafeDrop(); S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
+    cafeDrop(); CAFE.want = cafe; S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     S.edge = edgesOf(sc, cand);
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
@@ -29,7 +29,7 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     refreshNight();
     setStatus(''); modeChips(); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
     if (S.meet && !S.pending) meetSpot(); // a shared meeting point: its spot, at its time (15-share.js)
-    if (cafe && isSun()) await cafeOn(id); // the terraces were open: here too
+    if (cafe && CAFE.want && isSun()) await cafeOn(id); // the terraces were open: here too
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
 }

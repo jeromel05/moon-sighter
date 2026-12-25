@@ -23,12 +23,14 @@ module.exports = [
   { eval: "Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); document.getElementById('shareCopy').click(); " + tick + " document.getElementById('shareNote').textContent === __ev.share.data.url", label: 'no clipboard either: the link to copy by hand', expect: (v) => v === true },
   { eval: "document.getElementById('shareX').click(); document.getElementById('shareBox').classList.contains('hide')", label: 'closed', expect: (v) => v === true },
   // links that are not one of ours, or make no sense
-  { eval: "['#meet=52.5_13.4_moon_202611242000', '#meet=95_13.4_moon_202611242000', '#meet=52.5_190_moon_202611242000', '#meet=52.5_13.4_mars_202611242000', '#meet=52.5_13.4_sun_202602312000', '#meet=52.5_13.4_sun_202611242570', '#meet=52.5_13.4_moon_202611242000<img>', '#sky', ''].map((h) => !!__ev.meetFrom(h)).join()", label: 'only sound links', expect: (v) => v === 'true' + ',false'.repeat(8) || v },
+  { eval: "['#meet=52.5_13.4_moon_202611242000', '#meet=95_13.4_moon_202611242000', '#meet=52.5_190_moon_202611242000', '#meet=52.5_13.4_mars_202611242000', '#meet=52.5_13.4_sun_202602312000', '#meet=52.5_13.4_sun_202611242570', '#sky', '', '#meet=52.5_13.4_moon_2026112420001', '#meet=52.5_13.4_moon_202611242000.', '#meet=52.5_13.4_moon_202611242000&x=1'].map((h) => !!__ev.meetFrom(h)).join()", label: 'only sound links', expect: (v) => v === 'true' + ',false'.repeat(8) + ',true,true' || v },
   // the friend: a remembered place in the app already, opens a link for 02:00 on the 26th (the night of the 25th)
   { eval: "localStorage.clear(); localStorage.setItem('moonspots-place', '{\"lat\":52.4865,\"lon\":13.4247,\"name\":\"\",\"tz\":\"\"}'); 1" }, open('#meet=52.49123_13.41321_moon_202611260100', '&auto=1'), { sleep: 1000 }, ...L.ready,
   { wait: "__S.vis && !__S.busy", label: 'searched around it', ms: 120000 },
   { eval: "[" + ans + ", __S.date, document.querySelector('#tNow b').textContent, __S.lat, __S.lon, __S.sel >= 0, location.hash, document.getElementById('ansRoute').href]", label: 'the meeting point, the night before, 02:00',
     expect: (v) => (/^Meet at 02:00, Thu 26 Nov \| Moon \d+° high in the [NESW]+/.test(v[0]) && v[1] === '2026-11-25' && v[2] === '02:00' && v[3] === 52.49123 && v[4] === 13.41321 && v[5] && v[6] === '' && /query=52\.491230,13\.413210$/.test(v[7])) || v },
+  // the meeting point is no spot of this search: it was measured itself, not one across the street
+  { eval: "const [x, y] = __S.scene.proj.toXY(__S.meet.lat, __S.meet.lon), C = __S.cand; [Math.hypot(C.x[__S.sel] - x, C.y[__S.sel] - y) < 1.6, C.x.length === C.n && C.name.length === C.n && C.side.length === C.n, __S.horBare.length === C.n * Core.NB]", label: 'the very point, measured', expect: (v) => v.every(Boolean) || v },
   { shot: 'friend', viewport: true },
   { eval: "JSON.stringify(Object.assign({}, localStorage))", label: 'their own place stays remembered, the meeting point is not', expect: (v) => (/52\.4865/.test(v) && !/49123|41321/.test(v) && !/moonspots-body/.test(v)) || v },
   { requests: true, label: 'the place is in no request', expect: (urls) => !urls.some((u) => /49123|41321/.test(u)) || urls.filter((u) => /49123/.test(u)).join(' ') },
@@ -36,6 +38,14 @@ module.exports = [
   // a second link while the app is open, for the sun
   { eval: "location.hash = '#meet=52.49910_13.41750_sun_202611251100'; 1" }, { sleep: 600 }, { wait: "__S.vis && !__S.busy", label: 'searched', ms: 120000 },
   { eval: "[" + ans + ", __S.body, location.hash, localStorage.getItem('moonspots-body'), document.getElementById('tab-map').classList.contains('on')]", label: 'a link opened while the app is open', expect: (v) => (/^Meet at 12:00, Wed 25 Nov \| Sun 17° high/.test(v[0]) && v[1] === 'sun' && v[2] === '' && v[3] === null && v[4]) || v },
+  // another date chosen, then a new search: its time line is left alone
+  L.setDate('2026-11-28'), L.atTime('12:00'), { eval: "document.getElementById('radius').dispatchEvent(new Event('change')); document.getElementById('go').click(); 1" }, { sleep: 300 }, { wait: "__S.vis && !__S.busy", label: 'searched again', ms: 120000 },
+  { eval: "[__S.date, __S.tIdx > 0 && __S.tIdx < __S.track.n - 1]", label: 'another day stays as it is', expect: (v) => (v[0] === '2026-11-28' && v[1]) || v },
+  // a link opened while a search is running: that one is given up, the meeting point's is made
+  { eval: "document.getElementById('radius').dispatchEvent(new Event('change')); document.getElementById('go').click(); await new Promise((r) => setTimeout(r, 200)); const busy = __S.busy; location.hash = '#meet=52.49123_13.41321_sun_202611251100'; busy", label: 'a search under way', expect: (v) => v === true }, { sleep: 500 }, { wait: "__S.vis && !__S.busy", label: 'searched', ms: 120000 },
+  { eval: "[__S.pending, __S.sel >= 0, __S.lat]", label: 'searched around the meeting point', expect: (v) => (!v[0] && v[1] && v[2] === 52.49123) || v },
+  // back in the app long after the meeting: tonight again
+  { eval: "__S.resumeAfter = 0; const hide = (h) => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }; hide(true); hide(false); const soon = !!__S.meet; __S.meet.t = Date.now() - 3 * 3600000; hide(true); await new Promise((r) => setTimeout(r, 20)); hide(false); __S.resumeAfter = 1800000; [soon, !!__S.meet, __S.date, " + ans + "]", label: 'over: back to today', expect: (v) => (v[0] && !v[1] && v[2] === '2026-11-24' && /^Today/.test(v[3])) || v },
   { eval: "document.querySelector('#bodySeg [data-b=moon]').click(); !__S.meet", label: 'gone once something else is looked for', expect: (v) => v === true },
   // far away: the time is the place's own
   { eval: "location.hash = '#meet=-33.85680_151.21530_moon_202611251000'; 1" }, { sleep: 800 },

@@ -107,7 +107,7 @@ Switch the top bar from **Moon** to **Sun** and the same skylines answer a dayti
 - the spot card lists when the sun reaches it;
 - the 3D view shows the sun's arc, and, in the fainter arcs, how it climbs or sinks over the coming weeks.
 - **Sunset** shows the spots that keep the low evening sun (under 6°) longest, where you can watch it go down. The timeline jumps to the low-sun moment most spots share, and picking a spot moves it to that spot's last sun.
-- **Cafés** answers "which terrace has sun at 17:00?": cafés, restaurants, bars, beer gardens and ice cream shops with outdoor seating in OpenStreetMap, on the map and in a list, those with an hour of sun left first, nearest first, with the time their sun ends. The terrace is taken to be on the pavement in front of the house. Around Berlin the list comes with the app (`tools/cafes.py`); elsewhere from the map tiles of the search, which do not say whether there are tables outside. The button shows only where there is data.
+- **Cafés** answers "which terrace has sun at 17:00?": cafés, restaurants, bars, beer gardens and ice cream shops with outdoor seating in OpenStreetMap, on the map and in a list, those with an hour of sun left first, nearest first, with the time their sun ends. With none in the sun at that time (in the evening, say), the list shows those with the longest sun of the day, and a tap goes to when it begins. The terrace is taken to be on the pavement in front of the house. Around Berlin the list comes with the app (`tools/cafes.py`); elsewhere from the map tiles of the search, which do not say whether there are tables outside. The button shows only where there is data.
 
 The sun's colour follows its height, as it looks: amber when high, orange as it gets low, red at the horizon, at sunset and at sunrise. Its paths (the timeline, the spot's skyline chart, the 3D view) run from amber into red near the horizon, and everything about the chosen time (the light on the map, the compass, the buttons) takes the colour of the sun at that time.
 
@@ -231,7 +231,7 @@ python3 tests/serve.py 8767   # then open http://localhost:8767/
 
 ```sh
 cd tools/bake
-curl -LO https://download.geofabrik.de/europe/germany/brandenburg/brandenburg-latest.osm.pbf   # OpenStreetMap with Berlin, 300 MB
+curl -LO https://download.geofabrik.de/europe/germany/brandenburg-latest.osm.pbf   # OpenStreetMap with Berlin, 300 MB
 python osm_split.py brandenburg-latest.osm.pbf grid.json raw   # pip install osmium; 4 × 4 km blocks, trees, outlines (5 min)
 node region.js                                            # the tiles within 10 km of Berlin and Potsdam
 node urls.js && ./dl.sh                                   # Berlin's building and tree registers for each block (about 1 GB)

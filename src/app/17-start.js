@@ -53,6 +53,7 @@ async function loadIndex() {
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (S.meet && S.meet.t < Date.now() - 2 * 3600000 && hiddenAt && Date.now() - hiddenAt >= S.resumeAfter) S.meet = null; // a meeting that is over
     if (hiddenAt && Date.now() - hiddenAt >= S.resumeAfter && !S.meet) { S.date = curDay(); $('date').value = S.date; dateLabel(); S.tIdx = -1; if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
   });
   S.ready = true; // startup done (the tests wait for this)

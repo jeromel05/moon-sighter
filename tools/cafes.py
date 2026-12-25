@@ -2,6 +2,7 @@
 # from (Geofabrik's brandenburg-latest.osm.pbf, which includes Berlin):
 #   pip install osmium
 #   python tools/cafes.py brandenburg-latest.osm.pbf        (run in the repo; about 2 minutes)
+# Any other extract in OpenStreetMap's .pbf or .osm format that covers the app's area will do.
 # Writes android-app/www/tiles/cafes.json, and notes it in tiles/index.json ("cafes": its date and count), which is how the
 # app knows it is there. Run it after packs.js, which writes a new index.json.
 # A place is taken when it is a café, restaurant, bar, pub, beer garden or ice cream shop with outdoor seating
@@ -41,11 +42,12 @@ class Cafes(osmium.SimpleHandler):
 def main(pbf, tiles):
     index = os.path.join(tiles, 'index.json'); idx = json.load(open(index, encoding='utf8'))
     h = Cafes(idx['tile'], set(idx['have'])); h.apply_file(pbf, locations=True, idx='flex_mem')
-    # the same place twice (a node inside the building that carries the same name): once
-    seen, rows = set(), []
+    # the same place twice (a point inside a building or garden that carries the same name): once
+    at, rows = {}, []
     for la, lo, k, name in sorted(h.out.values()):
-        key = (name.lower(), round(la, 3), round(lo, 3)) if name else (la, lo)
-        if key not in seen: seen.add(key); rows.append((la, lo, k, name))
+        near = at.setdefault(name.lower(), []) if name else []
+        if any(abs(la - a) < 0.0003 and abs(lo - b) < 0.0005 for a, b in near): continue  # within about 35 m
+        near.append((la, lo)); rows.append((la, lo, k, name))
     s = min(r[0] for r in rows); w = min(r[1] for r in rows); s, w = int(s * 10) / 10, int(w * 10) / 10
     built = datetime.datetime.fromtimestamp(os.path.getmtime(pbf), datetime.timezone.utc).strftime('%-d %b %Y')
     p = []

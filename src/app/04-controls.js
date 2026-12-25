@@ -13,7 +13,7 @@ function bodyTexts() {
 }
 function setBody(b, quiet) { // quiet: for a shared meeting point, not remembered
   if (b === S.body) return;
-  if (!quiet) S.meet = null; if (S.cafe) cafeOff(); // (the terraces are for the sun only)
+  if (!quiet) S.meet = null; CAFE.want = false; if (S.cafe) cafeOff(); // (the terraces are for the sun only)
   const wasCur = S.date === curDay();
   S.body = b; if (!quiet) try { localStorage.setItem('moonspots-body', b); } catch (e) { /* not remembered */ }
   if (isSun() && V3.view !== 'sky') setView3('sky'); // no orbit view for the sun
@@ -56,7 +56,7 @@ $('date').addEventListener('click', () => { try { $('date').showPicker(); } catc
 $('prev').onclick = () => setDate(addDays(S.date, -1));
 $('next').onclick = () => setDate(addDays(S.date, 1));
 document.querySelectorAll('.chip[data-mode]').forEach((b) => b.onclick = () => {
-  if (b.dataset.mode === 'cafe') { cafeOn(); return; } if (S.cafe) cafeOff();
+  if (b.dataset.mode === 'cafe') { cafeOn(); return; } CAFE.want = false; if (S.cafe) cafeOff();
   S.mode = b.dataset.mode; modeChips();
   if (S.mode === 'sunset' && S.track && S.vis) { const k = sunsetMins().busy; if (k >= 0) { S.tIdx = k; renderTime(); } } // the timeline to the low-sun moment most spots share
   drawMap(); renderTop(); });

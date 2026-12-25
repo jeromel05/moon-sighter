@@ -103,4 +103,5 @@ function dataOnDevice() {
   if (!S.baked) return false; const { keys } = tilesAround(); if (keys.length) return keys.every((k) => S.local.has(k));
   if (FM.ok !== true) return false; const kept = farKept(); return farCut().keys.every((k) => kept[k]);
 }
-async function firstSearch() { if (AUTO && (!S.cand || S.pending) && !S.busy && !(navigator.connection && navigator.connection.saveData) && dataOnDevice()) await runAll(true); }
+async function firstSearch(again) { if (AUTO && (!S.cand || S.pending || S.busy) && (again || !S.busy) && // again: also in place of a search that is running (for a place left since)
+    !(navigator.connection && navigator.connection.saveData) && dataOnDevice()) await runAll(true); }

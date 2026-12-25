@@ -10,9 +10,9 @@ const mapsLink = (lat, lon) => 'https://www.google.com/maps/search/?api=1&query=
 const SHR = { on: false, k: 0 };
 function meetHash(m) { return '#meet=' + m.lat.toFixed(5) + '_' + m.lon.toFixed(5) + '_' + m.body + '_' + new Date(m.t).toISOString().slice(0, 16).replace(/\D/g, ''); }
 function meetFrom(hash) { // the meeting point in a link, or null
-  const m = /^#meet=(-?\d{1,2}(?:\.\d{1,8})?)_(-?\d{1,3}(?:\.\d{1,8})?)_(moon|sun)_(20\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(hash || ''); if (!m) return null;
+  const m = /^#meet=(-?\d{1,2}(?:\.\d{1,8})?)_(-?\d{1,3}(?:\.\d{1,8})?)_(moon|sun)_(20\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?!\d)/.exec(hash || ''); if (!m) return null; // (what a message or an app puts behind it, a full stop say, does not matter)
   const lat = +m[1], lon = +m[2], t = Date.UTC(+m[4], +m[5] - 1, +m[6], +m[7], +m[8]), r = { lat, lon, body: m[3], t };
-  return Math.abs(lat) <= 89 && Math.abs(lon) <= 180 && meetHash(r).slice(-12) === m.slice(4).join('') ? r : null; // (no 31 February)
+  return Math.abs(lat) <= 89 && Math.abs(lon) <= 180 && meetHash(r).slice(-12) === m.slice(4, 9).join('') ? r : null; // (no 31 February)
 }
 const MEET0 = meetFrom(location.hash); // (16-tabs.js clears the address)
 // Opening one: the pin, the body, the night and the time. Nothing of it is remembered: the next start is as before.
@@ -23,8 +23,15 @@ function openMeet(m) {
   S.tIdx = -1; setDate(m.body === 'moon' && p.h < 12 ? addDays(day, -1) : day); meetTime(); // (a night runs from noon to noon at most)
   const [x, y] = MP.toXY(m.lat, m.lon); flyTo(x, y, dataHere() ? fitScale() : 0.05); updateGo();
 }
-function meetTime() { const tr = S.track; S.tIdx = Math.max(0, Math.min(tr.n - 1, Math.round((S.meet.t - tr.t[0]) / (tr.stepMin * 60000)))); renderTime(); }
-// after a search around a meeting point: the measured spot nearest to it opens (within 25 m), at the agreed time
+function meetTime() { const tr = S.track; if (S.meet.t < tr.t[0] - 12e5 || S.meet.t > tr.t[tr.n - 1] + 12e5) return; /* another day was chosen since */ S.tIdx = Math.max(0, Math.min(tr.n - 1, Math.round((S.meet.t - tr.t[0]) / (tr.stepMin * 60000)))); renderTime(); }
+// The spots of a search depend on where its circle is, and the friend's is around the meeting point: the nearest one may be
+// across the street, in the shade. So the point itself is measured too, named like its nearest neighbour.
+function meetCand(sc, C) {
+  if (!S.meet || !C.n) return C; const [x, y] = sc.proj.toXY(S.meet.lat, S.meet.lon); let j = 0, bd = Infinity; for (let i = 0; i < C.n; i++) { const d = Math.hypot(C.x[i] - x, C.y[i] - y); if (d < bd) { bd = d; j = i; } }
+  if (bd < 1.5 || bd > 60 || Core.inBuilding(sc, x, y)) return C; const n = C.n, more = (a, v) => { const b = new a.constructor(n + 1); b.set(a); b[n] = v; return b; }, near = bd < 10;
+  return Object.assign({}, C, { n: n + 1, x: more(C.x, x), y: more(C.y, y), type: more(C.type, C.type[j]), name: C.name.concat(C.name[j]), side: more(C.side, near ? C.side[j] : NaN), off: more(C.off, C.off[j]), dir: more(C.dir, C.dir[j]) });
+}
+// after a search around a meeting point: its spot (or the nearest within 25 m) opens, at the agreed time
 function meetSpot() {
   const [x, y] = S.scene.proj.toXY(S.meet.lat, S.meet.lon), C = S.cand; let best = -1, bd = 25; for (let i = 0; i < C.n; i++) { const d = Math.hypot(C.x[i] - x, C.y[i] - y); if (d < bd) { bd = d; best = i; } }
   if (best >= 0) select(best); meetTime();
@@ -35,7 +42,7 @@ function meetText() {
     l2: (p.alt > 0 ? nm + ' ' + Math.round(p.alt) + TX('° high in the ', '° hoch im ') + compass(p.az) : nm + TX(' below the horizon', ' unter dem Horizont')) + (w ? ' · ' + cloudWord(w) : ''),
     act: () => { const [x, y] = MP.toXY(m.lat, m.lon); if (S.date !== S.track.ds || m.t < S.track.t[0] || m.t > S.track.t[S.track.n - 1]) openMeet(m); else { meetTime(); flyTo(x, y, Math.max(S.view.scale, dataHere() ? 0.5 : 0.01)); } } };
 }
-window.addEventListener('hashchange', () => { const m = meetFrom(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search); openMeet(m); firstSearch(); }); // a link opened while the app is open
+window.addEventListener('hashchange', () => { const m = meetFrom(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search); openMeet(m); firstSearch(true); }); // a link opened while the app is open
 
 // ---- the box ----
 // The time that is shared: the chosen one if the spot sees the moon (or has sun) then, else the next time it does (or, late in
