@@ -145,12 +145,12 @@ async function computeNights() {
   const pin = !S.hor, gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
   if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; }
   for (let j = 0; j < 14; j++) {
-    const ds = addDays(date0, j), tr = trackFor(ds), v = pin ? Core.visibility(tr, ONE, TERR.hor || FLAT, !isSun() && S.dark, Bd().disc) : visFor(tr, horFor(ds));
-    let best = 0, bi = 0; for (let i = 0; i < (pin ? 1 : S.cand.n); i++) if (v.mins[i] > best) { best = v.mins[i]; bi = i; }
-    const see = best ? v.clr.slice(bi * tr.n, (bi + 1) * tr.n) : null; // the best spot's view through the night, for its best time (bestTime)
+    const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : S.cand, hor, dark, Bd().disc);
+    let best = 0, bi = 0; for (let i = 0; i < mins.length; i++) if (mins[i] > best) { best = mins[i]; bi = i; }
+    const see = best ? Core.visibility(tr, ONE, hor.subarray(bi * NB, (bi + 1) * NB), dark, Bd().disc).clr : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
     const ph = Astro.phase(Core.localToUTC(...ds.split('-').map(Number), 22, 0));
-    rows.push({ ds, tr, mins: v.mins, best, bi, see, mx, ph, leaf: !pin && !!S.horLeaf && leafOn(ds), pin });
+    rows.push({ ds, tr, mins, best, bi, see, mx, ph, leaf: !pin && !!S.horLeaf && leafOn(ds), pin });
     if (!pin || j % 7 === 6) { await tick(); if (gen !== S.nightsGen || !S.hor !== pin || body !== S.body) return; }
   }
   S.nights = rows; renderNights();

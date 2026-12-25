@@ -18,7 +18,9 @@ function queue3D() { if (V3.queued || V3.playing) return; V3.queued = true; requ
 // calendar date (in the place's time zone) of an instant, for labels; nightOf() files a daytime or after-midnight pass under the evening before
 function calDay(t) { const p = Core.localParts(t); return p.y + '-' + two(p.m) + '-' + two(p.d); }
 function nightOf(t) { const p = Core.localParts(t), ds = p.y + '-' + two(p.m) + '-' + two(p.d); return p.h < 12 ? addDays(ds, -1) : ds; }
-const fmtDay = (ds, wd) => new Date(ds + 'T12:00:00Z').toLocaleDateString(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, wd ? { weekday: 'short' } : {}));
+// (the formatters are kept, as making one is slow: with and without the weekday)
+const DAYF = [{}, { weekday: 'short' }].map((o) => new Intl.DateTimeFormat(LOCALE, Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, o)));
+const fmtDay = (ds, wd) => DAYF[wd ? 1 : 0].format(new Date(ds + 'T12:00:00Z'));
 // perspective projection: yaw around the vertical axis, then tilt the camera down by pitch
 function camera() {
   const [yaw, p] = V3.ang[V3.view], cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(p), sp = Math.sin(p);

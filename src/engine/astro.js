@@ -3,7 +3,7 @@
 const Astro = (function () {
   'use strict';
   const RAD = Math.PI / 180, DEG = 180 / Math.PI;
-  const n360 = (x) => { x %= 360; return x < 0 ? x + 360 : x; };
+  const n360 = (x) => { x -= 360 * Math.floor(x / 360); return x < 0 ? x + 360 : x; }; // (exact, and quicker than %)
 
   // [D, M, M', F, sum_l (1e-6 deg), sum_r (1e-3 km)]
   const LR = [
@@ -31,6 +31,20 @@ const Astro = (function () {
     [0,1,0,-1,-1344],[1,0,0,-1,-1335],[0,0,3,1,1107],[4,0,0,-1,1021],[4,0,-1,1,833]
   ];
 
+  // Each term's angle is a sum: (a·D + b·M) + (c·M' + d·F). Few different halves occur, so their sines and cosines are
+  // worked out once per moment from those of D, M, M' and F, and a term is one multiplication (sin(x + y) = sin x cos y +
+  // cos x sin y): several times quicker than a sine and a cosine per term, and the same to 10 decimal places.
+  const HALF1 = [], HALF2 = [], half = (list, a, b) => { let i = list.findIndex((p) => p[0] === a && p[1] === b); if (i < 0) i = list.push([a, b]) - 1; return i; };
+  const pack = (terms, two) => ({ n: terms.length, i: Uint8Array.from(terms, (r) => half(HALF1, r[0], r[1])), j: Uint8Array.from(terms, (r) => half(HALF2, r[2], r[3])), e: Uint8Array.from(terms, (r) => Math.abs(r[1])),
+    s: Float64Array.from(terms, (r) => r[4]), c: two ? Float64Array.from(terms, (r) => r[5]) : null });
+  const LRP = pack(LR, true), BP = pack(B, false);
+  const S1 = new Float64Array(HALF1.length), C1 = new Float64Array(HALF1.length), S2 = new Float64Array(HALF2.length), C2 = new Float64Array(HALF2.length), EC = new Float64Array(3);
+  const H1 = Int8Array.from(HALF1.flat()), H2 = Int8Array.from(HALF2.flat());
+  // the sines and cosines of a·x + b·y for every pair (a, b) in H, from those of x and y
+  const SX = new Float64Array(9), CX = new Float64Array(9), SY = new Float64Array(9), CY = new Float64Array(9); // of -4x … 4x, -4y … 4y
+  function multiples(x, s, c) { s[4] = 0; c[4] = 1; const s1 = Math.sin(x), c1 = Math.cos(x); for (let k = 5; k < 9; k++) { s[k] = s[k - 1] * c1 + c[k - 1] * s1; c[k] = c[k - 1] * c1 - s[k - 1] * s1; s[8 - k] = -s[k]; c[8 - k] = c[k]; } }
+  function halves(x, y, H, s, c) { multiples(x, SX, CX); multiples(y, SY, CY); for (let k = 0; k < s.length; k++) { const a = H[2 * k] + 4, b = H[2 * k + 1] + 4; s[k] = SX[a] * CY[b] + CX[a] * SY[b]; c[k] = CX[a] * CY[b] - SX[a] * SY[b]; } }
+
   function timeArgs(ms) {
     const jdUT = ms / 86400000 + 2440587.5;
     const jde = jdUT + 69 / 86400; // TT-UT ~ 69 s in 2026
@@ -39,7 +53,7 @@ const Astro = (function () {
 
   // Geocentric apparent moon: ecliptic lon, equatorial ra/dec (rad), distance km
   function moonGeo(ms) {
-    const { T, jdUT } = timeArgs(ms), T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+    const { T, jdUT, TUT } = timeArgs(ms), T2 = T * T, T3 = T2 * T, T4 = T3 * T;
     const Lp = n360(218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841 - T4 / 65194000);
     const D = n360(297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868 - T4 / 113065000) * RAD;
     const M = n360(357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000) * RAD;
@@ -48,16 +62,10 @@ const Astro = (function () {
     const A1 = n360(119.75 + 131.849 * T) * RAD, A2 = n360(53.09 + 479264.290 * T) * RAD, A3 = n360(313.45 + 481266.484 * T) * RAD;
     const E = 1 - 0.002516 * T - 0.0000074 * T2, Lr = Lp * RAD;
     let sl = 0, sr = 0, sb = 0;
-    for (const r of LR) {
-      const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F;
-      const e = r[1] === 0 ? 1 : (Math.abs(r[1]) === 1 ? E : E * E);
-      sl += r[4] * e * Math.sin(a); sr += r[5] * e * Math.cos(a);
-    }
-    for (const r of B) {
-      const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F;
-      const e = r[1] === 0 ? 1 : (Math.abs(r[1]) === 1 ? E : E * E);
-      sb += r[4] * e * Math.sin(a);
-    }
+    halves(D, M, H1, S1, C1); halves(Mp, F, H2, S2, C2);
+    EC[0] = 1; EC[1] = E; EC[2] = E * E; // the terms with the sun's anomaly M shrink with the eccentricity of the Earth's orbit
+    { const { n, i, j, e, s, c } = LRP; for (let k = 0; k < n; k++) { const p = i[k], q = j[k], f = EC[e[k]]; sl += s[k] * f * (S1[p] * C2[q] + C1[p] * S2[q]); sr += c[k] * f * (C1[p] * C2[q] - S1[p] * S2[q]); } }
+    { const { n, i, j, e, s } = BP; for (let k = 0; k < n; k++) { const p = i[k], q = j[k]; sb += s[k] * EC[e[k]] * (S1[p] * C2[q] + C1[p] * S2[q]); } }
     sl += 3958 * Math.sin(A1) + 1962 * Math.sin(Lr - F) + 318 * Math.sin(A2);
     sb += -2235 * Math.sin(Lr) + 382 * Math.sin(A3) + 175 * Math.sin(A1 - F) + 175 * Math.sin(A1 + F) + 127 * Math.sin(Lr - Mp) - 115 * Math.sin(Lr + Mp);
     const omega = (125.04452 - 1934.136261 * T) * RAD;
@@ -68,7 +76,7 @@ const Astro = (function () {
     const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam));
     const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam));
     // Greenwich apparent sidereal time (deg)
-    const gmst = n360(280.46061837 + 360.98564736629 * (jdUT - 2451545) + 0.000387933 * (timeArgs(ms).TUT ** 2));
+    const gmst = n360(280.46061837 + 360.98564736629 * (jdUT - 2451545) + 0.000387933 * TUT * TUT);
     const gast = gmst + dpsi * Math.cos(eps);
     return { lam: n360(lam * DEG), ra, dec, dist, gast, eps };
   }
@@ -153,16 +161,16 @@ const Astro = (function () {
   ];
   function helio(p, T) {
     const v = (k) => p[k][0] + p[k][1] * T, a = v(1), e = v(2), I = v(3) * RAD, w = v(5), O = v(6) * RAD, M = n360(v(4) - w) * RAD, wp = w * RAD - O;
-    let E = M + e * Math.sin(M); for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    let E = M + e * Math.sin(M); for (let k = 0; k < 6; k++) { const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= d; if (d < 1e-9 && d > -1e-9) break; } // (each step squares the error: the next one would change nothing)
     const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
     const cw = Math.cos(wp), sw = Math.sin(wp), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I);
     return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, sw * sI * xp + cw * sI * yp];
   }
-  // geocentric ra/dec (rad, equinox of date) and visual magnitude of Mercury..Saturn
-  function planets(ms) {
+  // geocentric ra/dec (rad, equinox of date) and visual magnitude of Mercury..Saturn (or of the one named)
+  function planets(ms, only) {
     const { T } = timeArgs(ms), E = helio(PLAN[2], T), eps = (23.439291 - 0.0130042 * T) * RAD, R = Math.hypot(...E), out = [];
     for (const p of PLAN) {
-      if (p[0] === 'Earth') continue;
+      if (p[0] === 'Earth' || (only && p[0] !== only)) continue;
       const h = helio(p, T), g = [h[0] - E[0], h[1] - E[1], h[2] - E[2]], r = Math.hypot(...h), D = Math.hypot(...g);
       const lam = Math.atan2(g[1], g[0]) + 1.3969 * T * RAD, bet = Math.asin(g[2] / D); // + precession J2000 -> date
       const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam));

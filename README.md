@@ -265,13 +265,13 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 
 ### Tests
 
-**Engine** (`node --test tests/*.test.js`, under a second): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, 14 other time zones around every switch (half-hour and 45-minute zones, switches at midnight, Lord Howe's half-hour summer time), the leaf season in both hemispheres, the World Magnetic Model against NOAA's 100 test values, the time zone of any place against 500 GeoNames towns, skylines and visibility, the days the sun shines down a street in both hemispheres; and the service worker (`tests/sw.test.js`) with stand-ins for the browser's caches and network.
+**Engine** (`node --test tests/*.test.js`, a few seconds): moon, sun and planet positions against PyEphem reference values (`tests/fixtures/ephem.json`, made by `tests/fixtures/make-ephem.py`), Berlin time across the clock changes, 14 other time zones around every switch (half-hour and 45-minute zones, switches at midnight, Lord Howe's half-hour summer time), the leaf season in both hemispheres, the World Magnetic Model against NOAA's 100 test values, the time zone of any place against 500 GeoNames towns, skylines and visibility (also against the plain sums, wall by wall and tree by tree), the days the sun shines down a street in both hemispheres; and the service worker (`tests/sw.test.js`) with stand-ins for the browser's caches and network.
 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
 tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world, the terrain, a bad connection
-tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, speed
+tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, the light on the map, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
 
@@ -299,6 +299,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `network` | a bad connection: the app's index arriving late, street tiles that fail, a log-in page in place of the terrain, a district download that goes quiet |
 | `moved` | the pin and the results in step: moved during a search, moved a little and searched again, places that do not exist |
 | `elsewhere` | texts by place: the orbit view by hemisphere and by name, total, annular and partial solar eclipses |
+| `light` | the light on the map: each step of the timeline, drawn with what was kept from the step before, looks the same as one drawn from scratch; the map's rim as bright as the rest |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.

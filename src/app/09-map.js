@@ -107,7 +107,25 @@ function drawPoints(c, W, H, V) {
 // colour, and parallel ways next to each other melt into one band. It is worked out on a coarse grid (2 px), drawn up
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
-const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'); let light = null, resId = 0;
+// What the time does not change is kept from one step of the timeline to the next (LIT, for one view of one result): which
+// spot is nearest to each cell, the parks' weights, and the buildings.
+const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'), wallCv = document.createElement('canvas'); let light = null, resId = 0;
+const LIT = { key: '', near: null, sw: null, reach: null, spots: null };
+// Blurs the field a (w × h cells) to round off its grid: a Gaussian of 0.9 cells, along the rows and
+// then down the columns. Beyond the edge the field goes on as it ends there, so the map's rim is not darker. Done on the
+// cells, before they are drawn up to the screen: far fewer than pixels, and it works where a canvas has no blur filter.
+const SOFT = (() => { const g = [0, 1, 2, 3].map((i) => Math.exp(-i * i / (2 * 0.9 * 0.9))), t = g[0] + 2 * (g[1] + g[2] + g[3]); return g.map((v) => v / t); })();
+function soften(a, w, h) {
+  const [s0, s1, s2, s3] = SOFT, b = new Float32Array(w * h), row = new Float32Array(w + 6), at = (y) => Math.max(0, Math.min(h - 1, y)) * w;
+  for (let y = 0; y < h; y++) {
+    row.set(a.subarray(y * w, y * w + w), 3); row.fill(row[3], 0, 3); row.fill(row[w + 2], w + 3);
+    for (let x = 0, q = y * w; x < w; x++, q++) b[q] = s0 * row[x + 3] + s1 * (row[x + 2] + row[x + 4]) + s2 * (row[x + 1] + row[x + 5]) + s3 * (row[x] + row[x + 6]);
+  }
+  for (let y = 0; y < h; y++) {
+    const o = y * w, u1 = at(y - 1), d1 = at(y + 1), u2 = at(y - 2), d2 = at(y + 2), u3 = at(y - 3), d3 = at(y + 3);
+    for (let x = 0; x < w; x++) a[o + x] = s0 * b[o + x] + s1 * (b[u1 + x] + b[d1 + x]) + s2 * (b[u2 + x] + b[d2 + x]) + s3 * (b[u3 + x] + b[d3 + x]);
+  }
+}
 // the light's colour: the moon's teal; the sun's as it is at the chosen time (redder when low), its sunset red in the
 // sunset view, its amber in the whole-day view (which is about no one moment)
 const lightRGB = () => (!isSun() ? BODY.moon.rgb : S.mode === 'now' ? BODY.sun.rgb : S.mode === 'sunset' ? sunRGB(1) : SUN_HI);
@@ -147,46 +165,55 @@ function drawLight(c, W, H, V) {
   // counting most, so a lit part of a park stays lit until a dark point says otherwise. Where both reach, the street
   // or path decides.
   const CS = 2, GW = Math.ceil(W / CS) + 1, GH = Math.ceil(H / CS) + 1, N = GW * GH;
-  const wd = new Float32Array(N).fill(1), wv = new Float32Array(N), sw = new Float32Array(N), swv = new Float32Array(N), reach = new Float32Array(N);
-  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180;
-  for (let i = 0; i < C.n; i++) {
+  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180, viewKey = [C._id, S.sceneVer, W, H, dpr, V.cx, V.cy, sc, sp].join('|'), fresh = LIT.key !== viewKey;
+  if (fresh) Object.assign(LIT, { key: viewKey, near: new Int32Array(N).fill(-1), sw: new Float32Array(N), reach: new Float32Array(N), spots: [] });
+  const wd = fresh ? new Float32Array(N).fill(1) : null, swv = new Float32Array(N), { near, sw, reach } = LIT, count = fresh ? C.n : LIT.spots.length;
+  for (let z = 0; z < count; z++) { // every spot for a new view; after that only the parks' lit ones
+    const i = fresh ? z : LIT.spots[z], val = lightOf(i); if (!fresh && !val) continue;
     const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
     const px = (C.x[i] - V.cx) * sc + W / 2, py = H / 2 - (C.y[i] - V.cy) * sc, R = Math.max(aL, aC) * sc + CS;
     if (px < -R || py < -R || px > W + R || py > H + R) continue;
-    const val = lightOf(i), ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
+    if (fresh && !way) LIT.spots.push(i);
+    const ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
     const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
     const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
     for (let gy = h0; gy <= h1; gy++) {
       const dy = -(gy * CS - py) / sc; // metres north of the spot
       for (let gx = g0; gx <= g1; gx++) {
         const dx = (gx * CS - px) / sc, u = (dx * ux + dy * uy) * iL, v = (dx * uy - dy * ux) * iC, q = gy * GW + gx;
-        if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; wv[q] = val; } continue; } // u^8: square ends, an even band
+        if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; near[q] = i; } continue; } // u^8: square ends, an even band
         const d2 = u * u + v * v; if (d2 >= 1) continue;
-        const k = 1 - d2, w = k * k * k / (d2 + 0.03); sw[q] += w; swv[q] += w * val; if (k > reach[q]) reach[q] = k;
+        const k = 1 - d2, w = k * k * k / (d2 + 0.03); swv[q] += w * val; if (fresh) { sw[q] += w; if (k > reach[q]) reach[q] = k; }
       }
     }
   }
   // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
   if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
   const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = lightRGB();
+  const vals = new Float32Array(C.n).fill(-1), lit = new Float32Array(N); // (each spot's value, worked out once)
   for (let q = 0; q < N; q++) {
-    const o = q * 4; pix[o + 3] = 255; let a;
-    if (wd[q] < 1) a = wv[q];
+    const i = near[q]; let a;
+    if (i >= 0) { a = vals[i]; if (a < 0) a = vals[i] = lightOf(i); }
     else if (sw[q]) { const r = Math.min(1, reach[q] / 0.45); a = (swv[q] / sw[q]) * r * r * (3 - 2 * r); }
     else continue;
-    a *= 0.72; // a glow, not paint: the map shows through
-    pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a;
+    lit[q] = a * 0.72; // a glow, not paint: the map shows through
   }
+  soften(lit, GW, GH);
+  for (let q = 0, o = 0; q < N; q++, o += 4) { const a = lit[q]; pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a; pix[o + 3] = 255; }
   f.putImageData(img, 0, 0);
   if (L.width !== mapCv.width || L.height !== mapCv.height) { L.width = mapCv.width; L.height = mapCv.height; }
   const h = L.getContext('2d'); h.setTransform(1, 0, 0, 1, 0, 0); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = 'high';
-  h.fillStyle = '#000'; h.fillRect(0, 0, L.width, L.height); h.filter = 'blur(' + (CS * dpr * 0.9).toFixed(1) + 'px)'; h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr); h.filter = 'none'; // the blur rounds off the grid
+  h.fillStyle = '#000'; h.fillRect(0, 0, L.width, L.height);
+  h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr);
   // buildings stay dark
-  h.setTransform(dpr, 0, 0, dpr, 0, 0); h.fillStyle = '#000';
   const sx = (x) => (x - V.cx) * sc + W / 2, sy = (y) => H / 2 - (y - V.cy) * sc;
-  if (S.scene) for (const o of S.scene.occ) {
-    if (sx(o.bb[2]) < 0 || sx(o.bb[0]) > W || sy(o.bb[1]) < 0 || sy(o.bb[3]) > H) continue;
-    h.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) h.lineTo(sx(r[i]), sy(r[i + 1])); else h.moveTo(sx(r[i]), sy(r[i + 1])); } h.closePath(); } h.fill('evenodd');
+  if (fresh) { const w = sizeCanvas(wallCv, L.width, L.height); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, L.width, L.height); w.setTransform(dpr, 0, 0, dpr, 0, 0); w.fillStyle = '#000'; walls(w); }
+  h.drawImage(wallCv, 0, 0);
+  function walls(h) {
+    if (S.scene) for (const o of S.scene.occ) {
+      if (sx(o.bb[2]) < 0 || sx(o.bb[0]) > W || sy(o.bb[1]) < 0 || sy(o.bb[3]) > H) continue;
+      h.beginPath(); for (const r of o.rings) { for (let i = 0; i < r.length; i += 2) { if (i) h.lineTo(sx(r[i]), sy(r[i + 1])); else h.moveTo(sx(r[i]), sy(r[i + 1])); } h.closePath(); } h.fill('evenodd');
+    }
   }
   light = { key, cx: V.cx, cy: V.cy, scale: V.scale };
   put(0, 0, W, H);

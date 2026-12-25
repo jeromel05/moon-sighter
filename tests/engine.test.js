@@ -426,3 +426,84 @@ test('map tiles: packed into flat arrays and back, unchanged', () => {
   assert.deepEqual(Array.from({ length: p.n }, (_, i) => Mvt.unpack(p, i)), f);
   assert.deepEqual(Mvt.pack([]).n, 0);
 });
+
+// ---------- the quick ways give what the plain sums give ----------
+// The skyline worked out the long way: every wall and every tree, one after the other, as angles.
+function plainSkyline(sc, px, py, eye, Rh) {
+  const { NB, BIN } = Core, R = Math.PI / 180, wall = new Float64Array(NB), bare = new Float64Array(NB), leaf = new Float64Array(NB);
+  for (let i = 0; i < sc.nEdges; i++) {
+    const h = sc.eh[i] - eye, x1 = sc.ex1[i] - px, y1 = sc.ey1[i] - py, x2 = sc.ex2[i] - px, y2 = sc.ey2[i] - py, ex = x2 - x1, ey = y2 - y1, num = x1 * ey - y1 * ex;
+    if (h <= 0 || num >= 0 || (Math.hypot(x1, y1) > Rh && Math.hypot(x2, y2) > Rh)) continue; // low, seen from inside, or too far
+    const a1 = Math.atan2(x1, y1) / R, a2 = Math.atan2(x2, y2) / R; let d = a2 - a1; if (d > 180) d -= 360; else if (d < -180) d += 360;
+    if (Math.abs(d) < 1e-7 || Math.abs(d) > 179.9) continue;
+    let lo = d > 0 ? a1 : a2; if (lo < 0) lo += 360; const hi = lo + Math.abs(d);
+    for (let b = Math.floor(lo / BIN); b <= Math.floor(hi / BIN); b++) {
+      const u = Math.min(hi, Math.max(lo, (b + 0.5) * BIN)) * R, den = Math.sin(u) * ey - Math.cos(u) * ex; if (Math.abs(den) < 1e-12) continue;
+      wall[b % NB] = Math.max(wall[b % NB], Math.atan(h / Math.max(0.3, num / den)) / R);
+    }
+  }
+  bare.set(wall); leaf.set(wall); const T = sc.trees;
+  for (let i = 0; i < T.n; i++) {
+    const h = T.h[i] - eye, dx = T.x[i] - px, dy = T.y[i] - py, d = Math.hypot(dx, dy), r = T.r[i]; if (h <= 0 || d > Rh) continue;
+    const under = d <= r, az = Math.atan2(dx, dy) / R, w = under ? 0 : Math.asin(r / d) / R, el = Math.atan(h / Math.max(0.5, Math.abs(d - r))) / R;
+    const b0 = under ? 0 : Math.floor((az - w) / BIN), b1 = under ? NB - 1 : Math.floor((az + w) / BIN);
+    for (let b = b0; b <= b1; b++) { const k = (b + NB) % NB; leaf[k] = Math.max(leaf[k], el); if (T.con[i]) bare[k] = Math.max(bare[k], el); }
+  }
+  return { wall, bare, leaf };
+}
+test('skylines: skipping hidden walls and trees changes nothing', () => {
+  const NB = Core.NB; let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // a dense town of turned houses, a few towers and very long walls (over several cells of the wall index), and a wood
+  const f = [], trees = [], ky = 111195, kx = 111195 * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  for (let i = 0; i < 900; i++) {
+    const x = (rnd() - 0.5) * 1500, y = (rnd() - 0.5) * 1500, a = rnd() * 3.2, long = rnd() < 0.03, w = long ? 260 : 6 + rnd() * 30, d = 6 + rnd() * 12, c = Math.cos(a), q = Math.sin(a), at = (u, v) => ll(x + u * c - v * q, y + u * q + v * c);
+    f.push({ id: 'b' + i, c: 'building', rings: [{ pts: [at(0, 0), at(w, 0), at(w, d), at(0, d), at(0, 0)] }], t: { building: 'yes', height: String(rnd() < 0.05 ? 40 + rnd() * 90 : rnd() < 0.1 ? 1.2 : 3 + rnd() * 25) } });
+  }
+  for (let i = 0; i < 1500; i++) { const [la, lo] = ll((rnd() - 0.5) * 1500, (rnd() - 0.5) * 1500); trees.push(la, lo, 1 + rnd() * 30, rnd() < 0.04 ? 90 : 1 + rnd() * 14, rnd() < 0.3 ? 1 : 0); }
+  const sc = Core.buildScene(f, { defaultHeight: 18, lat0: 52.5, lon0: 13.4, trees }), wall = new Float32Array(NB), bare = new Float32Array(NB), leaf = new Float32Array(NB);
+  let spots = 0, roofs = 0, under = 0;
+  for (let n = 0; n < 160; n++) {
+    let x = (rnd() - 0.5) * 1100, y = (rnd() - 0.5) * 1100; if (n % 4 === 0) { x = sc.trees.x[n] + 0.3; y = sc.trees.y[n]; } // some under a crown
+    if (n % 4 === 1) { x = 100 * Math.round(x / 100); y = 100 * Math.round(y / 100); } // some on the corners of the index's cells
+    if (n % 4 === 2) { const k = 4 * n; x = sc.ex1[k] + (sc.ey2[k] - sc.ey1[k]) * 0.02; y = sc.ey1[k] - (sc.ex2[k] - sc.ex1[k]) * 0.02; } // some right by a wall
+    const Rh = n % 3 ? 600 : 250; Core.horizonAt(sc, x, y, 1.6, Rh, wall, 0); bare.set(wall); leaf.set(wall); Core.treesAt(sc, x, y, 1.6, Rh, bare, leaf, 0);
+    const p = plainSkyline(sc, x, y, 1.6, Rh); spots++;
+    for (const [got, want, what] of [[wall, p.wall, 'walls'], [bare, p.bare, 'bare trees'], [leaf, p.leaf, 'trees in leaf']]) for (let b = 0; b < NB; b++) if (Math.abs(got[b] - want[b]) > 1e-5) assert.fail(`${what} at spot ${n}, direction ${b / 2}°: ${got[b]}, not ${want[b]}`);
+    if (p.wall.some((v) => v > 5)) roofs++; if (p.leaf.every((v) => v > 0)) under++;
+  }
+  assert.ok(spots === 160 && roofs > 120 && under > 20, `roofs in view at ${roofs} spots, closed skylines at ${under}`);
+});
+test('the wall across the street is found whichever index cell it lies in', () => {
+  const ky = 111195, kx = ky * Math.cos(52.5 * Math.PI / 180), ll = (x, y) => [52.5 + y / ky, 13.4 + x / kx];
+  for (const x0 of [-150, -100, -31, 0, 69, 99.5, 100, 180]) { // a street 12 m wide along x = x0, houses on both sides: the pavements 3 m from the walls
+    const house = (a, b, id) => ({ id, c: 'building', rings: [{ pts: [ll(a, -80), ll(b, -80), ll(b, 80), ll(a, 80), ll(a, -80)] }], t: { building: 'yes', height: '15' } });
+    const sc = Core.buildScene([house(x0 - 16, x0 - 6, 'w'), house(x0 + 6, x0 + 16, 'e'), { id: 'r', c: 'road', rings: [{ pts: [ll(x0, -70), ll(x0, 70)] }], t: { highway: 'residential', name: 'Mitte' } }], { defaultHeight: 18, lat0: 52.5, lon0: 13.4 });
+    const c = Core.candidates(sc, x0, 0, 60, 20); assert.ok(c.n >= 8, 'spots at ' + x0);
+    for (let i = 0; i < c.n; i++) assert.ok(Math.abs(Math.abs(c.x[i] - x0) - 3) < 0.05, `${(c.x[i] - x0).toFixed(2)} m from the middle at ${x0}`);
+  }
+});
+test('minutes in view for the coming nights: the same as the full calculation', () => {
+  const NB = Core.NB, N = 60, hor = new Float32Array(N * NB); let s = 5, h = 0;
+  for (let i = 0; i < hor.length; i++) { s = (s * 16807) % 2147483647; if (s % 9 === 0) h = s % 4 ? (s % 3000) / 100 : 0; hor[i] = h; }
+  for (const body of ['moon', 'sun']) for (const dark of [true, false]) for (const disc of [0.27, 0]) for (let d = 0; d < 4; d++) {
+    const t0 = Date.UTC(2026, 9, 25 + 11 * d, 15), tr = Core.makeTrack(Astro, t0, t0 + 22 * 3600000, 5, LAT, LON, body);
+    assert.deepEqual(Core.visibleMins(tr, { n: N }, hor, dark, disc), Core.visibility(tr, { n: N }, hor, dark, disc).mins, body + ', night ' + d);
+  }
+});
+// [time, ecliptic longitude (deg), right ascension, declination (rad), distance (km)]: summed term by term, with a sine and a cosine each
+const MOON = [
+  ['1999-08-11T11:00:00Z', 138.2723370470147, 2.458553994634271, 0.2760593311646757, 373306.1601002168],
+  ['2012-06-05T22:00:00Z', 275.83742711419933, -1.4620493392613352, -0.3595555403929601, 363513.2181979094],
+  ['2024-04-08T18:20:00Z', 19.390733400186175, 0.31002528414003555, 0.13810243207890577, 359804.6702529785],
+  ['2026-11-24T20:00:00Z', 65.53777518239826, 1.0936409008772225, 0.4547888277544619, 360336.61185945396],
+  ['2041-02-03T04:05:06Z', 342.242879811733, -0.25424486124522555, -0.19651241844305825, 359959.4122928551]
+];
+test('moon series from shared sines and cosines: the same as term by term', () => {
+  for (const [t, lam, ra, dec, dist] of MOON) {
+    const g = Astro.moonGeo(Date.parse(t));
+    assert.ok(Math.abs(g.lam - lam) < 1e-9 && Math.abs(g.ra - ra) < 1e-11 && Math.abs(g.dec - dec) < 1e-11 && Math.abs(g.dist - dist) < 1e-5, t);
+  }
+});
+test('one planet asked for by name: the same as in the full list', () => {
+  for (const y of [1970, 2026, 2060]) { const t = Date.UTC(y, 5, 3), all = Astro.planets(t); assert.equal(all.length, 5); for (const p of all) assert.deepEqual(Astro.planets(t, p.n), [p]); }
+});

@@ -124,7 +124,8 @@ function updateGo() {
 }
 // (pendVer: a search under way can tell that the pin or a setting changed after it started)
 function markPending() { S.pending = true; S.pendVer = (S.pendVer || 0) + 1; if (typeof updateGo === 'function') updateGo(); }
-const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+const DATEF = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); // (kept: making one is slow)
+const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return DATEF.format(new Date(Date.UTC(y, m - 1, d))); };
 function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? TX('Tomorrow', 'Morgen') : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
 const tick = () => new Promise((r) => setTimeout(r, 0));
