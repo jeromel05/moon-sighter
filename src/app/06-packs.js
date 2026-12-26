@@ -200,9 +200,11 @@ async function loadBaked(runId) {
   adoptFeatures(d.features, TX('map data (', 'Kartendaten (') + B.built + ')', false, Object.assign(d, { bakedKey: key }));
   return true;
 }
-// the tiles of tilesAround put together, each building and street once; in steps, as in the engine (core.js)
-function* tileSteps(tiles, { i0, i1, j0, j1 }) {
-  const g = S.baked.tile, seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
+// the tiles of tilesAround put together, each building and street once; in steps, as in the engine (core.js). With had (the
+// data loaded so far), these are the tiles to add to it.
+function* tileSteps(tiles, { i0, i1, j0, j1 }, had) {
+  const g = S.baked.tile, seenF = new Set(), seenA = new Set(), features = had ? had.features.slice() : [], alkis = had ? had.alkis.slice() : [], trees = had ? had.trees.slice() : []; let z = 0;
+  for (const [list, seen] of [[features, seenF], [alkis, seenA]]) for (const f of list) { seen.add(f.id); if (!(++z & 4095)) yield; }
   for (const t of tiles) {
     yield; for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
     for (const a of t.a) if (!seenA.has(a.id)) { seenA.add(a.id); alkis.push(a); }

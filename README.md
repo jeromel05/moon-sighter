@@ -39,7 +39,7 @@ The line above the map gives the answer in a sentence: "Tonight: best now, until
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
-Once the result is there, the lit area grows on its own by up to 500 m beyond the circle, ring by ring, using only map data that is already on the device. It pauses whenever you touch the app. The answer and the lists stay with the circle, unless no spot in it will do.
+Once the result is there, the lit area grows on its own by up to 500 m beyond the circle, ring by ring. It never asks to download a district, and outside Berlin it uses only map tiles already on the device; the web app may load a few more of its built-in tiles from its own site, once (not in the browser's data-saver mode). It pauses whenever you touch the app. The answer and the lists stay with the circle, unless no spot in it will do.
 
 The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend on the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
 

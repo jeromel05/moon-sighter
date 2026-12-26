@@ -10,13 +10,14 @@ const dist = "(i) => Math.hypot(__S.cand.x[i] - __S.cxy[0], __S.cand.y[i] - __S.
 const reqs = "performance.getEntriesByType('resource').length";
 const press = (ms) => `const mv = document.getElementById('map'), t0 = performance.now(); while (performance.now() - t0 < ${ms}) { mv.dispatchEvent(new PointerEvent('pointermove', { clientX: 100, clientY: 300, bubbles: true, pointerId: 9 })); await new Promise((r) => setTimeout(r, 60)); }`;
 module.exports = [
-  ...L.ready, go, found,
-  { eval: "window.__a = { n: __S.cand.n, hor: __S.horBare.slice(), leaf: __S.horLeaf.slice(), text: " + shown + ", scene: __S.scene.occ.length }; [__a.n, __S.cand.reach === undefined]", label: 'first the circle', expect: (v) => (v[0] > 500 && v[1]) || v },
-  grown,
+  ...L.ready, { eval: "__ev.grow.rest = Infinity; 1", label: 'held back until all is noted down' }, go, found,
+  { eval: "window.__a = { n: __S.cand.n, hor: __S.horBare.slice(), leaf: __S.horLeaf.slice(), text: " + shown + ", scene: __S.scene.occ.length, keys: __S.bakedKey.split(','), at: " + reqs + " }; [__a.n, __S.cand.reach === undefined]", label: 'first the circle', expect: (v) => (v[0] > 500 && v[1]) || v },
+  { eval: "__ev.grow.rest = 400; 1" }, grown,
   { eval: `const d = ${dist}, n = __S.cand.n; let inn = 0, lo = 1e9, hi = 0; for (let i = 0; i < __a.n; i++) inn = Math.max(inn, d(i)); for (let i = __a.n; i < n; i++) { lo = Math.min(lo, d(i)); hi = Math.max(hi, d(i)); }
       [__S.cand.core === __a.n, n > __a.n * 1.2, __S.cand.reach, Math.round(inn), Math.round(lo), Math.round(hi), __S.edge.length === n, __S.vis.mins.length === n, __S.vis.clr.length === n * __S.track.n, __S.cand.name.length === n, __S.horBare.length === n * 720]`,
     label: 'then the rings around it', expect: (v) => (v[0] && v[1] && v[2] === 1500 && v[3] <= 1000 && v[4] >= 1000 && v[5] <= 1500 && v[5] > 1300 && v.slice(6).every(Boolean)) || v },
   { eval: "let d = 0; for (let i = 0; i < __a.hor.length; i++) if (__a.hor[i] !== __S.horBare[i] || __a.leaf[i] !== __S.horLeaf[i]) d++; [d, " + shown + " === __a.text, document.getElementById('status').textContent, document.getElementById('barWrap').classList.contains('hide')]", label: 'the circle’s skylines, the answer and the lists as they were', expect: (v) => (v[0] === 0 && v[1] && v[2] === '' && v[3]) || v },
+  { eval: "const got = performance.getEntriesByType('resource').slice(__a.at).map((e) => e.name.split('/').pop()).filter((n) => /^t_/.test(n)).map((n) => n.slice(2, -5)), now = __S.bakedKey.split(','); [got.length === now.length - __a.keys.length, got.some((k) => __a.keys.includes(k)), new Set(__S.features.map((f) => f.id)).size === __S.features.length, now.length > __a.keys.length]", label: 'only the tiles around the circle’s were read', expect: (v) => (v[0] && !v[1] && v[2] && v[3]) || v },
   // the map's light, put together ring by ring, is the one a whole new drawing gives
   { eval: `await new Promise((r) => setTimeout(r, 700)); const V = __S.view, s = V.scale; V.scale = 0.2; __ev.drawMap(); V.scale = s; __ev.drawMap(); const a = ${map}; V.scale = s * 0.6; __ev.drawMap(); const wide = ${map}; V.scale = s; __ev.drawMap(); const b = ${map}; let d = 0, w = 0; for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 1) d++; if (Math.abs(a[i] - wide[i]) > 40) w++; } [d, w > 1000]`, label: 'drawn again: the same', expect: (v) => (v[0] === 0 && v[1]) || v },
   { shot: 'grown', clipFrom: 'mapCard' },

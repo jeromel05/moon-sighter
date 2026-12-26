@@ -6,8 +6,9 @@
 // It must never be felt. The skylines are worked out in the workers, by half of them at most. What the page has to do
 // itself (a bigger scene, the spots' places) comes in slices of GROW.slice ms with a pause after each, and stops while
 // somebody touches, scrolls or types, while another tab is open, or while anything else is being worked out. A new search,
-// place, setting or the cafés end it. It asks for nothing: only map data that is on the device already is used (built in,
-// downloaded, or kept from before), and without workers, or in the browser's data-saver mode, it does less or nothing.
+// place, setting or the cafés end it. It asks for nothing: only map data the search on opening would use, too (built in,
+// downloaded, or kept from before; dataOnDevice in 15-answer.js). The web app may load some built-in tiles from its own site
+// for it, once (around Kottbusser Tor 1.6 MB), but not in the browser's data-saver mode. Without workers it does nothing.
 const GROW = { add: 500, step: 100, max: 10000, slice: 6, rest: 400, touch: -1e9, gen: 0, state: '', off: false }; // (max: spots in all, for memory and quick steps of the time)
 ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'scroll', 'input'].forEach((t) => window.addEventListener(t, () => { GROW.touch = performance.now(); }, { passive: true, capture: true }));
 const coreN = () => S.cand.core || S.cand.n; // how many of the spots are the circle's own
@@ -35,8 +36,9 @@ async function grow(gen) {
   if (!(await calm())) return; const to = growTarget(), from = cur.reach || S.radius; if (!to || to.r <= from) return;
   GROW.state = 'growing';
   if (to.key) { // a bigger scene, in place of the search's: the same heights, more of the city
-    const was = S.bakedKey, tiles = []; for (const k of to.far ? to.far.keys : to.around.keys) { if (!(await calm())) return; tiles.push(await (to.far ? farTile(k) : getTile(k))); }
-    const d = to.far ? { features: await slices(farSteps(tiles, to.far.bb)), alkis: null, trees: null, cover: to.far.bb } : await slices(tileSteps(tiles, to.around)); if (!d || !d.features) return;
+    const was = S.bakedKey, old = was.split(','), had = !to.far && S.alkis && S.trees && old.every((k) => to.around.keys.includes(k)) ? { features: S.features, alkis: S.alkis, trees: S.trees } : null; // (then only the tiles around them are read)
+    const tiles = []; for (const k of to.far ? to.far.keys : to.around.keys.filter((q) => !had || !old.includes(q))) { if (!(await calm())) return; tiles.push(await (to.far ? farTile(k) : getTile(k))); }
+    const d = to.far ? { features: await slices(farSteps(tiles, to.far.bb)), alkis: null, trees: null, cover: to.far.bb } : await slices(tileSteps(tiles, to.around, had)); if (!d || !d.features) return;
     const h = S.sceneH, sc = await slices(Core.buildSteps(d.features, { defaultHeight: h, alkis: d.alkis, trees: d.trees, cover: d.cover, lat0: MP.lat0, lon0: MP.lon0 })); if (!sc) return;
     await slices(Core.indexSteps(sc)); if (!(await calm()) || S.bakedKey !== was || S.sceneH !== h || !sceneOK() || sc.proj.lat0 !== MP.lat0 || sc.proj.lon0 !== MP.lon0) return;
     const V = S.view, w = mapCv.clientWidth / 2 / V.scale, t = parseFloat(mapCv.style.height) / 2 / V.scale, c = S.scene.cover, inView = !(V.cx - w > c[0] && V.cx + w < c[2] && V.cy - t > c[1] && V.cy + t < c[3]);
