@@ -77,7 +77,7 @@ ul.notes li{margin:3px 0}
 .maphint.gone{opacity:0}
 /* the map fills its card; its legend lies on it, bottom left, always one line; the credit bottom right, or over a long legend */
 #mapCard{padding:0;overflow:hidden}#mapCard>.bar,#mapCard>.ask,#mapCard>.muted{margin:12px var(--pad)}.mapwrap>canvas{border-radius:0}
-#legend{position:absolute;left:10px;bottom:10px;margin:0;padding:5px 12px;gap:11px;border-radius:14px;max-width:calc(100% - 20px);background:var(--ui);color:#c4cce6;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;pointer-events:none}#legend>span{flex:none}#legend>span:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+#legend{position:absolute;left:10px;bottom:16px;margin:0;padding:5px 12px;gap:11px;border-radius:14px;max-width:calc(100% - 20px);background:var(--ui);color:#c4cce6;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;pointer-events:none}#legend>span{flex:none}#legend>span:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 #mapCard>#status:empty{display:none}
 .moonsum{font-size:16px;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nowrow{position:relative}.nowrow:has(.nowbtn:not(.hide)) .t1{margin-right:62px}.t1.tight .hi{display:none}.nowbtn{position:absolute;right:0;top:-3px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;border-radius:19px}
 .tnow{text-align:center;margin-top:8px;color:var(--mu)}
@@ -170,7 +170,7 @@ body.skytab #v3box{height:auto}
 @media (max-height:560px){body.skytab main{height:auto;overflow:visible;display:block;padding-bottom:calc(86px + env(safe-area-inset-bottom))}body.skytab #v3box{height:300px;flex:none}}
 #packList .pgrp{font-size:14px;font-weight:600;color:var(--mu);margin:14px 0 2px}
 /* the map data's credit, in the map's corner (OpenStreetMap asks for it next to the map, not only in Settings) */
-.osmc{position:absolute;right:12px;bottom:14px;font-size:10.5px;line-height:1;padding:2px 5px;border-radius:7px;background:rgba(9,14,29,.6)}.osmc.up{bottom:44px}.osmc a{color:#a9b3d3;text-decoration:none}
+.osmc{position:absolute;right:12px;bottom:3px;font-size:9px;line-height:1.2;text-shadow:0 0 2px #070b17,0 0 2px #070b17,0 0 4px #070b17}.osmc a{color:#a9b3d3;text-decoration:none}
 /* overcast: a night sky without a moon (dark blue, pale blue-grey text); never yellow, which is the sun's */
 .ovc{color:#b3bbdf;font-size:13px}.legend .ovc{font-size:12px;background:#1a2244;border-radius:7px;padding:1px 6px}div.ovc{background:#18203f;border-radius:12px;padding:8px 12px}
 .list .it:focus-visible,.list [role=button]:focus-visible,.list a:focus-visible,canvas:focus-visible,button:focus-visible,select:focus-visible,input[type=checkbox]:focus-visible,summary:focus-visible{outline:2px solid var(--moon);outline-offset:2px} /* keyboard focus on the lists and the timeline */
@@ -2648,10 +2648,11 @@ function joinLines(parts) {
 const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));
 function farRetry() { clearTimeout(FM.retry); FM.retry = 0; if (!FM.failed.size) return; FM.ver++; scheduleMap(); }
 window.addEventListener('online', () => { FM.failed.clear(); FM.ver++; scheduleMap(); });
-// the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
+// the map's credit, small in the corner: OpenStreetMap always, OpenMapTiles while its tiles are on the map (their licences ask
+// for both; OpenFreeMap, which serves them, leaves its own name optional here and is named in the question and in About)
 function farCredit(on) {
   const el = $('osmc'); if (!el || el._far === on) return; el._far = on;
-  el.innerHTML = (on ? '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' : '') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+  el.innerHTML = (on ? '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' : '') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
 }
 // the question, on the map card, while the map is zoomed in outside Berlin and nobody has answered yet
 function farAskShow(on) { const el = $('mapAsk'); if (el && el.classList.contains('hide') === on) el.classList.toggle('hide', !on); }
@@ -3260,10 +3261,10 @@ function drawNames(c, W, H, V) {
   c.drawImage(N.cv, 0, 0, W, H);
 }
 // what lies on the map, which no name goes under (x0, y0, x1, y1): the buttons for location and red mode (left), the compass and
-// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend and the credit
-// under it, the hint (under the search field)
+// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend with the credit
+// below it, the hint (under the search field)
 function mapControls(W, H) {
-  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 40, W, H]];
+  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 46, W, H]];
   if (!$('mapHint').classList.contains('gone')) out.push([W / 2 - 135, 54, W / 2 + 135, 100]); // "Tap the map to pick a place"
   return out;
 }
@@ -3460,8 +3461,8 @@ function drawMap() {
   else h = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) h += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) h += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
-  const lg = $('legend'), key = h + W + lg.className; // (only when it changes: it lies on the map, and the credit makes room for a long one)
-  if (lg._key !== key) { lg._key = key; lg.innerHTML = h; $('osmc').classList.toggle('up', lg.offsetWidth + $('osmc').offsetWidth + 28 > W); }
+  const lg = $('legend'), key = h + W + lg.className; // (only when it changes: it lies on the map, above the credit in the corner)
+  if (lg._key !== key) { lg._key = key; lg.innerHTML = h; }
 }
 (function () { // pan / zoom / tap
   // multi: a second finger came down during this touch, so lifting the fingers is no tap (a two-finger tap must not move the pin)

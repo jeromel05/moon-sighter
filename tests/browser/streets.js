@@ -19,7 +19,7 @@ module.exports = [
   { shot: 'asked', clipFrom: 'mapCard' },
   { eval: "document.getElementById('mapYes').click(); 1" }, { wait: "__ev.fm.tiles.size >= 2 && __ev.fm.loading.size === 0", label: 'street tiles', ms: 20000 }, { sleep: 400 },
   { eval: "[" + ofm + ", document.getElementById('osmc').textContent, " + asking + ", localStorage.getItem('moonspots-streets'), document.getElementById('mapFar').checked]", label: 'streets: zoom 13 tiles only, credited',
-    expect: (v) => (v[0].length > 0 && v[0].every((k) => /^13\//.test(k)) && /OpenFreeMap/.test(v[1]) && /OpenMapTiles/.test(v[1]) && !v[2] && v[3] === '1' && v[4]) || v },
+    expect: (v) => (v[0].length > 0 && v[0].every((k) => /^13\//.test(k)) && /OpenMapTiles/.test(v[1]) && /OpenStreetMap/.test(v[1]) && !v[2] && v[3] === '1' && v[4]) || v },
   { shot: 'streets', clipFrom: 'mapCard' },
   // the streets' names, from the zoom 13 tiles until the building tiles, which name the short ones too, are there
   { eval: "const k = __ev.farNameKeys(); [k.length, k.every((q) => /^13\\//.test(q)), __ev.farStreets(k).map((r) => r.name).filter((n, i, a) => a.indexOf(n) === i).length]", label: 'street names from the tiles shown', expect: (v) => (v[0] >= 2 && v[1] && v[2] > 5) || v },

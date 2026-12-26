@@ -238,10 +238,10 @@ function drawNames(c, W, H, V) {
   c.drawImage(N.cv, 0, 0, W, H);
 }
 // what lies on the map, which no name goes under (x0, y0, x1, y1): the buttons for location and red mode (left), the compass and
-// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend and the credit
-// under it, the hint (under the search field)
+// the bigger map under it (right), the search field (top), the search button or message (bottom), the legend with the credit
+// below it, the hint (under the search field)
 function mapControls(W, H) {
-  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 40, W, H]];
+  const out = [[0, 0, 58, 110], [W - 62, 0, W, 60], [W - 58, 60, W, 110], [54, 0, W - 60, 56], [W / 2 - 125, H - 92, W / 2 + 125, H - 38], [0, H - 46, W, H]];
   if (!$('mapHint').classList.contains('gone')) out.push([W / 2 - 135, 54, W / 2 + 135, 100]); // "Tap the map to pick a place"
   return out;
 }
@@ -438,8 +438,8 @@ function drawMap() {
   else h = '<span>' + glow(1) + (S.mode === 'sunset' ? TX('longest at sunset', 'am längsten bei Untergang') : isSun() ? TX('most sun', 'meiste Sonne') : TX('longest', 'am längsten')) + '</span><span>' + glow(0.4) + (isSun() ? TX('less', 'weniger') : TX('shorter', 'kürzer')) + '</span><span>' + dark + TX('none', 'keine') + '</span>';
   // the clouds at this time, short, so the legend stays on one line: overcast dims the light (night blue, never yellow)
   if (S.mode === 'now' && tr) { const cl = cloudAt(tr.t[S.tIdx]); if (overcast(cl)) h += '<span class="ovc" id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% overcast', '% bedeckt') + '</span>'; else if (cl && cl.c >= 25) h += '<span id="lgCloud">' + ico('cloud') + Math.round(cl.c) + TX('% cloud', '% Wolken') + '</span>'; }
-  const lg = $('legend'), key = h + W + lg.className; // (only when it changes: it lies on the map, and the credit makes room for a long one)
-  if (lg._key !== key) { lg._key = key; lg.innerHTML = h; $('osmc').classList.toggle('up', lg.offsetWidth + $('osmc').offsetWidth + 28 > W); }
+  const lg = $('legend'), key = h + W + lg.className; // (only when it changes: it lies on the map, above the credit in the corner)
+  if (lg._key !== key) { lg._key = key; lg.innerHTML = h; }
 }
 (function () { // pan / zoom / tap
   // multi: a second finger came down during this touch, so lifting the fingers is no tap (a two-finger tap must not move the pin)

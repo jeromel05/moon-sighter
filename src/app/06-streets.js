@@ -234,10 +234,11 @@ function joinLines(parts) {
 const farFailed = () => !!FM.view && [...FM.view].some((k) => FM.failed.has(k) && !FM.tiles.has(k));
 function farRetry() { clearTimeout(FM.retry); FM.retry = 0; if (!FM.failed.size) return; FM.ver++; scheduleMap(); }
 window.addEventListener('online', () => { FM.failed.clear(); FM.ver++; scheduleMap(); });
-// the map's credit line: OpenStreetMap always, OpenFreeMap and OpenMapTiles while their tiles are on it
+// the map's credit, small in the corner: OpenStreetMap always, OpenMapTiles while its tiles are on the map (their licences ask
+// for both; OpenFreeMap, which serves them, leaves its own name optional here and is named in the question and in About)
 function farCredit(on) {
   const el = $('osmc'); if (!el || el._far === on) return; el._far = on;
-  el.innerHTML = (on ? '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' : '') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+  el.innerHTML = (on ? '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' : '') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
 }
 // the question, on the map card, while the map is zoomed in outside Berlin and nobody has answered yet
 function farAskShow(on) { const el = $('mapAsk'); if (el && el.classList.contains('hide') === on) el.classList.toggle('hide', !on); }

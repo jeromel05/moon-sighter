@@ -28,7 +28,7 @@ module.exports = [
   view(...KB, 0.01), view(52.499, 13.4177, 0.4), { eval: asking, label: 'zoomed out and over to Berlin: the question stays', expect: (v) => v === true || v },
   view(...KB, 0.12), { eval: "document.getElementById('mapYes').click(); 1" }, { wait: "__S.cand && __S.vis && !__S.busy", label: 'answered: the search goes on', ms: 60000 },
   // a search's buildings stay credited when the map is zoomed out
-  view(...KB, 0.03), { eval: "document.getElementById('osmc').textContent", label: 'zoomed out: the search’s buildings still credited', expect: (v) => /OpenFreeMap/.test(v) || v },
+  view(...KB, 0.03), { eval: "document.getElementById('osmc').textContent", label: 'zoomed out: the search’s buildings still credited', expect: (v) => /OpenMapTiles.*OpenStreetMap/.test(v) || v },
   // the pin moves while the tiles load: said so, nothing wrong searched
   { eval: "window.__f0 = window.fetch; window.fetch = (u, o) => (/\\/host\\/ofm\\//.test(String(u)) ? new Promise((r) => setTimeout(r, 1200)).then(() => window.__f0(u, o)) : window.__f0(u, o)); 1" },
   L.pin(47.4664, 12.3522), { sleep: 1500 }, { eval: "document.getElementById('go').click(); await new Promise((r) => setTimeout(r, 300)); __S.lat = 47.4964; __S.lon = 12.3522; 1" },
