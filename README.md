@@ -39,6 +39,8 @@ The line above the map gives the answer in a sentence: "Tonight: best now, until
 
 A spot is placed every 30 m along each street, path and park in the circle. For every spot, the app builds the full 360° skyline of rooftops and treetops as seen from eye height, then checks it against the moon's path.
 
+Once the result is there, the lit area grows on its own by up to 500 m beyond the circle, ring by ring, using only map data that is already on the device. It pauses whenever you touch the app. The answer and the lists stay with the circle, unless no spot in it will do.
+
 The results are drawn as light: the streets, paths and parks where the moon is in view at the chosen time glow teal, the app's colour for "the moon is seen" (its curve on the timeline, its path in 3D, "visible" and the compass use it too; the sun's is amber). Where a building or tree is in the way, the map stays dark. **Whole night** lights each place by how long it sees the moon over the night instead; it and **At this time** sit under the timeline, so the map and the night's chart fit on one screen together. When the forecast says overcast, the light dims and the legend on the map says so in night blue ("☁ 100% overcast"): the spots keep their line of sight, but clouds will most likely hide the moon.
 
 <p align="center">
@@ -312,6 +314,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `share` | the message, link and picture of a spot, the share sheet and its fallbacks, Android's own way; opening a link: place, date and time, nothing remembered, nothing in a request; broken links |
 | `cafes` | terraces in the sun at a time, checked against the sun itself; back to the spots; outside Berlin from the tiles already loaded |
 | `chart` | the skyline on the spot card: centred on the moon or sun, a red ring when buildings hide it; the legend on the map |
+| `grow` | the area growing after a search: the outer rings' skylines equal to those of a wider search, the answer, lists and light inside the circle unchanged; it waits under a finger, ends with a new search or place, and fetches nothing |
 | `light` | the light on the map: each step of the timeline, drawn with what was kept from the step before, looks the same as one drawn from scratch; the map's rim as bright as the rest |
 | `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 

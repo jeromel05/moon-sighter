@@ -891,12 +891,16 @@ const Core = (function () {
     get(ix, iy) { return this.m.get(this.key(ix, iy)); }
   }
 
-  function buildScene(features, opts) {
-    opts = opts || {};
+  // The long pieces of work come as generators that stop every so often (…Steps), so that a search in the background can
+  // do them in slices between the page's frames (07-grow.js); run does one from beginning to end.
+  const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+  const buildScene = (features, opts) => run(buildSteps(features, opts));
+  function* buildSteps(features, opts) {
+    opts = opts || {}; let z = 0; // (z: things done, to stop every so many)
     const defH = opts.defaultHeight != null ? opts.defaultHeight : 18; // 0: buildings without a height count as nothing
     // origin = centre of data bbox (or given)
     let s = 90, n = -90, w = 180, e = -180;
-    for (const f of features) for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+    for (const f of features) { if (!(++z & 1023)) yield; for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; } }
     if (!features.length) throw new Error('No usable features in data');
     const lat0 = opts.lat0 != null ? opts.lat0 : (s + n) / 2, lon0 = opts.lon0 != null ? opts.lon0 : (w + e) / 2;
     const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
@@ -915,6 +919,7 @@ const Core = (function () {
 
     const buildings = [], parts = [], roads = [], greens = [], waters = [];
     for (const f of features) {
+      if (!(++z & 255)) yield;
       if (f.c === 'road') {
         const pts = f.rings[0].pts; const l = new Float64Array(pts.length * 2);
         for (let i = 0; i < pts.length; i++) { l[2 * i] = (pts[i][1] - lon0) * kx; l[2 * i + 1] = (pts[i][0] - lat0) * ky; }
@@ -941,7 +946,7 @@ const Core = (function () {
     if (opts.alkis && opts.alkis.length) {
       const AC = 25, ag = new Grid(AC), al = [];
       for (const o of opts.alkis) {
-        let s = 90, n = -90, w = 180, e = -180; for (const r of o.r) for (const p of r) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+        if (!(++z & 255)) yield; let s = 90, n = -90, w = 180, e = -180; for (const r of o.r) for (const p of r) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
         const bb = [(w - lon0) * kx, (s - lat0) * ky, (e - lon0) * kx, (n - lat0) * ky]; ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]);
         al.push({ src: o.r, rings: null, bb, h: o.h > 0 ? o.h : o.a > 0 ? levelsToH(o.a) : 0, meas: o.h > 0 }); if (o.h > 0) measured = true;
       }
@@ -958,7 +963,7 @@ const Core = (function () {
     let nAlkis = 0;
     const fill = (b) => { if (!alkisAt || (b.tagged && !measured)) return; /* only a measured height replaces one from OSM */ const o = alkisFloors(b); if (o && o.h > 0 && (!b.tagged || o.meas)) { b.h = o.h; b.tagged = true; b.alkis = true; } };
     for (const b of buildings) {
-      const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
+      if (!(++z & 63)) yield; const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
       if (!b.tagged) { // covered by parts?
         const c = partGrid.cell; let covered = false;
         for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
@@ -969,13 +974,13 @@ const Core = (function () {
       }
       if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
     }
-    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+    for (const p of parts) { if (!(++z & 63)) yield; if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
 
     // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
     const tr = opts.trees || [], nT = Math.floor(tr.length / 5);
     const tx = new Float64Array(nT), ty = new Float64Array(nT), th = new Float32Array(nT), trad = new Float32Array(nT), tcon = new Uint8Array(nT);
     for (let i = 0; i < nT; i++) {
-      tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
+      if (!(i & 8191)) yield; tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
     }
 
     // edges + indices
@@ -983,8 +988,8 @@ const Core = (function () {
     const ex1 = new Float64Array(nEdges), ey1 = new Float64Array(nEdges), ex2 = new Float64Array(nEdges), ey2 = new Float64Array(nEdges), eh = new Float32Array(nEdges);
     const bgrid = new Grid(100);
     let k = 0;
-    occ.forEach((b, bi) => {
-      bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+    for (let bi = 0; bi < occ.length; bi++) {
+      const b = occ[bi]; if (!(bi & 511)) yield; bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
       for (const r of b.rings) {
         const nn = r.length / 2;
         for (let i = 0; i < nn; i++) {
@@ -993,7 +998,7 @@ const Core = (function () {
           k++;
         }
       }
-    });
+    }
     const cv = opts.cover || [s, w, n, e], [bx0, by0] = proj.toXY(cv[0], cv[1]), [bx1, by1] = proj.toXY(cv[2], cv[3]);
     return {
       proj, occ, buildings: occ, roads, greens, waters, nEdges, ex1, ey1, ex2, ey2, eh, bgrid,
@@ -1047,7 +1052,8 @@ const Core = (function () {
     return best;
   }
   const cellKey = (ix, iy) => (ix + 1e6) * 2e6 + iy + 1e6; // one number for a cell of a fine grid (text would be slower)
-  function candidates(scene, cx, cy, radius, spacing, maxN) {
+  const candidates = (scene, cx, cy, radius, spacing, maxN) => run(candidateSteps(scene, cx, cy, radius, spacing, maxN));
+  function* candidateSteps(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
     const xs = [], ys = [], type = [], name = [], side = [], offs = [], dirs = [];
     const seen = new Set(), q = spacing * 0.6;
@@ -1061,17 +1067,17 @@ const Core = (function () {
     // street's spot inside the junction) is left out. A road with the same name is no other road: one street is often
     // several ways end to end, and a narrow street's pavement spot by the join would otherwise count as on the next one
     const RG = 20, rgrid = new Map(), roads = scene.roads;
-    roads.forEach((r, ri) => { if (r.bridge || PATHS.has(r.hw)) return; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
+    for (let ri = 0; ri < roads.length; ri++) { const r = roads[ri]; if (!(ri & 255)) yield; if (r.bridge || PATHS.has(r.hw)) continue; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
       const x0 = Math.min(p[i], p[i + 2]) - 5, x1 = Math.max(p[i], p[i + 2]) + 5, y0 = Math.min(p[i + 1], p[i + 3]) - 5, y1 = Math.max(p[i + 1], p[i + 3]) + 5;
       if (x0 > cx + radius + 30 || x1 < cx - radius - 30 || y0 > cy + radius + 30 || y1 < cy - radius - 30) continue;
       for (let gx = Math.floor(x0 / RG); gx <= Math.floor(x1 / RG); gx++) for (let gy = Math.floor(y0 / RG); gy <= Math.floor(y1 / RG); gy++) { const k = cellKey(gx, gy); let l = rgrid.get(k); if (!l) rgrid.set(k, l = []); l.push(ri, i); }
-    } });
+    } }
     const onOtherRoad = (x, y, own) => { const l = rgrid.get(cellKey(Math.floor(x / RG), Math.floor(y / RG))); if (!l) return false;
       for (let q = 0; q < l.length; q += 2) { const o = roads[l[q]]; if (l[q] === own || (o.name && o.name === roads[own].name)) continue; const p = o.pts, i = l[q + 1], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, L2 = dx * dx + dy * dy || 1;
         const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), ex = ax + f * dx - x, ey = ay + f * dy - y; if (ex * ex + ey * ey < 25) return true; }
       return false; };
     for (let ri = 0; ri < roads.length; ri++) {
-      const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
+      if (!(ri & 15)) yield; const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
         if (L === 0) continue;
@@ -1097,14 +1103,14 @@ const Core = (function () {
       for (const g of scene.greens) {
         if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
         const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++;
+        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) { yield; for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++; }
       }
       if (cnt <= 1500) break; sg *= 1.4;
     }
     for (const g of scene.greens) {
       if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
       const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); // off: the grid's spacing, for the map
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) { yield; for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); } // off: the grid's spacing, for the map
     }
     let N = xs.length;
     if (N > maxN) { // thin out deterministically
@@ -1129,13 +1135,13 @@ const Core = (function () {
   // Per cell: first the walls that lie in it alone, the tallest first, so that the rest can be passed over at once when one
   // is hidden; then those that reach into other cells too, each with its number, to be measured once.
   const HCELL = 100;
-  function wallsOf(scene) {
-    if (scene.walls) return scene.walls;
+  const wallsOf = (scene) => scene.walls || run(wallSteps(scene));
+  function* wallSteps(scene) {
     const { ex1, ey1, ex2, ey2, eh } = scene, n = ex1.length, c = HCELL, cells = new Map(), K = Grid.prototype.key, size = []; // size: per cell, how many of the first and of the second kind
     const cell = (ix, iy) => { const k = K(ix, iy); let i = cells.get(k); if (i === undefined) { cells.set(k, i = cells.size); size.push(0, 0); } return i; };
     const home = new Int32Array(n), xs = new Int32Array(4 * n); // the wall's only cell, or -1 and the cells it reaches from and to
     for (let i = 0; i < n; i++) {
-      const x0 = Math.floor(Math.min(ex1[i], ex2[i]) / c), x1 = Math.floor(Math.max(ex1[i], ex2[i]) / c), y0 = Math.floor(Math.min(ey1[i], ey2[i]) / c), y1 = Math.floor(Math.max(ey1[i], ey2[i]) / c);
+      if (!(i & 8191)) yield; const x0 = Math.floor(Math.min(ex1[i], ex2[i]) / c), x1 = Math.floor(Math.max(ex1[i], ex2[i]) / c), y0 = Math.floor(Math.min(ey1[i], ey2[i]) / c), y1 = Math.floor(Math.max(ey1[i], ey2[i]) / c);
       if (x0 === x1 && y0 === y1) size[2 * (home[i] = cell(x0, y0))]++;
       else { home[i] = -1; xs[4 * i] = x0; xs[4 * i + 1] = x1; xs[4 * i + 2] = y0; xs[4 * i + 3] = y1; for (let ix = x0; ix <= x1; ix++) for (let iy = y0; iy <= y1; iy++) size[2 * cell(ix, iy) + 1]++; }
     }
@@ -1143,10 +1149,10 @@ const Core = (function () {
     const m = at[size.length], next = at.slice(), xy = new Float64Array(4 * m), h = new Float32Array(m), id = new Int32Array(m);
     const put = (k, i) => { const q = next[k]++; xy[4 * q] = ex1[i]; xy[4 * q + 1] = ey1[i]; xy[4 * q + 2] = ex2[i]; xy[4 * q + 3] = ey2[i]; h[q] = eh[i]; id[q] = i; };
     const runs = []; for (let i = 0; i < n; i++) if (!i || eh[i] !== eh[i - 1]) runs.push(i); // a building's walls follow each other: whole buildings are put in order of height
-    const to = new Map(runs.map((i, r) => [i, r + 1 < runs.length ? runs[r + 1] : n])); runs.sort((p, q) => eh[q] - eh[p]);
-    for (const r of runs) for (let i = r, end = to.get(r); i < end; i++) {
+    const to = new Map(runs.map((i, r) => [i, r + 1 < runs.length ? runs[r + 1] : n])); yield; runs.sort((p, q) => eh[q] - eh[p]); let z = 0;
+    for (const r of runs) { if (!(++z & 1023)) yield; for (let i = r, end = to.get(r); i < end; i++) {
       if (home[i] >= 0) put(2 * home[i], i); else for (let ix = xs[4 * i]; ix <= xs[4 * i + 1]; ix++) for (let iy = xs[4 * i + 2]; iy <= xs[4 * i + 3]; iy++) put(2 * cell(ix, iy) + 1, i);
-    }
+    } }
     return (scene.walls = { n, xy, h, id, at, keys: Float64Array.from(cells.keys()), cells, stamp: new Uint32Array(n), stampId: 0 });
   }
   // which eighth of the compass (0: N–NE, 1: NE–E, … 7: NW–N) the direction (x east, y north) lies in, without trigonometry
@@ -1218,12 +1224,12 @@ const Core = (function () {
   }
 
   // The trees sorted by grid cell in the same way, with the widest crown of each cell.
-  function crownsOf(scene) {
-    const T = scene.trees; if (T.crowns) return T.crowns;
-    const c = HCELL, cells = new Map(), lists = [], K = Grid.prototype.key;
-    for (let i = 0; i < T.n; i++) { const k = K(Math.floor(T.x[i] / c), Math.floor(T.y[i] / c)); let q = cells.get(k); if (q === undefined) { cells.set(k, q = lists.length); lists.push([]); } lists[q].push(i); }
+  const crownsOf = (scene) => scene.trees.crowns || run(crownSteps(scene));
+  function* crownSteps(scene) {
+    const T = scene.trees, c = HCELL, cells = new Map(), lists = [], K = Grid.prototype.key;
+    for (let i = 0; i < T.n; i++) { if (!(i & 4095)) yield; const k = K(Math.floor(T.x[i] / c), Math.floor(T.y[i] / c)); let q = cells.get(k); if (q === undefined) { cells.set(k, q = lists.length); lists.push([]); } lists[q].push(i); }
     const at = new Int32Array(lists.length + 1), wide = new Float32Array(lists.length), xy = new Float64Array(2 * T.n), h = new Float32Array(T.n), r = new Float32Array(T.n), con = new Uint8Array(T.n); let q = 0;
-    lists.forEach((l, k) => { at[k] = q; l.sort((a, b) => T.h[b] - T.h[a]); for (const i of l) { xy[2 * q] = T.x[i]; xy[2 * q + 1] = T.y[i]; h[q] = T.h[i]; r[q] = T.r[i]; con[q++] = T.con[i]; if (T.r[i] > wide[k]) wide[k] = T.r[i]; } }); at[lists.length] = q;
+    for (let k = 0; k < lists.length; k++) { const l = lists[k]; if (!(k & 31)) yield; at[k] = q; l.sort((a, b) => T.h[b] - T.h[a]); for (const i of l) { xy[2 * q] = T.x[i]; xy[2 * q + 1] = T.y[i]; h[q] = T.h[i]; r[q] = T.r[i]; con[q++] = T.con[i]; if (T.r[i] > wide[k]) wide[k] = T.r[i]; } } at[lists.length] = q;
     return (T.crowns = { n: T.n, xy, h, r, con, at, wide, keys: Float64Array.from(cells.keys()), cells });
   }
   const LEAF = new Float64Array(NB), BARE = new Float64Array(NB);
@@ -1325,6 +1331,7 @@ const Core = (function () {
 
   // A scene's walls and trees as flat typed arrays (wallsOf, crownsOf), so it can be copied to a Web Worker cheaply;
   // unpackScene there gives horizonAt and treesAt what they read, and the results are the same.
+  function* indexSteps(sc) { if (!sc.walls) yield* wallSteps(sc); if (!sc.trees.crowns) yield* crownSteps(sc); } // what packScene needs, ahead of it
   function packScene(sc) {
     const plain = (o) => { const c = Object.assign({}, o); delete c.cells; delete c.stamp; return c; };
     return { walls: plain(wallsOf(sc)), trees: { n: sc.trees.n, crowns: plain(crownsOf(sc)) } };
@@ -1410,7 +1417,7 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
+  return { NB, BIN, run, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, buildSteps, indexSteps, candidateSteps, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
 })();
 
 // Magnetic declination from the World Magnetic Model 2025 (NOAA and the British Geological Survey, public domain), valid
@@ -2117,7 +2124,7 @@ async function idb(op, key, val) {
 }
 // the height of a building without one: Settings' in Berlin, outside it the average where the pin is (06-streets.js)
 const defHNow = () => (S.far ? farHeight() : S.defH);
-function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.sceneVer = (S.sceneVer || 0) + 1; }
+function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.paintVer = S.sceneVer = (S.sceneVer || 0) + 1; } // (paintVer: the scene the map's pictures were drawn from; one grown beyond the view (07-grow.js) leaves them as they are)
 // the scene and its spots are drawn on the map only in the projection they were built in (Berlin's, for the app's own data)
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
@@ -2194,8 +2201,8 @@ async function fetchJSON(url, opts, ms) {
 const tileKey = (lat, lon) => { const g = S.baked.tile; return Math.floor((lat - g.s0) / g.dlat) + '_' + Math.floor((lon - g.w0) / g.dlon); };
 function inBaked(lat, lon) { return !!S.baked && S.bundled.has(tileKey(lat, lon)); }
 function inRegion(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); } // the app has map data there
-function tilesAround() { // tile keys with data under the search circle plus the 600 m skyline margin
-  const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, S.radius), keys = [];
+function tilesAround(r = S.radius) { // tile keys with data under the search circle (or one of r metres) plus the 600 m skyline margin
+  const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, r), keys = [];
   const gi = g.i0 || 0, gj = g.j0 || 0, i0 = Math.max(gi, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(gi + g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
   const j0 = Math.max(gj, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(gj + g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (S.haveSet.has(i + '_' + j)) keys.push(i + '_' + j);
@@ -2348,7 +2355,7 @@ async function getTile(k) {
 }
 async function loadBaked(runId) {
   if (S.packReady) await Promise.race([S.packReady, new Promise((r) => setTimeout(r, 4000))]); // the districts already on the device (storage that never answers must not block the search)
-  const B = S.baked, g = B.tile;
+  const B = S.baked;
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
@@ -2362,7 +2369,7 @@ async function loadBaked(runId) {
     catch (e) { packsChanged(); setStatus(TX('Download failed: ', 'Download fehlgeschlagen: ') + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? TX(' Check the connection and try again.', ' Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
     if (runId !== S.runId) return false;
   }
-  const { i0, i1, j0, j1 } = around, key = keys.join(',');
+  const key = keys.join(',');
   // a district being downloaded or updated (from Settings or the update banner) is waited for: its tiles are being
   // rewritten, and reading them now could mix old and new
   const busy = [...DL.entries()].map(([id, d]) => [B.packs.find((q) => q.id === id), d]).filter(([p]) => p && p.tiles.some((k) => keys.includes(k)));
@@ -2382,16 +2389,20 @@ async function loadBaked(runId) {
     return false;
   }
   if (runId !== S.runId) return false;
-  const seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
+  const d = Core.run(tileSteps(tiles, around));
+  setStatus('', 0.05); await tick();
+  adoptFeatures(d.features, TX('map data (', 'Kartendaten (') + B.built + ')', false, Object.assign(d, { bakedKey: key }));
+  return true;
+}
+// the tiles of tilesAround put together, each building and street once; in steps, as in the engine (core.js)
+function* tileSteps(tiles, { i0, i1, j0, j1 }) {
+  const g = S.baked.tile, seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
   for (const t of tiles) {
-    for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
+    yield; for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
     for (const a of t.a) if (!seenA.has(a.id)) { seenA.add(a.id); alkis.push(a); }
     for (let k = 0; k < t.t.length; k++) trees.push(t.t[k]);
   }
-  const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
-  setStatus('', 0.05); await tick();
-  adoptFeatures(features, TX('map data (', 'Kartendaten (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
-  return true;
+  return { features, alkis, trees, cover: [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon] };
 }
 // Settings: every district with its size, and download / remove
 function renderPacks() {
@@ -2675,8 +2686,8 @@ $('mapFar').onchange = () => setStreets($('mapFar').checked);
 $('mapYes').onclick = () => setStreets(true); $('mapNo').onclick = () => setStreets(false);
 // ---- for a search ----
 // The buildings, streets and parks under the search circle and the 600 m the skylines reach, from zoom 14
-function farCut() { // the box, the tiles over it, and the name of the data cut to it
-  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb));
+function farCut(r = S.radius) { // the box, the tiles over it, and the name of the data cut to it
+  const bb = bboxFor(S.lat, S.lon, r), keys = farWhole(farKeys(14, bb));
   return { bb, keys, key: 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(',') };
 }
 async function loadFar(runId) {
@@ -2691,10 +2702,20 @@ async function loadFar(runId) {
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
   catch (e) { if (runId === S.runId) setStatus(TX('Could not load the streets and buildings: ', 'Straßen und Gebäude konnten nicht geladen werden: ') + e.message + (/HTTP|fetch|network/i.test(e.message) ? TX('. Check the connection and try again.', '. Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
   if (runId !== S.runId) return false;
-  const features = [], lon0 = (bb[1] + bb[3]) / 2; // what reaches into the circle and its margin (whole squares come), unpacked
+  const features = Core.run(farSteps(tiles, bb));
+  if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
+  setStatus('', 0.05); await tick();
+  S.farH = farHeightOf(features, bb);
+  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
+  return true;
+}
+// what of these tiles reaches into the box (whole squares come), unpacked; in steps, as in the engine (core.js)
+function* farSteps(tiles, bb) {
+  const features = [], lon0 = (bb[1] + bb[3]) / 2;
   for (const t of tiles) {
     const P = t.p, X = P.pts;
     for (let i = 0; i < P.n; i++) {
+      if (!(i & 255)) yield;
       if (!FM_SCENE.has(P.cls[i])) continue;
       const k0 = P.ring[P.feat[i]], k1 = P.ring[P.feat[i] + 1], d = Math.round((lon0 - X[2 * k0 + 1]) / 360) * 360; // across the 180° meridian: next to the pin
       let s = 90, w = 1e9, n = -90, e = -1e9; for (let k = k0; k < k1; k++) { const la = X[2 * k], lo = X[2 * k + 1] + d; if (la < s) s = la; if (la > n) n = la; if (lo < w) w = lo; if (lo > e) e = lo; }
@@ -2703,11 +2724,7 @@ async function loadFar(runId) {
       features.push(f);
     }
   }
-  if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
-  setStatus('', 0.05); await tick();
-  S.farH = farHeightOf(features, bb);
-  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
-  return true;
+  return features;
 }
 // ---------- compute ----------
 $('go').onclick = () => runAll();
@@ -2741,6 +2758,7 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     setStatus(''); modeChips(); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
     if (S.meet && !S.pending) meetSpot(); // a shared meeting point: its spot, at its time (15-share.js)
     if (cafe && CAFE.want && isSun()) await cafeOn(id); // the terraces were open: here too
+    growSoon(); // (07-grow.js)
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
 }
@@ -2761,7 +2779,7 @@ function edgesOf(sc, cand) {
 // search's work, and each spot is independent, so it runs in Web Workers (several cores, and the page stays free to
 // scroll and pan). Each worker gets the scene once, packed into typed arrays, then takes chunks of spots in turn.
 // Without workers (or if one fails) the page does it itself, in slices of 30 ms. The results are the same either way.
-const SKW = { pool: null, failed: false, off: false, ver: -1, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
+const SKW = { pool: null, failed: false, off: false, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) SKW.shown = performance.now(); }); // for the watchdog below
 function skyPool() {
   if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
@@ -2782,21 +2800,23 @@ function skyPool() {
     };
     const url = URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
     const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); // leave a core for the page
-    SKW.pool = Array.from({ length: n }, () => new Worker(url)); SKW.ver = -1;
+    SKW.pool = Array.from({ length: n }, () => new Worker(url));
   } catch (e) { SKW.failed = true; SKW.pool = null; }
   return SKW.pool;
 }
-function skyWorkers(pool, sc, cand, hor, horL, id) {
+// quiet: for the area growing in the background (07-grow.js): no progress shown, and at most half the workers, in small
+// pieces, so that a new search gets them at once
+function skyWorkers(all, sc, cand, hor, horL, id, quiet) {
   if (SKW.cancel) SKW.cancel(false); // an older search still waiting: it is over
   return new Promise((res, rej) => {
-    const gen = ++SKW.gen, CH = 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
+    const pool = quiet ? all.slice(0, Math.ceil(all.length / 2)) : all, gen = ++SKW.gen, CH = quiet ? 16 : 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
     // watchdog: no progress for 15 s while the app is on screen (a phone pauses an app in the background, workers too,
     // and needs a moment to catch up when it comes back): the workers are given up and the page does the work
-    let dog = 0; const quiet = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? quiet() : fail(new Error('workers not answering'))), SKW.wait); };
-    const fail = (err) => { SKW.failed = true; pool.forEach((x) => x.terminate()); if (SKW.pool === pool) SKW.pool = null; finish(null, err); };
+    let dog = 0; const alive = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? alive() : fail(new Error('workers not answering'))), SKW.wait); };
+    const fail = (err) => { SKW.failed = true; all.forEach((x) => x.terminate()); if (SKW.pool === all) SKW.pool = null; finish(null, err); };
     const finish = (v, err) => { if (over) return; over = true; clearTimeout(dog); if (SKW.cancel === finish) SKW.cancel = null; if (err) rej(err); else res(v); };
-    SKW.cancel = finish; quiet();
-    try { if (SKW.ver !== S.sceneVer) { const p = Core.packScene(sc); pool.forEach((w) => w.postMessage({ scene: p })); SKW.ver = S.sceneVer; } }
+    SKW.cancel = finish; alive();
+    try { let p = null; for (const w of pool) if (w._ver !== S.sceneVer) { w.postMessage({ scene: p || (p = Core.packScene(sc)) }); w._ver = S.sceneVer; } }
     catch (e) { fail(e); return; } // a scene that cannot be sent: the page does it
     const send = (w) => { if (next >= total) return; const a = next++ * CH, b = Math.min(cand.n, a + CH); w.postMessage({ gen, from: a, xs: cand.x.slice(a, b), ys: cand.y.slice(a, b), eye: S.eye, Rh: 600, trees: !!horL }); };
     pool.forEach((w) => {
@@ -2804,12 +2824,12 @@ function skyWorkers(pool, sc, cand, hor, horL, id) {
         const d = e.data; if (d.gen !== gen || over) return; // a chunk of an older search
         hor.set(d.hor, d.from * NB); if (horL) horL.set(d.horL, d.from * NB);
         if (id !== S.runId) return finish(false);
-        done++; quiet(); setStatus('', 0.05 + 0.9 * done / total);
+        done++; alive(); if (!quiet) setStatus('', 0.05 + 0.9 * done / total);
         if (done === total) finish(true); else send(w);
       };
       w.onerror = (e) => { e.preventDefault(); fail(new Error('worker failed')); };
     });
-    try { pool.forEach((w) => { send(w); send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
+    try { pool.forEach((w) => { send(w); if (!quiet) send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
   });
 }
 async function skylines(sc, cand, id) {
@@ -2837,7 +2857,7 @@ function defaultTimeIdx(track, vis) {
   // another night or day: the moment when most spots see the moon (or are in the sun)
   if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && (isSun() || track.salt[k] < -6)) ma = k; return ma; }
   let best = -1, bestV = -1; // step where most spots see the moon (dark only) or are in the sun
-  for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
+  for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < coreN(); i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
   if (best >= 0) return best;
   let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma]) ma = k; return ma;
 }
@@ -2864,7 +2884,7 @@ async function computeNights() {
   const pin = !S.hor, gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
   if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; }
   for (let j = 0; j < 14; j++) {
-    const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : S.cand, hor, dark, Bd().disc);
+    const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : { n: coreN() }, hor, dark, Bd().disc);
     let best = 0, bi = 0; for (let i = 0; i < mins.length; i++) if (mins[i] > best) { best = mins[i]; bi = i; }
     const see = best ? Core.visibility(tr, ONE, hor.subarray(bi * NB, (bi + 1) * NB), dark, Bd().disc).clr : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }
@@ -2886,6 +2906,80 @@ function upShort(track) {
   return a === 0 && b === last ? TX('up all night', 'ganze Nacht') : a === 0 ? TX('until ', 'bis ') + hm(b) : b === last ? TX('from ', 'ab ') + hm(a) : hm(a) + '–' + hm(b); // up until it sets, from when it rises
 }
 
+// ---------- the area grows in the background ----------
+// Once a search is done and the page is at rest, the spots go on beyond its circle, ring by ring, up to GROW.add metres
+// further: their light joins the map, and they can be tapped like any other. The answer, the best spots and the coming
+// nights stay with the circle that was asked for, so nothing changes while somebody reads it; only where the circle has
+// no spot to offer do they look at the wider area. The first S.cand.core spots are the circle's, the rest the rings'.
+// It must never be felt. The skylines are worked out in the workers, by half of them at most. What the page has to do
+// itself (a bigger scene, the spots' places) comes in slices of GROW.slice ms with a pause after each, and stops while
+// somebody touches, scrolls or types, while another tab is open, or while anything else is being worked out. A new search,
+// place, setting or the cafés end it. It asks for nothing: only map data that is on the device already is used (built in,
+// downloaded, or kept from before), and without workers, or in the browser's data-saver mode, it does less or nothing.
+const GROW = { add: 500, step: 100, max: 10000, slice: 6, rest: 400, touch: -1e9, gen: 0, state: '', off: false }; // (max: spots in all, for memory and quick steps of the time)
+['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'scroll', 'input'].forEach((t) => window.addEventListener(t, () => { GROW.touch = performance.now(); }, { passive: true, capture: true }));
+const coreN = () => S.cand.core || S.cand.n; // how many of the spots are the circle's own
+const atRest = () => !document.hidden && onTab('map') && !gestureOn && !S.busy && !!S.nights && !DL.size && performance.now() - GROW.touch > GROW.rest;
+function growSoon() { const gen = ++GROW.gen; GROW.state = 'waiting'; setTimeout(() => { if (gen === GROW.gen) grow(gen).catch(() => {}).then(() => { if (gen === GROW.gen) GROW.state = 'done'; }); }, 500); } // (whatever goes wrong, the search's own result stands)
+// how far it can go with what is on the device: { r, and what to load for it, if anything }
+function growTarget() {
+  const save = navigator.connection && navigator.connection.saveData;
+  for (let r = S.radius + GROW.add; r > S.radius; r -= GROW.step) {
+    if (coversArea(r - S.radius + (S.bakedKey ? 600 : 0))) return { r }; // (as in dataFits)
+    if (!S.bakedKey || S.bakedKey === 'old' || save) continue;
+    if (S.far) { const c = farCut(r), kept = farKept(); if (c.keys.length && c.keys.every((k) => kept[k])) return { r, far: c, key: c.key }; continue; }
+    const a = tilesAround(r), key = a.keys.join(','); if (key === S.bakedKey) return { r }; // the edge of the region: there is no more
+    if (a.keys.length && a.keys.every((k) => S.local.has(k))) return { r, around: a, key };
+  }
+  return null;
+}
+GROW.target = growTarget; // (for the tests)
+async function grow(gen) {
+  if (GROW.off || !S.cand || !S.vis || S.cafe || S.pending || !skyPool()) return;
+  const id = S.runId; let cur = S.cand;
+  const ok = () => gen === GROW.gen && id === S.runId && S.cand === cur && !S.pending && !S.cafe && S.terrVer === TERR.ver;
+  const calm = () => new Promise((res) => { const f = () => (!ok() || atRest() ? res(ok()) : setTimeout(f, 150)); setTimeout(f, 4); });
+  const slices = async (g) => { for (;;) { if (!(await calm())) return null; const end = performance.now() + GROW.slice; let r; do r = g.next(); while (!r.done && performance.now() < end); if (r.done) return r.value; } };
+  if (!(await calm())) return; const to = growTarget(), from = cur.reach || S.radius; if (!to || to.r <= from) return;
+  GROW.state = 'growing';
+  if (to.key) { // a bigger scene, in place of the search's: the same heights, more of the city
+    const was = S.bakedKey, tiles = []; for (const k of to.far ? to.far.keys : to.around.keys) { if (!(await calm())) return; tiles.push(await (to.far ? farTile(k) : getTile(k))); }
+    const d = to.far ? { features: await slices(farSteps(tiles, to.far.bb)), alkis: null, trees: null, cover: to.far.bb } : await slices(tileSteps(tiles, to.around)); if (!d || !d.features) return;
+    const h = S.sceneH, sc = await slices(Core.buildSteps(d.features, { defaultHeight: h, alkis: d.alkis, trees: d.trees, cover: d.cover, lat0: MP.lat0, lon0: MP.lon0 })); if (!sc) return;
+    await slices(Core.indexSteps(sc)); if (!(await calm()) || S.bakedKey !== was || S.sceneH !== h || !sceneOK() || sc.proj.lat0 !== MP.lat0 || sc.proj.lon0 !== MP.lon0) return;
+    const V = S.view, w = mapCv.clientWidth / 2 / V.scale, t = parseFloat(mapCv.style.height) / 2 / V.scale, c = S.scene.cover, inView = !(V.cx - w > c[0] && V.cx + w < c[2] && V.cy - t > c[1] && V.cy + t < c[3]);
+    Object.assign(S, d, { scene: sc, bakedKey: to.key, sceneVer: S.sceneVer + 1 }); if (inView) S.paintVer = S.sceneVer; dataInfo(); // (nothing new in view: the map's pictures stand)
+  }
+  // the spots beyond the circle, the nearest first; as thinly spread as the circle's, if those had to be thinned out
+  const sc = S.scene, [cx, cy] = S.cxy, all = await slices(Core.candidateSteps(sc, cx, cy, to.r, S.spacing, 1e9)); if (!all) return;
+  const core = cur.core || cur.n, n0 = cur.n, dist = new Float64Array(all.n); let ring = [], inside = 0;
+  for (let i = 0; i < all.n; i++) { dist[i] = Math.hypot(all.x[i] - cx, all.y[i] - cy); if (dist[i] > from) ring.push(i); if (dist[i] <= S.radius) inside++; }
+  if (cur.thinned && core < inside) ring = Array.from({ length: Math.floor(ring.length * core / inside) }, (_, j) => ring[Math.floor(j * inside / core)]);
+  ring.sort((a, b) => dist[a] - dist[b]); ring.length = Math.min(ring.length, Math.max(0, GROW.max - n0)); if (!ring.length) return;
+  const N = n0 + ring.length, leaf = !!S.horLeaf || sc.trees.n > 0, more = (a, b) => { const o = new a.constructor(N); o.set(a.subarray(0, n0)); ring.forEach((i, j) => { o[n0 + j] = b[i]; }); return o; };
+  const C = { x: more(cur.x, all.x), y: more(cur.y, all.y), type: more(cur.type, all.type), name: cur.name.slice(0, n0).concat(ring.map((i) => all.name[i])), side: more(cur.side, all.side), off: more(cur.off, all.off), dir: more(cur.dir, all.dir), thinned: cur.thinned };
+  // the skylines of all of them, in one piece each; the circle's are copied over as they are
+  if (!(await calm())) return; const hb = new Float32Array(N * NB); hb.set(S.horBare.subarray(0, n0 * NB));
+  if (!(await calm())) return; const hl = leaf ? new Float32Array(N * NB) : null; if (hl) hl.set((S.horLeaf || S.horBare).subarray(0, n0 * NB));
+  let a = n0;
+  for (let r = from + GROW.step; a < N; r += GROW.step) {
+    let b = a; while (b < N && dist[ring[b - n0]] <= r) b++; if (b === a) continue;
+    const part = { n: b - a, x: C.x.subarray(a, b), y: C.y.subarray(a, b) }, pb = hb.subarray(a * NB, b * NB), pl = hl && hl.subarray(a * NB, b * NB), pool = skyPool();
+    if (!(await calm()) || !pool || !(await skyWorkers(pool, sc, part, pb, pl, id, true)) || !(await calm())) return;
+    mergeTerrain(pb, part.n); mergeTerrain(pl, part.n); const edge = edgesOf(sc, part);
+    if (!(await calm())) return;
+    growBy(Object.assign({}, C, { n: b, core, reach: r }), hb, hl, edge, a); cur = S.cand; a = b;
+  }
+}
+// the spots from n0 on join the results
+function growBy(C, hb, hl, edge, n0) {
+  const m = C.n - n0, was = S.vis, tr = S.track, join = (p, q) => { const o = new p.constructor(p.length + q.length); o.set(p); o.set(q, p.length); return o; };
+  C.grew = S.cand._id; Object.assign(S, { cand: C, horBare: hb, horLeaf: hl, edge: join(S.edge, edge) }); S.hor = horFor(S.date); S.leafNow = !!hl && S.hor === hl;
+  const v = Core.visibility(tr, { n: m }, S.hor.subarray(n0 * NB, C.n * NB), !isSun() && S.dark, Bd().disc);
+  S.vis = { clr: join(was.clr, v.clr), mins: join(was.mins, v.mins), longest: join(was.longest, v.longest), first: join(was.first, v.first), last: join(was.last, v.last), active: was.active, S: was.S };
+  const has = was._ans && was._ans.spot && was._ans.spot.i < C.core; if (has) S.vis._ans = was._ans; // (the circle's answer stands)
+  drawMap(); if (!has) renderAnswer(); if (!$('top').querySelector('.it')) renderTop();
+}
 // ---------- moon summary + timeline ----------
 function renderMoonSummary() {
   const tr = S.track; if (!tr) return;
@@ -3030,7 +3124,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
+  const dpr = mapCv.width / W, key = S.paintVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -3132,9 +3226,9 @@ function drawPoints(c, W, H, V) {
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
 // What the time does not change is kept from one step of the timeline to the next (LIT, for one view of one result): which
-// spot is nearest to each cell, the parks' weights, and the buildings.
+// spot is nearest to each cell, the parks' weights, and the buildings. Spots that join a result (07-grow.js) are added to it.
 const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'), wallCv = document.createElement('canvas'); let light = null, resId = 0;
-const LIT = { key: '', near: null, sw: null, reach: null, spots: null };
+const LIT = { key: '', n: 0, near: null, wd: null, sw: null, reach: null, spots: null, walls: '' };
 // Blurs the field a (w × h cells) to round off its grid: a Gaussian of 0.9 cells, along the rows and
 // then down the columns. Beyond the edge the field goes on as it ends there, so the map's rim is not darker. Done on the
 // cells, before they are drawn up to the screen: far fewer than pixels, and it works where a canvas has no blur filter.
@@ -3176,7 +3270,7 @@ function lightOf(i) { // 0 (dark) … 1 (brightest)
 function drawLight(c, W, H, V) {
   const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
   if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
-  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
+  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.paintVer].join('|'), L = lightCv;
   const dim = S.mode === 'now' && overcast(cloudAt(tr.t[S.tIdx])) ? 0.35 : 1; // overcast: the spots keep their line of sight, but the light is dimmed
   const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = dim; c.drawImage(L, x, y, w, h); c.restore(); };
   if (light && light.key === key) {
@@ -3189,15 +3283,15 @@ function drawLight(c, W, H, V) {
   // counting most, so a lit part of a park stays lit until a dark point says otherwise. Where both reach, the street
   // or path decides.
   const CS = 2, GW = Math.ceil(W / CS) + 1, GH = Math.ceil(H / CS) + 1, N = GW * GH;
-  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180, viewKey = [C._id, S.sceneVer, W, H, dpr, V.cx, V.cy, sc, sp].join('|'), fresh = LIT.key !== viewKey;
-  if (fresh) Object.assign(LIT, { key: viewKey, near: new Int32Array(N).fill(-1), sw: new Float32Array(N), reach: new Float32Array(N), spots: [] });
-  const wd = fresh ? new Float32Array(N).fill(1) : null, swv = new Float32Array(N), { near, sw, reach } = LIT, count = fresh ? C.n : LIT.spots.length;
-  for (let z = 0; z < count; z++) { // every spot for a new view; after that only the parks' lit ones
-    const i = fresh ? z : LIT.spots[z], val = lightOf(i); if (!fresh && !val) continue;
+  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180, view = '|' + [W, H, dpr, V.cx, V.cy, sc, sp].join('|'), fresh = LIT.key !== C._id + view && !(C.grew && LIT.key === C.grew + view), wallKey = S.paintVer + view;
+  if (fresh) Object.assign(LIT, { n: 0, near: new Int32Array(N).fill(-1), wd: new Float32Array(N).fill(1), sw: new Float32Array(N), reach: new Float32Array(N), spots: [] });
+  const swv = new Float32Array(N), { near, wd, sw, reach } = LIT, old = LIT.spots.length, count = old + C.n - LIT.n, n0 = LIT.n; LIT.key = C._id + view; LIT.n = C.n;
+  for (let z = 0; z < count; z++) { // the parks' lit ones among the spots it knows, and every new one (all of them for a new view)
+    const add = z >= old, i = add ? n0 + z - old : LIT.spots[z], val = lightOf(i); if (!add && !val) continue;
     const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
     const px = (C.x[i] - V.cx) * sc + W / 2, py = H / 2 - (C.y[i] - V.cy) * sc, R = Math.max(aL, aC) * sc + CS;
     if (px < -R || py < -R || px > W + R || py > H + R) continue;
-    if (fresh && !way) LIT.spots.push(i);
+    if (add && !way) LIT.spots.push(i);
     const ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
     const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
     const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
@@ -3207,7 +3301,7 @@ function drawLight(c, W, H, V) {
         const dx = (gx * CS - px) / sc, u = (dx * ux + dy * uy) * iL, v = (dx * uy - dy * ux) * iC, q = gy * GW + gx;
         if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; near[q] = i; } continue; } // u^8: square ends, an even band
         const d2 = u * u + v * v; if (d2 >= 1) continue;
-        const k = 1 - d2, w = k * k * k / (d2 + 0.03); swv[q] += w * val; if (fresh) { sw[q] += w; if (k > reach[q]) reach[q] = k; }
+        const k = 1 - d2, w = k * k * k / (d2 + 0.03); swv[q] += w * val; if (add) { sw[q] += w; if (k > reach[q]) reach[q] = k; }
       }
     }
   }
@@ -3231,7 +3325,7 @@ function drawLight(c, W, H, V) {
   h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr);
   // buildings stay dark
   const sx = (x) => (x - V.cx) * sc + W / 2, sy = (y) => H / 2 - (y - V.cy) * sc;
-  if (fresh) { const w = sizeCanvas(wallCv, L.width, L.height); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, L.width, L.height); w.setTransform(dpr, 0, 0, dpr, 0, 0); w.fillStyle = '#000'; walls(w); }
+  if (LIT.walls !== wallKey) { LIT.walls = wallKey; const w = sizeCanvas(wallCv, L.width, L.height); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, L.width, L.height); w.setTransform(dpr, 0, 0, dpr, 0, 0); w.fillStyle = '#000'; walls(w); }
   h.drawImage(wallCv, 0, 0);
   function walls(h) {
     if (S.scene) for (const o of S.scene.occ) {
@@ -3429,7 +3523,7 @@ function drawMap() {
     else if (S.cand && S.vis && sc && tr.alt[k] > 0) sight = { x: sx(S.cand.x[S.sel]), y: sy(S.cand.y[S.sel]), ok: S.vis.clr[S.sel * tr.n + k] > 0 };
   }
   if (S.cand && S.vis && S.track && sc) {
-    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
+    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n && !(m && i >= coreN()); i++) if (a[i] > m) m = a[i]; S.maxVal = m; } // (measured by the circle's own, so its light stays as it is while the area grows)
     const rad = 5; if (S.cafe) { /* over the names, below */ } else if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     if (sight) sightLine(c, sight, W, H); drawNames(c, W, H, V); if (S.cafe) drawCafes(c, W, H, V); // (15-cafes.js)
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)
@@ -3769,7 +3863,7 @@ function renderTop() {
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
   else score = (i) => v.mins[i];
   const sc = new Float64Array(N), idx = []; // each spot scored once (scoring inside the sort ran it ~25 times per spot)
-  for (let i = 0; i < N; i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); }
+  for (let i = 0; i < N && !(idx.length && i >= coreN()); i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); } // (the wider area's only when the circle has none: 07-grow.js)
   idx.sort((a, b) => sc[b] - sc[a]);
   const out = [];
   const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'], names = new Set(); // one entry per street, park or label shown ("Path near …" twice reads as a duplicate)
@@ -4874,15 +4968,15 @@ function answerSpot() {
   if (v._ans && v._ans.key === key) return v._ans;
   const up = new Uint8Array(n), fine = new Uint8Array(n); let any = false;
   for (let k = k0; k < n; k++) if (v.active[k] && tr.alt[k] > Bd().disc) { up[k] = 1; any = true; fine[k] = badSky(cloudAt(tr.t[k])) ? 0 : 1; }
-  const pick = (use) => {
-    const len = new Int32Array(C.n), from = new Int32Array(C.n), cap = ANS_CAP / tr.stepMin; let top = 0;
-    for (let i = 0; i < C.n; i++) {
+  const pick = (use, n1 = coreN()) => { // among the circle's spots, or if none will do, those of the wider area (07-grow.js)
+    const len = new Int32Array(n1), from = new Int32Array(n1), cap = ANS_CAP / tr.stepMin; let top = 0;
+    for (let i = 0; i < n1; i++) {
       if (S.edge[i]) continue; const row = i * n; let run = 0;
       for (let k = k0; k < n; k++) { if (use[k] && v.clr[row + k] > 0) { if (++run > len[i]) { len[i] = run; from[i] = k - run + 1; } } else run = 0; }
       top = Math.max(top, Math.min(cap, len[i]));
     }
-    if (top * tr.stepMin < ANS_MIN) return null;
-    let best = -1, bd = Infinity; for (let i = 0; i < C.n; i++) if (Math.min(cap, len[i]) >= ANS_SHARE * top) { const d = Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]); if (d < bd) { bd = d; best = i; } }
+    if (top * tr.stepMin < ANS_MIN) return n1 < C.n ? pick(use, C.n) : null;
+    let best = -1, bd = Infinity; for (let i = 0; i < n1; i++) if (Math.min(cap, len[i]) >= ANS_SHARE * top) { const d = Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]); if (d < bd) { bd = d; best = i; } }
     return { i: best, a: from[best], b: from[best] + len[best] - 1, d: bd };
   };
   const spot = any ? pick(fine) : null;
@@ -5025,7 +5119,7 @@ async function cafeOn(id) {
 // back to the search's own spots
 function cafeOff() {
   const s = CAFE.spots; cafeDrop(); if (!s || !S.cand) return;
-  Object.assign(S, { cand: s.cand, horBare: s.horBare, horLeaf: s.horLeaf, edge: s.edge, sel: -1, nights: null, mode: s.mode }); compassStop(); modeChips(); refreshNight();
+  Object.assign(S, { cand: s.cand, horBare: s.horBare, horLeaf: s.horLeaf, edge: s.edge, sel: -1, nights: null, mode: s.mode }); compassStop(); modeChips(); refreshNight(); growSoon();
 }
 function cafeDrop() { S.cafe = CAFE.want = false; CAFE.spots = null; } // the results are going anyway (a new search, a new place)
 // how long each terrace stays in the sun from the chosen time on (minutes, 0 in the shade)
@@ -5555,7 +5649,7 @@ async function loadIndex() {
   const saved = await race(idb('get', 'features'), 3000);
   if (saved && saved.features) { try { adoptFeatures(saved.features, saved.source + TX(' (saved ', ' (gespeichert am ') + new Date(saved.saved).toLocaleDateString(LOCALE) + ')', false, saved); centreOnData(); setStatus(TX('Using the data saved from last time.', 'Die zuletzt gespeicherten Daten werden verwendet.')); } catch (e) { /* ignore */ } }
 })();
-window.__S = S; window.__ev = { rareLine, terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts
+window.__S = S; window.__ev = { rareLine, grow: GROW, terr: TERR, tw: TW, fm: FM, fw: FW, farRead, farHeight, farKeys, farGroup, farNameKeys, farStreets, joinLines, farFailed, farRetry, dlw: DLW, setCenter, legend3, farHeightOf, placeHor, evHor: () => EV.hor, evHv: () => EV.hv, terrainAt, terrainUpdate, cloudGrid, place: PLACE, world: WORLD, mp: MP, glow: GLOW, skyEstimate, skyClass, townNear, placeFollow, dataHere, decl, nightWindow, dayWindow, panoCentre, trackFor, v3: V3, skyNow, skycat: SKYCAT, lunarEclipse, solarEclipse, list: () => EV.list, liveTick, meteors, meteorsSoon, meteorsFor, bestTime, select, drawMap, showTab, dev: DEV, skw: SKW, names: NAMES, cafe: CAFE, meetFrom, meetHash, answerSpot, longestRun, share: SHR }; // for the test scripts
 // ---------- the web app ----------
 // On the website (not inside the Android app) the page is an installable web app: a service worker (sw.js, next to the
 // page on the published site) keeps the app and the map tiles it has used for offline use. On an iPhone or iPad there is

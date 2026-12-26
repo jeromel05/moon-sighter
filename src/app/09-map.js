@@ -7,7 +7,7 @@ let base = null, gestureOn = false, gestureT = 0, mapQueued = false; const dimCv
 function scheduleMap() { if (mapQueued) return; mapQueued = true; requestAnimationFrame(() => { mapQueued = false; drawMap(); }); }
 function gesture() { gestureOn = true; clearTimeout(gestureT); gestureT = setTimeout(() => { gestureOn = false; drawMap(); }, 180); }
 function drawBase(c, W, H, sc, V) {
-  const dpr = mapCv.width / W, key = S.sceneVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
+  const dpr = mapCv.width / W, key = S.paintVer + '|' + !!OV + '|' + S.packVer + '|' + W + '|' + H + '|' + dpr + '|' + MP.ver + '|' + (WORLD.ver || 0) + '|' + !!sc + '|' + FM.ver + '|' + FM.ok + '|' + !!S.baked + '|' + !!S.noTiles;
   const same = base && base.key === key;
   if (same && base.cx === V.cx && base.cy === V.cy && base.scale === V.scale) { c.drawImage(base.cv, 0, 0, W, H); return; }
   if (same && gestureOn) { const k = V.scale / base.scale; c.drawImage(base.cv, W / 2 - W / 2 * k + (base.cx - V.cx) * V.scale, H / 2 - H / 2 * k - (base.cy - V.cy) * V.scale, W * k, H * k); return; }
@@ -109,9 +109,9 @@ function drawPoints(c, W, H, V) {
 // smoothly, the buildings are blacked out at full resolution so their edges stay crisp, and it is screened onto the
 // map: shade is just the map. Cached per result and view like the base map, and moved during pan and zoom gestures.
 // What the time does not change is kept from one step of the timeline to the next (LIT, for one view of one result): which
-// spot is nearest to each cell, the parks' weights, and the buildings.
+// spot is nearest to each cell, the parks' weights, and the buildings. Spots that join a result (07-grow.js) are added to it.
 const lightCv = document.createElement('canvas'), fieldCv = document.createElement('canvas'), wallCv = document.createElement('canvas'); let light = null, resId = 0;
-const LIT = { key: '', near: null, sw: null, reach: null, spots: null };
+const LIT = { key: '', n: 0, near: null, wd: null, sw: null, reach: null, spots: null, walls: '' };
 // Blurs the field a (w × h cells) to round off its grid: a Gaussian of 0.9 cells, along the rows and
 // then down the columns. Beyond the edge the field goes on as it ends there, so the map's rim is not darker. Done on the
 // cells, before they are drawn up to the screen: far fewer than pixels, and it works where a canvas has no blur filter.
@@ -153,7 +153,7 @@ function lightOf(i) { // 0 (dark) … 1 (brightest)
 function drawLight(c, W, H, V) {
   const C = S.cand, dpr = mapCv.width / W, tr = S.track; if (!C._id) C._id = ++resId; if (!S.vis._id) S.vis._id = ++resId;
   if (S.mode === 'now' && tr.alt[S.tIdx] <= Bd().disc) return; // down: nothing lit
-  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.sceneVer].join('|'), L = lightCv;
+  const key = [C._id, S.vis._id, S.mode, S.tIdx, S.body, S.maxVal, W, H, dpr, S.paintVer].join('|'), L = lightCv;
   const dim = S.mode === 'now' && overcast(cloudAt(tr.t[S.tIdx])) ? 0.35 : 1; // overcast: the spots keep their line of sight, but the light is dimmed
   const put = (x, y, w, h) => { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = dim; c.drawImage(L, x, y, w, h); c.restore(); };
   if (light && light.key === key) {
@@ -166,15 +166,15 @@ function drawLight(c, W, H, V) {
   // counting most, so a lit part of a park stays lit until a dark point says otherwise. Where both reach, the street
   // or path decides.
   const CS = 2, GW = Math.ceil(W / CS) + 1, GH = Math.ceil(H / CS) + 1, N = GW * GH;
-  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180, viewKey = [C._id, S.sceneVer, W, H, dpr, V.cx, V.cy, sc, sp].join('|'), fresh = LIT.key !== viewKey;
-  if (fresh) Object.assign(LIT, { key: viewKey, near: new Int32Array(N).fill(-1), sw: new Float32Array(N), reach: new Float32Array(N), spots: [] });
-  const wd = fresh ? new Float32Array(N).fill(1) : null, swv = new Float32Array(N), { near, sw, reach } = LIT, count = fresh ? C.n : LIT.spots.length;
-  for (let z = 0; z < count; z++) { // every spot for a new view; after that only the parks' lit ones
-    const i = fresh ? z : LIT.spots[z], val = lightOf(i); if (!fresh && !val) continue;
+  const sc = V.scale, sp = S.spacing, RD = Math.PI / 180, view = '|' + [W, H, dpr, V.cx, V.cy, sc, sp].join('|'), fresh = LIT.key !== C._id + view && !(C.grew && LIT.key === C.grew + view), wallKey = S.paintVer + view;
+  if (fresh) Object.assign(LIT, { n: 0, near: new Int32Array(N).fill(-1), wd: new Float32Array(N).fill(1), sw: new Float32Array(N), reach: new Float32Array(N), spots: [] });
+  const swv = new Float32Array(N), { near, wd, sw, reach } = LIT, old = LIT.spots.length, count = old + C.n - LIT.n, n0 = LIT.n; LIT.key = C._id + view; LIT.n = C.n;
+  for (let z = 0; z < count; z++) { // the parks' lit ones among the spots it knows, and every new one (all of them for a new view)
+    const add = z >= old, i = add ? n0 + z - old : LIT.spots[z], val = lightOf(i); if (!add && !val) continue;
     const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
     const px = (C.x[i] - V.cx) * sc + W / 2, py = H / 2 - (C.y[i] - V.cy) * sc, R = Math.max(aL, aC) * sc + CS;
     if (px < -R || py < -R || px > W + R || py > H + R) continue;
-    if (fresh && !way) LIT.spots.push(i);
+    if (add && !way) LIT.spots.push(i);
     const ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
     const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
     const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
@@ -184,7 +184,7 @@ function drawLight(c, W, H, V) {
         const dx = (gx * CS - px) / sc, u = (dx * ux + dy * uy) * iL, v = (dx * uy - dy * ux) * iC, q = gy * GW + gx;
         if (way) { const u2 = u * u, d = u2 * u2 * u2 * u2 + v * v; if (d < wd[q]) { wd[q] = d; near[q] = i; } continue; } // u^8: square ends, an even band
         const d2 = u * u + v * v; if (d2 >= 1) continue;
-        const k = 1 - d2, w = k * k * k / (d2 + 0.03); swv[q] += w * val; if (fresh) { sw[q] += w; if (k > reach[q]) reach[q] = k; }
+        const k = 1 - d2, w = k * k * k / (d2 + 0.03); swv[q] += w * val; if (add) { sw[q] += w; if (k > reach[q]) reach[q] = k; }
       }
     }
   }
@@ -208,7 +208,7 @@ function drawLight(c, W, H, V) {
   h.drawImage(fieldCv, 0, 0, GW * CS * dpr, GH * CS * dpr);
   // buildings stay dark
   const sx = (x) => (x - V.cx) * sc + W / 2, sy = (y) => H / 2 - (y - V.cy) * sc;
-  if (fresh) { const w = sizeCanvas(wallCv, L.width, L.height); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, L.width, L.height); w.setTransform(dpr, 0, 0, dpr, 0, 0); w.fillStyle = '#000'; walls(w); }
+  if (LIT.walls !== wallKey) { LIT.walls = wallKey; const w = sizeCanvas(wallCv, L.width, L.height); w.setTransform(1, 0, 0, 1, 0, 0); w.clearRect(0, 0, L.width, L.height); w.setTransform(dpr, 0, 0, dpr, 0, 0); w.fillStyle = '#000'; walls(w); }
   h.drawImage(wallCv, 0, 0);
   function walls(h) {
     if (S.scene) for (const o of S.scene.occ) {
@@ -406,7 +406,7 @@ function drawMap() {
     else if (S.cand && S.vis && sc && tr.alt[k] > 0) sight = { x: sx(S.cand.x[S.sel]), y: sy(S.cand.y[S.sel]), ok: S.vis.clr[S.sel * tr.n + k] > 0 };
   }
   if (S.cand && S.vis && S.track && sc) {
-    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n; i++) if (a[i] > m) m = a[i]; S.maxVal = m; }
+    if (S.mode !== 'now') { let m = 0; const a = modeVal(); for (let i = 0; i < S.cand.n && !(m && i >= coreN()); i++) if (a[i] > m) m = a[i]; S.maxVal = m; } // (measured by the circle's own, so its light stays as it is while the area grows)
     const rad = 5; if (S.cafe) { /* over the names, below */ } else if (DEV.points) drawPoints(c, W, H, V); else drawLight(c, W, H, V);
     if (sight) sightLine(c, sight, W, H); drawNames(c, W, H, V); if (S.cafe) drawCafes(c, W, H, V); // (15-cafes.js)
     if (S.mode === 'now' && S.track.alt[S.tIdx] <= Bd().disc && $('go').classList.contains('gone')) { // nothing lit: say why, on the map (where the search button is not)

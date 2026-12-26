@@ -30,6 +30,7 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     setStatus(''); modeChips(); ['modes', 'legend'].forEach((k) => $(k).classList.remove('hide'));
     if (S.meet && !S.pending) meetSpot(); // a shared meeting point: its spot, at its time (15-share.js)
     if (cafe && CAFE.want && isSun()) await cafeOn(id); // the terraces were open: here too
+    growSoon(); // (07-grow.js)
   } catch (e) { setStatus(TX('Error: ', 'Fehler: ') + e.message); $('err').textContent += (e.stack || e) + '\n'; }
   finally { if (id === S.runId) { S.busy = false; } setStatus($('status').textContent); updateGo(); }
 }
@@ -50,7 +51,7 @@ function edgesOf(sc, cand) {
 // search's work, and each spot is independent, so it runs in Web Workers (several cores, and the page stays free to
 // scroll and pan). Each worker gets the scene once, packed into typed arrays, then takes chunks of spots in turn.
 // Without workers (or if one fails) the page does it itself, in slices of 30 ms. The results are the same either way.
-const SKW = { pool: null, failed: false, off: false, ver: -1, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
+const SKW = { pool: null, failed: false, off: false, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) SKW.shown = performance.now(); }); // for the watchdog below
 function skyPool() {
   if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
@@ -71,21 +72,23 @@ function skyPool() {
     };
     const url = URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
     const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); // leave a core for the page
-    SKW.pool = Array.from({ length: n }, () => new Worker(url)); SKW.ver = -1;
+    SKW.pool = Array.from({ length: n }, () => new Worker(url));
   } catch (e) { SKW.failed = true; SKW.pool = null; }
   return SKW.pool;
 }
-function skyWorkers(pool, sc, cand, hor, horL, id) {
+// quiet: for the area growing in the background (07-grow.js): no progress shown, and at most half the workers, in small
+// pieces, so that a new search gets them at once
+function skyWorkers(all, sc, cand, hor, horL, id, quiet) {
   if (SKW.cancel) SKW.cancel(false); // an older search still waiting: it is over
   return new Promise((res, rej) => {
-    const gen = ++SKW.gen, CH = 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
+    const pool = quiet ? all.slice(0, Math.ceil(all.length / 2)) : all, gen = ++SKW.gen, CH = quiet ? 16 : 48, total = Math.ceil(cand.n / CH); let next = 0, done = 0, over = false;
     // watchdog: no progress for 15 s while the app is on screen (a phone pauses an app in the background, workers too,
     // and needs a moment to catch up when it comes back): the workers are given up and the page does the work
-    let dog = 0; const quiet = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? quiet() : fail(new Error('workers not answering'))), SKW.wait); };
-    const fail = (err) => { SKW.failed = true; pool.forEach((x) => x.terminate()); if (SKW.pool === pool) SKW.pool = null; finish(null, err); };
+    let dog = 0; const alive = () => { clearTimeout(dog); dog = setTimeout(() => (document.hidden || performance.now() - SKW.shown < SKW.wait ? alive() : fail(new Error('workers not answering'))), SKW.wait); };
+    const fail = (err) => { SKW.failed = true; all.forEach((x) => x.terminate()); if (SKW.pool === all) SKW.pool = null; finish(null, err); };
     const finish = (v, err) => { if (over) return; over = true; clearTimeout(dog); if (SKW.cancel === finish) SKW.cancel = null; if (err) rej(err); else res(v); };
-    SKW.cancel = finish; quiet();
-    try { if (SKW.ver !== S.sceneVer) { const p = Core.packScene(sc); pool.forEach((w) => w.postMessage({ scene: p })); SKW.ver = S.sceneVer; } }
+    SKW.cancel = finish; alive();
+    try { let p = null; for (const w of pool) if (w._ver !== S.sceneVer) { w.postMessage({ scene: p || (p = Core.packScene(sc)) }); w._ver = S.sceneVer; } }
     catch (e) { fail(e); return; } // a scene that cannot be sent: the page does it
     const send = (w) => { if (next >= total) return; const a = next++ * CH, b = Math.min(cand.n, a + CH); w.postMessage({ gen, from: a, xs: cand.x.slice(a, b), ys: cand.y.slice(a, b), eye: S.eye, Rh: 600, trees: !!horL }); };
     pool.forEach((w) => {
@@ -93,12 +96,12 @@ function skyWorkers(pool, sc, cand, hor, horL, id) {
         const d = e.data; if (d.gen !== gen || over) return; // a chunk of an older search
         hor.set(d.hor, d.from * NB); if (horL) horL.set(d.horL, d.from * NB);
         if (id !== S.runId) return finish(false);
-        done++; quiet(); setStatus('', 0.05 + 0.9 * done / total);
+        done++; alive(); if (!quiet) setStatus('', 0.05 + 0.9 * done / total);
         if (done === total) finish(true); else send(w);
       };
       w.onerror = (e) => { e.preventDefault(); fail(new Error('worker failed')); };
     });
-    try { pool.forEach((w) => { send(w); send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
+    try { pool.forEach((w) => { send(w); if (!quiet) send(w); }); } catch (e) { fail(e); } // two chunks in flight each, so a worker never waits for the page
   });
 }
 async function skylines(sc, cand, id) {
@@ -126,7 +129,7 @@ function defaultTimeIdx(track, vis) {
   // another night or day: the moment when most spots see the moon (or are in the sun)
   if (!vis) { let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma] && (isSun() || track.salt[k] < -6)) ma = k; return ma; }
   let best = -1, bestV = -1; // step where most spots see the moon (dark only) or are in the sun
-  for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < S.cand.n; i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
+  for (let k = 0; k < track.n; k++) { if (!vis.active[k] || track.alt[k] < 3) continue; let c = 0; for (let i = 0; i < coreN(); i += 7) if (vis.clr[i * track.n + k] > 0) c++; if (c > bestV) { bestV = c; best = k; } }
   if (best >= 0) return best;
   let ma = 0; for (let k = 0; k < track.n; k++) if (track.alt[k] > track.alt[ma]) ma = k; return ma;
 }
@@ -153,7 +156,7 @@ async function computeNights() {
   const pin = !S.hor, gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
   if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; }
   for (let j = 0; j < 14; j++) {
-    const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : S.cand, hor, dark, Bd().disc);
+    const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : { n: coreN() }, hor, dark, Bd().disc);
     let best = 0, bi = 0; for (let i = 0; i < mins.length; i++) if (mins[i] > best) { best = mins[i]; bi = i; }
     const see = best ? Core.visibility(tr, ONE, hor.subarray(bi * NB, (bi + 1) * NB), dark, Bd().disc).clr : null; // the best spot's view through the night, for its best time (bestTime)
     let mx = 0, mxk = 0; for (let k = 0; k < tr.n; k++) if (tr.alt[k] > mx) { mx = tr.alt[k]; mxk = k; }

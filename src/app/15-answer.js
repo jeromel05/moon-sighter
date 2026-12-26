@@ -17,15 +17,15 @@ function answerSpot() {
   if (v._ans && v._ans.key === key) return v._ans;
   const up = new Uint8Array(n), fine = new Uint8Array(n); let any = false;
   for (let k = k0; k < n; k++) if (v.active[k] && tr.alt[k] > Bd().disc) { up[k] = 1; any = true; fine[k] = badSky(cloudAt(tr.t[k])) ? 0 : 1; }
-  const pick = (use) => {
-    const len = new Int32Array(C.n), from = new Int32Array(C.n), cap = ANS_CAP / tr.stepMin; let top = 0;
-    for (let i = 0; i < C.n; i++) {
+  const pick = (use, n1 = coreN()) => { // among the circle's spots, or if none will do, those of the wider area (07-grow.js)
+    const len = new Int32Array(n1), from = new Int32Array(n1), cap = ANS_CAP / tr.stepMin; let top = 0;
+    for (let i = 0; i < n1; i++) {
       if (S.edge[i]) continue; const row = i * n; let run = 0;
       for (let k = k0; k < n; k++) { if (use[k] && v.clr[row + k] > 0) { if (++run > len[i]) { len[i] = run; from[i] = k - run + 1; } } else run = 0; }
       top = Math.max(top, Math.min(cap, len[i]));
     }
-    if (top * tr.stepMin < ANS_MIN) return null;
-    let best = -1, bd = Infinity; for (let i = 0; i < C.n; i++) if (Math.min(cap, len[i]) >= ANS_SHARE * top) { const d = Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]); if (d < bd) { bd = d; best = i; } }
+    if (top * tr.stepMin < ANS_MIN) return n1 < C.n ? pick(use, C.n) : null;
+    let best = -1, bd = Infinity; for (let i = 0; i < n1; i++) if (Math.min(cap, len[i]) >= ANS_SHARE * top) { const d = Math.hypot(C.x[i] - S.cxy[0], C.y[i] - S.cxy[1]); if (d < bd) { bd = d; best = i; } }
     return { i: best, a: from[best], b: from[best] + len[best] - 1, d: bd };
   };
   const spot = any ? pick(fine) : null;

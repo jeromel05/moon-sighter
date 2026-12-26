@@ -7,8 +7,8 @@
 const tileKey = (lat, lon) => { const g = S.baked.tile; return Math.floor((lat - g.s0) / g.dlat) + '_' + Math.floor((lon - g.w0) / g.dlon); };
 function inBaked(lat, lon) { return !!S.baked && S.bundled.has(tileKey(lat, lon)); }
 function inRegion(lat, lon) { return !!S.baked && S.haveSet.has(tileKey(lat, lon)); } // the app has map data there
-function tilesAround() { // tile keys with data under the search circle plus the 600 m skyline margin
-  const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, S.radius), keys = [];
+function tilesAround(r = S.radius) { // tile keys with data under the search circle (or one of r metres) plus the 600 m skyline margin
+  const g = S.baked.tile, bb = bboxFor(S.lat, S.lon, r), keys = [];
   const gi = g.i0 || 0, gj = g.j0 || 0, i0 = Math.max(gi, Math.floor((bb[0] - g.s0) / g.dlat)), i1 = Math.min(gi + g.ni - 1, Math.floor((bb[2] - g.s0) / g.dlat));
   const j0 = Math.max(gj, Math.floor((bb[1] - g.w0) / g.dlon)), j1 = Math.min(gj + g.nj - 1, Math.floor((bb[3] - g.w0) / g.dlon));
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (S.haveSet.has(i + '_' + j)) keys.push(i + '_' + j);
@@ -161,7 +161,7 @@ async function getTile(k) {
 }
 async function loadBaked(runId) {
   if (S.packReady) await Promise.race([S.packReady, new Promise((r) => setTimeout(r, 4000))]); // the districts already on the device (storage that never answers must not block the search)
-  const B = S.baked, g = B.tile;
+  const B = S.baked;
   let around, keys, guard = 0;
   for (;;) { // the pin can move while the download question is open: follow it
     around = tilesAround(); keys = around.keys;
@@ -175,7 +175,7 @@ async function loadBaked(runId) {
     catch (e) { packsChanged(); setStatus(TX('Download failed: ', 'Download fehlgeschlagen: ') + e.message + '.' + (/HTTP|fetch|network/i.test(e.message) ? TX(' Check the connection and try again.', ' Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
     if (runId !== S.runId) return false;
   }
-  const { i0, i1, j0, j1 } = around, key = keys.join(',');
+  const key = keys.join(',');
   // a district being downloaded or updated (from Settings or the update banner) is waited for: its tiles are being
   // rewritten, and reading them now could mix old and new
   const busy = [...DL.entries()].map(([id, d]) => [B.packs.find((q) => q.id === id), d]).filter(([p]) => p && p.tiles.some((k) => keys.includes(k)));
@@ -195,16 +195,20 @@ async function loadBaked(runId) {
     return false;
   }
   if (runId !== S.runId) return false;
-  const seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
+  const d = Core.run(tileSteps(tiles, around));
+  setStatus('', 0.05); await tick();
+  adoptFeatures(d.features, TX('map data (', 'Kartendaten (') + B.built + ')', false, Object.assign(d, { bakedKey: key }));
+  return true;
+}
+// the tiles of tilesAround put together, each building and street once; in steps, as in the engine (core.js)
+function* tileSteps(tiles, { i0, i1, j0, j1 }) {
+  const g = S.baked.tile, seenF = new Set(), seenA = new Set(), features = [], alkis = [], trees = [];
   for (const t of tiles) {
-    for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
+    yield; for (const f of t.f) if (!seenF.has(f.id)) { seenF.add(f.id); features.push(f); }
     for (const a of t.a) if (!seenA.has(a.id)) { seenA.add(a.id); alkis.push(a); }
     for (let k = 0; k < t.t.length; k++) trees.push(t.t[k]);
   }
-  const cover = [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon];
-  setStatus('', 0.05); await tick();
-  adoptFeatures(features, TX('map data (', 'Kartendaten (') + B.built + ')', false, { alkis, trees, cover, bakedKey: key });
-  return true;
+  return { features, alkis, trees, cover: [g.s0 + i0 * g.dlat, g.w0 + j0 * g.dlon, g.s0 + (i1 + 1) * g.dlat, g.w0 + (j1 + 1) * g.dlon] };
 }
 // Settings: every district with its size, and download / remove
 function renderPacks() {

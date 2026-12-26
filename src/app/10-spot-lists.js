@@ -137,7 +137,7 @@ function renderTop() {
   else if (S.mode === 'sunset') { const sv = sunsetMins(); score = (i) => (sv[i] > 0 ? sv[i] + v.mins[i] / 1e4 : -1); } // longest low evening sun first
   else score = (i) => v.mins[i];
   const sc = new Float64Array(N), idx = []; // each spot scored once (scoring inside the sort ran it ~25 times per spot)
-  for (let i = 0; i < N; i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); }
+  for (let i = 0; i < N && !(idx.length && i >= coreN()); i++) { sc[i] = S.edge[i] ? -1 : score(i); if (sc[i] > 0) idx.push(i); } // (the wider area's only when the circle has none: 07-grow.js)
   idx.sort((a, b) => sc[b] - sc[a]);
   const out = [];
   const types = GER ? ['Straße', 'Park', 'Brücke', 'Weg'] : ['Street', 'Park', 'Bridge', 'Path'], names = new Set(); // one entry per street, park or label shown ("Path near …" twice reads as a duplicate)

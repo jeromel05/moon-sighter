@@ -61,7 +61,7 @@ async function cafeOn(id) {
 // back to the search's own spots
 function cafeOff() {
   const s = CAFE.spots; cafeDrop(); if (!s || !S.cand) return;
-  Object.assign(S, { cand: s.cand, horBare: s.horBare, horLeaf: s.horLeaf, edge: s.edge, sel: -1, nights: null, mode: s.mode }); compassStop(); modeChips(); refreshNight();
+  Object.assign(S, { cand: s.cand, horBare: s.horBare, horLeaf: s.horLeaf, edge: s.edge, sel: -1, nights: null, mode: s.mode }); compassStop(); modeChips(); refreshNight(); growSoon();
 }
 function cafeDrop() { S.cafe = CAFE.want = false; CAFE.spots = null; } // the results are going anyway (a new search, a new place)
 // how long each terrace stays in the sun from the chosen time on (minutes, 0 in the shade)

@@ -261,8 +261,8 @@ $('mapFar').onchange = () => setStreets($('mapFar').checked);
 $('mapYes').onclick = () => setStreets(true); $('mapNo').onclick = () => setStreets(false);
 // ---- for a search ----
 // The buildings, streets and parks under the search circle and the 600 m the skylines reach, from zoom 14
-function farCut() { // the box, the tiles over it, and the name of the data cut to it
-  const bb = bboxFor(S.lat, S.lon, S.radius), keys = farWhole(farKeys(14, bb));
+function farCut(r = S.radius) { // the box, the tiles over it, and the name of the data cut to it
+  const bb = bboxFor(S.lat, S.lon, r), keys = farWhole(farKeys(14, bb));
   return { bb, keys, key: 'far:' + keys.join(',') + '@' + bb.map((v) => v.toFixed(5)).join(',') };
 }
 async function loadFar(runId) {
@@ -277,10 +277,20 @@ async function loadFar(runId) {
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
   catch (e) { if (runId === S.runId) setStatus(TX('Could not load the streets and buildings: ', 'Straßen und Gebäude konnten nicht geladen werden: ') + e.message + (/HTTP|fetch|network/i.test(e.message) ? TX('. Check the connection and try again.', '. Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
   if (runId !== S.runId) return false;
-  const features = [], lon0 = (bb[1] + bb[3]) / 2; // what reaches into the circle and its margin (whole squares come), unpacked
+  const features = Core.run(farSteps(tiles, bb));
+  if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
+  setStatus('', 0.05); await tick();
+  S.farH = farHeightOf(features, bb);
+  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
+  return true;
+}
+// what of these tiles reaches into the box (whole squares come), unpacked; in steps, as in the engine (core.js)
+function* farSteps(tiles, bb) {
+  const features = [], lon0 = (bb[1] + bb[3]) / 2;
   for (const t of tiles) {
     const P = t.p, X = P.pts;
     for (let i = 0; i < P.n; i++) {
+      if (!(i & 255)) yield;
       if (!FM_SCENE.has(P.cls[i])) continue;
       const k0 = P.ring[P.feat[i]], k1 = P.ring[P.feat[i] + 1], d = Math.round((lon0 - X[2 * k0 + 1]) / 360) * 360; // across the 180° meridian: next to the pin
       let s = 90, w = 1e9, n = -90, e = -1e9; for (let k = k0; k < k1; k++) { const la = X[2 * k], lo = X[2 * k + 1] + d; if (la < s) s = la; if (la > n) n = la; if (lo < w) w = lo; if (lo > e) e = lo; }
@@ -289,9 +299,5 @@ async function loadFar(runId) {
       features.push(f);
     }
   }
-  if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
-  setStatus('', 0.05); await tick();
-  S.farH = farHeightOf(features, bb);
-  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
-  return true;
+  return features;
 }

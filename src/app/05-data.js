@@ -21,7 +21,7 @@ async function idb(op, key, val) {
 }
 // the height of a building without one: Settings' in Berlin, outside it the average where the pin is (06-streets.js)
 const defHNow = () => (S.far ? farHeight() : S.defH);
-function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.sceneVer = (S.sceneVer || 0) + 1; }
+function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.paintVer = S.sceneVer = (S.sceneVer || 0) + 1; } // (paintVer: the scene the map's pictures were drawn from; one grown beyond the view (07-grow.js) leaves them as they are)
 // the scene and its spots are drawn on the map only in the projection they were built in (Berlin's, for the app's own data)
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {

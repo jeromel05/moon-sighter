@@ -273,12 +273,16 @@ const Core = (function () {
     get(ix, iy) { return this.m.get(this.key(ix, iy)); }
   }
 
-  function buildScene(features, opts) {
-    opts = opts || {};
+  // The long pieces of work come as generators that stop every so often (…Steps), so that a search in the background can
+  // do them in slices between the page's frames (07-grow.js); run does one from beginning to end.
+  const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+  const buildScene = (features, opts) => run(buildSteps(features, opts));
+  function* buildSteps(features, opts) {
+    opts = opts || {}; let z = 0; // (z: things done, to stop every so many)
     const defH = opts.defaultHeight != null ? opts.defaultHeight : 18; // 0: buildings without a height count as nothing
     // origin = centre of data bbox (or given)
     let s = 90, n = -90, w = 180, e = -180;
-    for (const f of features) for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+    for (const f of features) { if (!(++z & 1023)) yield; for (const r of f.rings) for (const p of r.pts) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; } }
     if (!features.length) throw new Error('No usable features in data');
     const lat0 = opts.lat0 != null ? opts.lat0 : (s + n) / 2, lon0 = opts.lon0 != null ? opts.lon0 : (w + e) / 2;
     const ky = 6371008.8 * RAD, kx = ky * Math.cos(lat0 * RAD);
@@ -297,6 +301,7 @@ const Core = (function () {
 
     const buildings = [], parts = [], roads = [], greens = [], waters = [];
     for (const f of features) {
+      if (!(++z & 255)) yield;
       if (f.c === 'road') {
         const pts = f.rings[0].pts; const l = new Float64Array(pts.length * 2);
         for (let i = 0; i < pts.length; i++) { l[2 * i] = (pts[i][1] - lon0) * kx; l[2 * i + 1] = (pts[i][0] - lat0) * ky; }
@@ -323,7 +328,7 @@ const Core = (function () {
     if (opts.alkis && opts.alkis.length) {
       const AC = 25, ag = new Grid(AC), al = [];
       for (const o of opts.alkis) {
-        let s = 90, n = -90, w = 180, e = -180; for (const r of o.r) for (const p of r) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
+        if (!(++z & 255)) yield; let s = 90, n = -90, w = 180, e = -180; for (const r of o.r) for (const p of r) { if (p[0] < s) s = p[0]; if (p[0] > n) n = p[0]; if (p[1] < w) w = p[1]; if (p[1] > e) e = p[1]; }
         const bb = [(w - lon0) * kx, (s - lat0) * ky, (e - lon0) * kx, (n - lat0) * ky]; ag.addBox(al.length, bb[0], bb[1], bb[2], bb[3]);
         al.push({ src: o.r, rings: null, bb, h: o.h > 0 ? o.h : o.a > 0 ? levelsToH(o.a) : 0, meas: o.h > 0 }); if (o.h > 0) measured = true;
       }
@@ -340,7 +345,7 @@ const Core = (function () {
     let nAlkis = 0;
     const fill = (b) => { if (!alkisAt || (b.tagged && !measured)) return; /* only a measured height replaces one from OSM */ const o = alkisFloors(b); if (o && o.h > 0 && (!b.tagged || o.meas)) { b.h = o.h; b.tagged = true; b.alkis = true; } };
     for (const b of buildings) {
-      const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
+      if (!(++z & 63)) yield; const hh = heightOf(b.t, defH); b.h = hh.tagged ? hh.h : guessH(b.t, Math.abs(ringArea(b.rings[0])), defH); b.tagged = hh.tagged;
       if (!b.tagged) { // covered by parts?
         const c = partGrid.cell; let covered = false;
         for (let ix = Math.floor(b.bb[0] / c); ix <= Math.floor(b.bb[2] / c) && !covered; ix++) for (let iy = Math.floor(b.bb[1] / c); iy <= Math.floor(b.bb[3] / c) && !covered; iy++) {
@@ -351,13 +356,13 @@ const Core = (function () {
       }
       if (!b.covered) { fill(b); occ.push(b); if (b.tagged) nTagged++; if (b.alkis) nAlkis++; }
     }
-    for (const p of parts) { if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
+    for (const p of parts) { if (!(++z & 63)) yield; if (p.skip) continue; const hh = heightOf(p.t, defH); p.h = hh.tagged ? hh.h : guessH(p.t, Infinity, defH); /* a small part is usually a piece of a bigger building: no size rule */ p.tagged = hh.tagged; fill(p); occ.push(p); if (p.tagged) nTagged++; if (p.alkis) nAlkis++; }
 
     // trees: crown as a solid column of the crown's width (cautious: ignores the gap under the crown)
     const tr = opts.trees || [], nT = Math.floor(tr.length / 5);
     const tx = new Float64Array(nT), ty = new Float64Array(nT), th = new Float32Array(nT), trad = new Float32Array(nT), tcon = new Uint8Array(nT);
     for (let i = 0; i < nT; i++) {
-      tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
+      if (!(i & 8191)) yield; tx[i] = (tr[5 * i + 1] - lon0) * kx; ty[i] = (tr[5 * i] - lat0) * ky; th[i] = tr[5 * i + 2]; trad[i] = tr[5 * i + 3] / 2; tcon[i] = tr[5 * i + 4];
     }
 
     // edges + indices
@@ -365,8 +370,8 @@ const Core = (function () {
     const ex1 = new Float64Array(nEdges), ey1 = new Float64Array(nEdges), ex2 = new Float64Array(nEdges), ey2 = new Float64Array(nEdges), eh = new Float32Array(nEdges);
     const bgrid = new Grid(100);
     let k = 0;
-    occ.forEach((b, bi) => {
-      bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+    for (let bi = 0; bi < occ.length; bi++) {
+      const b = occ[bi]; if (!(bi & 511)) yield; bgrid.addBox(bi, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
       for (const r of b.rings) {
         const nn = r.length / 2;
         for (let i = 0; i < nn; i++) {
@@ -375,7 +380,7 @@ const Core = (function () {
           k++;
         }
       }
-    });
+    }
     const cv = opts.cover || [s, w, n, e], [bx0, by0] = proj.toXY(cv[0], cv[1]), [bx1, by1] = proj.toXY(cv[2], cv[3]);
     return {
       proj, occ, buildings: occ, roads, greens, waters, nEdges, ex1, ey1, ex2, ey2, eh, bgrid,
@@ -429,7 +434,8 @@ const Core = (function () {
     return best;
   }
   const cellKey = (ix, iy) => (ix + 1e6) * 2e6 + iy + 1e6; // one number for a cell of a fine grid (text would be slower)
-  function candidates(scene, cx, cy, radius, spacing, maxN) {
+  const candidates = (scene, cx, cy, radius, spacing, maxN) => run(candidateSteps(scene, cx, cy, radius, spacing, maxN));
+  function* candidateSteps(scene, cx, cy, radius, spacing, maxN) {
     maxN = maxN || 6000;
     const xs = [], ys = [], type = [], name = [], side = [], offs = [], dirs = [];
     const seen = new Set(), q = spacing * 0.6;
@@ -443,17 +449,17 @@ const Core = (function () {
     // street's spot inside the junction) is left out. A road with the same name is no other road: one street is often
     // several ways end to end, and a narrow street's pavement spot by the join would otherwise count as on the next one
     const RG = 20, rgrid = new Map(), roads = scene.roads;
-    roads.forEach((r, ri) => { if (r.bridge || PATHS.has(r.hw)) return; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
+    for (let ri = 0; ri < roads.length; ri++) { const r = roads[ri]; if (!(ri & 255)) yield; if (r.bridge || PATHS.has(r.hw)) continue; const p = r.pts; for (let i = 0; i + 3 < p.length; i += 2) {
       const x0 = Math.min(p[i], p[i + 2]) - 5, x1 = Math.max(p[i], p[i + 2]) + 5, y0 = Math.min(p[i + 1], p[i + 3]) - 5, y1 = Math.max(p[i + 1], p[i + 3]) + 5;
       if (x0 > cx + radius + 30 || x1 < cx - radius - 30 || y0 > cy + radius + 30 || y1 < cy - radius - 30) continue;
       for (let gx = Math.floor(x0 / RG); gx <= Math.floor(x1 / RG); gx++) for (let gy = Math.floor(y0 / RG); gy <= Math.floor(y1 / RG); gy++) { const k = cellKey(gx, gy); let l = rgrid.get(k); if (!l) rgrid.set(k, l = []); l.push(ri, i); }
-    } });
+    } }
     const onOtherRoad = (x, y, own) => { const l = rgrid.get(cellKey(Math.floor(x / RG), Math.floor(y / RG))); if (!l) return false;
       for (let q = 0; q < l.length; q += 2) { const o = roads[l[q]]; if (l[q] === own || (o.name && o.name === roads[own].name)) continue; const p = o.pts, i = l[q + 1], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, L2 = dx * dx + dy * dy || 1;
         const f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), ex = ax + f * dx - x, ey = ay + f * dy - y; if (ex * ex + ey * ey < 25) return true; }
       return false; };
     for (let ri = 0; ri < roads.length; ri++) {
-      const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
+      if (!(ri & 15)) yield; const r = roads[ri], p = r.pts, mid = r.bridge || PATHS.has(r.hw), tp = r.bridge ? 2 : PATHS.has(r.hw) ? 3 : 0; let carry = 0;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const x1 = p[i], y1 = p[i + 1], x2 = p[i + 2], y2 = p[i + 3], L = Math.hypot(x2 - x1, y2 - y1);
         if (L === 0) continue;
@@ -479,14 +485,14 @@ const Core = (function () {
       for (const g of scene.greens) {
         if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
         const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++;
+        for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) { yield; for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings)) cnt++; }
       }
       if (cnt <= 1500) break; sg *= 1.4;
     }
     for (const g of scene.greens) {
       if (g.bb[0] > cx + radius || g.bb[2] < cx - radius || g.bb[1] > cy + radius || g.bb[3] < cy - radius) continue;
       const x0 = Math.max(g.bb[0], cx - radius), x1 = Math.min(g.bb[2], cx + radius), y0 = Math.max(g.bb[1], cy - radius), y1 = Math.min(g.bb[3], cy + radius);
-      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); // off: the grid's spacing, for the map
+      for (let x = Math.ceil(x0 / sg) * sg; x <= x1; x += sg) { yield; for (let y = Math.ceil(y0 / sg) * sg; y <= y1; y += sg) if (pointInPoly(x, y, g.rings) && !inAny(scene.waters, x, y)) add(x, y, 1, g.name, -1, sg); } // off: the grid's spacing, for the map
     }
     let N = xs.length;
     if (N > maxN) { // thin out deterministically
@@ -511,13 +517,13 @@ const Core = (function () {
   // Per cell: first the walls that lie in it alone, the tallest first, so that the rest can be passed over at once when one
   // is hidden; then those that reach into other cells too, each with its number, to be measured once.
   const HCELL = 100;
-  function wallsOf(scene) {
-    if (scene.walls) return scene.walls;
+  const wallsOf = (scene) => scene.walls || run(wallSteps(scene));
+  function* wallSteps(scene) {
     const { ex1, ey1, ex2, ey2, eh } = scene, n = ex1.length, c = HCELL, cells = new Map(), K = Grid.prototype.key, size = []; // size: per cell, how many of the first and of the second kind
     const cell = (ix, iy) => { const k = K(ix, iy); let i = cells.get(k); if (i === undefined) { cells.set(k, i = cells.size); size.push(0, 0); } return i; };
     const home = new Int32Array(n), xs = new Int32Array(4 * n); // the wall's only cell, or -1 and the cells it reaches from and to
     for (let i = 0; i < n; i++) {
-      const x0 = Math.floor(Math.min(ex1[i], ex2[i]) / c), x1 = Math.floor(Math.max(ex1[i], ex2[i]) / c), y0 = Math.floor(Math.min(ey1[i], ey2[i]) / c), y1 = Math.floor(Math.max(ey1[i], ey2[i]) / c);
+      if (!(i & 8191)) yield; const x0 = Math.floor(Math.min(ex1[i], ex2[i]) / c), x1 = Math.floor(Math.max(ex1[i], ex2[i]) / c), y0 = Math.floor(Math.min(ey1[i], ey2[i]) / c), y1 = Math.floor(Math.max(ey1[i], ey2[i]) / c);
       if (x0 === x1 && y0 === y1) size[2 * (home[i] = cell(x0, y0))]++;
       else { home[i] = -1; xs[4 * i] = x0; xs[4 * i + 1] = x1; xs[4 * i + 2] = y0; xs[4 * i + 3] = y1; for (let ix = x0; ix <= x1; ix++) for (let iy = y0; iy <= y1; iy++) size[2 * cell(ix, iy) + 1]++; }
     }
@@ -525,10 +531,10 @@ const Core = (function () {
     const m = at[size.length], next = at.slice(), xy = new Float64Array(4 * m), h = new Float32Array(m), id = new Int32Array(m);
     const put = (k, i) => { const q = next[k]++; xy[4 * q] = ex1[i]; xy[4 * q + 1] = ey1[i]; xy[4 * q + 2] = ex2[i]; xy[4 * q + 3] = ey2[i]; h[q] = eh[i]; id[q] = i; };
     const runs = []; for (let i = 0; i < n; i++) if (!i || eh[i] !== eh[i - 1]) runs.push(i); // a building's walls follow each other: whole buildings are put in order of height
-    const to = new Map(runs.map((i, r) => [i, r + 1 < runs.length ? runs[r + 1] : n])); runs.sort((p, q) => eh[q] - eh[p]);
-    for (const r of runs) for (let i = r, end = to.get(r); i < end; i++) {
+    const to = new Map(runs.map((i, r) => [i, r + 1 < runs.length ? runs[r + 1] : n])); yield; runs.sort((p, q) => eh[q] - eh[p]); let z = 0;
+    for (const r of runs) { if (!(++z & 1023)) yield; for (let i = r, end = to.get(r); i < end; i++) {
       if (home[i] >= 0) put(2 * home[i], i); else for (let ix = xs[4 * i]; ix <= xs[4 * i + 1]; ix++) for (let iy = xs[4 * i + 2]; iy <= xs[4 * i + 3]; iy++) put(2 * cell(ix, iy) + 1, i);
-    }
+    } }
     return (scene.walls = { n, xy, h, id, at, keys: Float64Array.from(cells.keys()), cells, stamp: new Uint32Array(n), stampId: 0 });
   }
   // which eighth of the compass (0: N–NE, 1: NE–E, … 7: NW–N) the direction (x east, y north) lies in, without trigonometry
@@ -600,12 +606,12 @@ const Core = (function () {
   }
 
   // The trees sorted by grid cell in the same way, with the widest crown of each cell.
-  function crownsOf(scene) {
-    const T = scene.trees; if (T.crowns) return T.crowns;
-    const c = HCELL, cells = new Map(), lists = [], K = Grid.prototype.key;
-    for (let i = 0; i < T.n; i++) { const k = K(Math.floor(T.x[i] / c), Math.floor(T.y[i] / c)); let q = cells.get(k); if (q === undefined) { cells.set(k, q = lists.length); lists.push([]); } lists[q].push(i); }
+  const crownsOf = (scene) => scene.trees.crowns || run(crownSteps(scene));
+  function* crownSteps(scene) {
+    const T = scene.trees, c = HCELL, cells = new Map(), lists = [], K = Grid.prototype.key;
+    for (let i = 0; i < T.n; i++) { if (!(i & 4095)) yield; const k = K(Math.floor(T.x[i] / c), Math.floor(T.y[i] / c)); let q = cells.get(k); if (q === undefined) { cells.set(k, q = lists.length); lists.push([]); } lists[q].push(i); }
     const at = new Int32Array(lists.length + 1), wide = new Float32Array(lists.length), xy = new Float64Array(2 * T.n), h = new Float32Array(T.n), r = new Float32Array(T.n), con = new Uint8Array(T.n); let q = 0;
-    lists.forEach((l, k) => { at[k] = q; l.sort((a, b) => T.h[b] - T.h[a]); for (const i of l) { xy[2 * q] = T.x[i]; xy[2 * q + 1] = T.y[i]; h[q] = T.h[i]; r[q] = T.r[i]; con[q++] = T.con[i]; if (T.r[i] > wide[k]) wide[k] = T.r[i]; } }); at[lists.length] = q;
+    for (let k = 0; k < lists.length; k++) { const l = lists[k]; if (!(k & 31)) yield; at[k] = q; l.sort((a, b) => T.h[b] - T.h[a]); for (const i of l) { xy[2 * q] = T.x[i]; xy[2 * q + 1] = T.y[i]; h[q] = T.h[i]; r[q] = T.r[i]; con[q++] = T.con[i]; if (T.r[i] > wide[k]) wide[k] = T.r[i]; } } at[lists.length] = q;
     return (T.crowns = { n: T.n, xy, h, r, con, at, wide, keys: Float64Array.from(cells.keys()), cells });
   }
   const LEAF = new Float64Array(NB), BARE = new Float64Array(NB);
@@ -707,6 +713,7 @@ const Core = (function () {
 
   // A scene's walls and trees as flat typed arrays (wallsOf, crownsOf), so it can be copied to a Web Worker cheaply;
   // unpackScene there gives horizonAt and treesAt what they read, and the results are the same.
+  function* indexSteps(sc) { if (!sc.walls) yield* wallSteps(sc); if (!sc.trees.crowns) yield* crownSteps(sc); } // what packScene needs, ahead of it
   function packScene(sc) {
     const plain = (o) => { const c = Object.assign({}, o); delete c.cells; delete c.stamp; return c; };
     return { walls: plain(wallsOf(sc)), trees: { n: sc.trees.n, crowns: plain(crownsOf(sc)) } };
@@ -792,6 +799,6 @@ const Core = (function () {
     return f;
   }
 
-  return { NB, BIN, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
+  return { NB, BIN, run, setZone, zone, localParts, localToUTC, fmtHM, fmtDate, classify, featuresFromAny, featuresFromOverpass, featuresFromGeoJSON, overpassQuery, berlinUrls, alkisFromGeoJSON, treesFromGeoJSON, dataFromAny, inLeaf, buildScene, buildSteps, indexSteps, candidateSteps, inBuilding, candidates, horizonAt, treesAt, maxHorizon, makeTrack, visibility, visibleMins, packScene, unpackScene, windows, demoFeatures, pointInPoly, streetAt, sunAlignments, heightOf, levelsToH, wallDist, terrace };
 })();
 
