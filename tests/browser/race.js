@@ -29,5 +29,8 @@ module.exports = [
   { wait: "!/Calculating/.test(document.getElementById('nights').textContent) && document.querySelector('#nights .it')", label: 'nights list finishes', ms: 120000 },
   { eval: "[document.querySelector('#nights .it.on b') && document.querySelector('#nights .it.on b').textContent, document.getElementById('dateLabel').textContent, document.querySelector('#nights .it').dataset.d === document.getElementById('date').value]", label: 'list follows the new date', expect: (v) => (v[0] === v[1] && v[2]) || 'highlighted / date label / first row is the date: ' + v },
   { cdp: 'Emulation.setCPUThrottlingRate', params: { rate: 1 } },
+  // a search clears the old spots just as the coming nights set out to count them (an error in the page fails the test)
+  { eval: "document.getElementById('go').click(); 1" }, { wait: "__S.cand && __S.vis && !__S.busy && __S.nights", label: 'spots again', ms: 60000 },
+  { eval: "const { cand, hor, vis } = __S; document.getElementById('next').click(); Object.assign(__S, { cand: null, hor: null, vis: null }); await new Promise((r) => setTimeout(r, 150)); const n = __S.nights; Object.assign(__S, { cand, hor, vis }); document.getElementById('prev').click(); await new Promise((r) => setTimeout(r, 1500)); [n, __S.nights && __S.nights.length]", label: 'spots cleared under the coming nights', expect: (v) => (v[0] === null && v[1] === 14) || v },
   L.noErrors
 ];
