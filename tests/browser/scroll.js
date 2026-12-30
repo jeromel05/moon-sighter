@@ -37,6 +37,18 @@ module.exports = [
   { eval: "__S.view.scale *= 0.5; __ev.drawMap(); 1" }, calm, { eval: "const V = __S.view, s0 = V.scale, t0 = performance.now(), frame = () => new Promise((r) => requestAnimationFrame(r)); document.getElementById('latlon').value = '52.4990, 13.4177'; document.getElementById('latlon').onchange(); let end = 0; for (;;) { await frame(); const p = __ev.pics(), t = performance.now() - t0; if (!end && t > 480 && V.scale !== s0) { const s = V.scale; await frame(); if (V.scale === s) end = t; } if (end && !p.gestureOn) break; if (t > 8000) break; } Math.round(performance.now() - t0 - end)", label: 'ms until sharp after a glide', expect: (v) => v < 2500 || v }, calm,
   // close in, and a time chosen after it: the light is that of the new time
   { eval: "__S.view.scale *= 2.2; __ev.drawMap(); 1" }, calm, { eval: swipe(round), label: 'swipes close in', expect: covered },
-  { eval: "document.getElementById('tl').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true })); 1" }, calm, same,
+  calm, // a step of the timeline draws the light of the screen only; the rest of it follows once the time rests, and is as complete
+  { eval: "const key = (k) => document.getElementById('tl').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); key('PageDown'); await new Promise((r) => setTimeout(r, 30)); const p = __ev.pics().light; [!!p && !!p.part, p && p.P > 0]", label: 'a time step: the light on the screen only', expect: (v) => (v[0] && v[1]) || v }, same, calm,
+  { eval: "document.getElementById('tl').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })); 1" }, calm, { eval: "!__ev.pics().light.part", label: 'then all of it', expect: (v) => v }, same,
+  // one way and back without a stop: no name half written (what is in the names' picture lies where whole names are known to be)
+  { eval: "__S.view.scale = 0.16; __ev.drawMap(); 1" }, calm,
+  { eval: `const mv = document.getElementById('map'), r = mv.getBoundingClientRect(), W = r.width, H = r.height, fire = (type, x, y) => mv.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + y, pointerType: 'touch', pointerId: 1, isPrimary: true, bubbles: true }));
+    const o = { pictures: 0, cut: 0, stray: 0 }, seen = new Set(); let x = W / 2, y = H / 2; fire('pointerdown', x, y);
+    const check = () => { const N = __ev.pics().names; if (seen.has(N.key + N.cx + N.cy)) return; seen.add(N.key + N.cx + N.cy); o.pictures++; const P = N.pad, d = N.cv.width / (W + 2 * P);
+      for (const e of N.st.said) if (e.quads.some((q) => q.some((v) => v[0] < -P || v[0] > W + P || v[1] < -P || v[1] > H + P))) o.cut++;
+      const t = document.createElement('canvas'); t.width = N.cv.width; t.height = N.cv.height; const c = t.getContext('2d'); c.drawImage(N.cv, 0, 0); c.setTransform(d, 0, 0, d, P * d, P * d); c.globalCompositeOperation = 'destination-out'; c.lineWidth = 5; for (const e of N.st.said) for (const q of e.quads) { c.beginPath(); q.forEach((v, k) => (k ? c.lineTo(...v) : c.moveTo(...v))); c.closePath(); c.fill(); c.stroke(); }
+      const a = c.getImageData(0, 0, t.width, t.height).data; let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 60) n++; if (n > 30) o.stray += n; };
+    for (const [dx, dy] of [[-420, 0], [420, 60], [-300, -260], [260, 300], [-380, 40]]) { const x0 = x, y0 = y; for (let k = 1; k <= 24; k++) { x = x0 + dx * k / 24; y = y0 + dy * k / 24; fire('pointermove', x, y); await new Promise((q) => requestAnimationFrame(q)); check(); } }
+    fire('pointerup', x, y); o`, label: 'one way and back: no name cut off', expect: (v) => (v.pictures >= 4 && v.cut === 0 && v.stray === 0) || v },
   L.noErrors
 ];

@@ -48,5 +48,8 @@ module.exports = [
   { eval: "const c = document.getElementById('mapFar'); c.click(); c.click(); [c.checked, document.getElementById('go').classList.contains('gone')]", label: 'street map off: no search button', expect: (v) => (!v[0] && v[1]) || v },
   { eval: "document.getElementById('go').click(); 1" }, { sleep: 800 },
   { eval: "document.getElementById('status').textContent", label: 'outside the region', expect: (v) => v === 'Spots can be searched here with the street map: Settings → Streets and buildings outside Berlin.' || v },
+  // the demo city chosen while a search waits for the answer about a download: the question goes with the search
+  L.pin(...L.SOUTH, true), { wait: asked, label: 'asks for Test south', ms: 20000 },
+  { eval: "document.getElementById('btnDemo').click(); await new Promise((r) => setTimeout(r, 300)); [" + asked + ", __S.busy, /Demo/.test(__S.source)]", label: 'the demo city: the question is gone', expect: (v) => (!v[0] && !v[1] && v[2]) || v },
   L.noErrors
 ];

@@ -2165,7 +2165,7 @@ function setScene(sc, h) { S.scene = sc; S.sceneH = h; S.paintVer = S.sceneVer =
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
-  if (S.busy && !(extra && extra.scene)) { S.runId++; S.busy = false; updateGo(); } // a file or the demo city: a search under way was for the data before it
+  if (S.busy && !(extra && extra.scene)) { S.runId++; S.busy = false; if (ASK.res) ASK.res(false); farAskCancel(); updateGo(); } // a file or the demo city: a search under way was for the data before it, and so was what it asked
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far); if (S.far) S.farH = extra.farH;
   cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
@@ -3211,7 +3211,7 @@ function lay(c, L, V) {
 }
 // whether a picture should be drawn again for the view V, with at least m px to spare around it
 function due(L, key, V, m) {
-  if (!L || L.size !== sizeKey() || L.key !== key || !holds(L, V, m)) return true;
+  if (!L || L.size !== sizeKey() || L.key !== key || !holds(L, V, m) || L.part && (m || L.part.cx !== V.cx || L.part.cy !== V.cy)) return true;
   const k = V.scale / L.scale; return gestureOn && m ? k > 2.5 : k !== 1;
 }
 const namesDue = (V, m) => namesOn() && !!m && !holds(NAMES, V, gestureOn ? m / 2 : m); // (at rest those on the screen are always there: drawNames)
@@ -3229,7 +3229,8 @@ function ahead(V0, m) {
   const gen = ++AHEAD.gen, F = frame(V0, padOf(AHEAD.W, AHEAD.H, mapDpr())), C = S.cand, ok = () => gen === AHEAD.gen && onTab('map') && F.size === sizeKey(), V = S.view;
   const p = AHEAD.p = (async () => {
     if (due(base, baseKey(), V, m)) { const b = await paced(baseSteps(F), ok); if (!b || !ok()) return false; setBase(b); }
-    if (lightOn() && due(light, lightKey(), V, m)) {
+    if (lightOn() && light && light.part && light.scale === V.scale && !due(Object.assign({}, light, { part: null }), lightKey(), V, m)) paintLight(light); // (only what lies beyond the screen is missing)
+    else if (lightOn() && due(light, lightKey(), V, m)) {
       const same = () => ok() && S.cand === C && lightOn(), T = await paced(litSteps(F, C, true), same); if (!T || !same()) return false;
       if (WALLS.key !== wallKey(F)) await paced(wallSteps(F), same); if (!same()) return false;
       LIT = T; paintLight(F);
@@ -3392,10 +3393,10 @@ const litView = (F) => [F.W, F.H, F.cx, F.cy, F.scale, S.spacing, F.size].join('
 function drawLight(c, V) {
   if (!lightOn()) return;
   const fits = light && light.size === sizeKey() && (gestureOn || light.scale === V.scale && holds(light, V, 0)); // (a step of the timeline: the same picture in another light)
-  if (!fits || light.key !== lightKey()) {
+  if (!fits || light.key !== lightKey() || !gestureOn && due(light, light.key, V, 0)) {
     const F = fits ? light : frame(V, 0); LIT = Core.run(litSteps(F, S.cand));
     if (WALLS.key !== wallKey(F)) { AHEAD.gen++; Core.run(wallSteps(F)); }
-    paintLight(F);
+    paintLight(F, gestureOn ? null : V); // (at rest what the screen shows of it, so that a step of the timeline is quick; the rest follows: ahead)
   }
   const dim = S.mode === 'now' && overcast(cloudAt(S.track.t[S.tIdx])) ? 0.35 : 1; // overcast: the spots keep their line of sight, but the light is dimmed
   c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = dim; lay(c, light, V); c.restore();
@@ -3407,14 +3408,14 @@ function drawLight(c, V) {
 // or path decides.
 const CS = 2;
 // the cells spot i of C reaches in picture F: cell(q, k) for a street's spot, k its distance, and for a park's, k its nearness (1 … 0)
-function reachOf(F, C, i, cell) {
+function reachOf(F, C, i, cell, box) { // (box: only in these cells [x0, y0, x1, y1])
   const sc = F.scale, sp = S.spacing, RD = Math.PI / 180, GW = Math.ceil(F.W / CS) + 1, GH = Math.ceil(F.H / CS) + 1;
   const way = C.dir[i] >= 0, aL = way ? sp * 0.55 : (C.off[i] || sp * 1.5) * 1.3, aC = way ? (C.side[i] >= 0 ? 7 : 8) : aL; // reach along and across, m
   const px = (C.x[i] - F.cx) * sc + F.W / 2, py = F.H / 2 - (C.y[i] - F.cy) * sc, R = Math.max(aL, aC) * sc + CS;
   if (px < -R || py < -R || px > F.W + R || py > F.H + R) return false;
   const ux = way ? Math.sin(C.dir[i] * RD) : 1, uy = way ? Math.cos(C.dir[i] * RD) : 0;
   const iL = 1 / Math.max(aL, 1.5 * CS / sc), iC = 1 / Math.max(aC, 1.5 * CS / sc); // never thinner than a cell or two
-  const g0 = Math.max(0, Math.floor((px - R) / CS)), g1 = Math.min(GW - 1, Math.ceil((px + R) / CS)), h0 = Math.max(0, Math.floor((py - R) / CS)), h1 = Math.min(GH - 1, Math.ceil((py + R) / CS));
+  const [bx0, by0, bx1, by1] = box || [0, 0, GW - 1, GH - 1], g0 = Math.max(bx0, Math.floor((px - R) / CS)), g1 = Math.min(bx1, Math.ceil((px + R) / CS)), h0 = Math.max(by0, Math.floor((py - R) / CS)), h1 = Math.min(by1, Math.ceil((py + R) / CS));
   for (let gy = h0; gy <= h1; gy++) {
     const dy = -(gy * CS - py) / sc; // metres north of the spot
     for (let gx = g0; gx <= g1; gx++) {
@@ -3448,29 +3449,34 @@ function* wallSteps(F) { // the buildings of picture F, black
   }
   WALLS.key = key;
 }
-// picture F of the light at the chosen time, from LIT and the buildings
-function paintLight(F) {
-  const C = S.cand, L = lightCv, d = mapDpr(), GW = Math.ceil(F.W / CS) + 1, GH = Math.ceil(F.H / CS) + 1, N = GW * GH, swv = new Float32Array(N), { near, sw, reach } = LIT;
-  for (const i of LIT.spots) { const val = lightOf(i); if (val) reachOf(F, C, i, (q, k) => { swv[q] += parkWeight(k) * val; }); }
+// picture F of the light at the chosen time, from LIT and the buildings; with V only the part of it on the screen in that view
+function paintLight(F, V) {
+  const C = S.cand, L = lightCv, d = mapDpr(), GW = Math.ceil(F.W / CS) + 1, GH = Math.ceil(F.H / CS) + 1, N = GW * GH, swv = new Float32Array(N), { near, sw, reach } = LIT, part = V && F.P ? { cx: V.cx, cy: V.cy } : null;
+  let box = [0, 0, GW - 1, GH - 1]; // the cells to work out: for a part, a few more all round than it shows (soften)
+  const sx0 = part ? (V.cx - F.cx) * F.scale + F.P : 0, sy0 = part ? (F.cy - V.cy) * F.scale + F.P : 0;
+  if (part) box = [Math.max(0, Math.floor(sx0 / CS) - 5), Math.max(0, Math.floor(sy0 / CS) - 5), Math.min(GW - 1, Math.ceil((sx0 + AHEAD.W) / CS) + 5), Math.min(GH - 1, Math.ceil((sy0 + AHEAD.H) / CS) + 5)];
+  const [bx, by] = box, w = box[2] - bx + 1, h = box[3] - by + 1;
+  for (const i of LIT.spots) { const val = lightOf(i); if (val) reachOf(F, C, i, (q, k) => { swv[q] += parkWeight(k) * val; }, box); }
   // to pixels: one tint, as bright as the value (a park's blend eased in at its edge)
   if (fieldCv.width !== GW || fieldCv.height !== GH) { fieldCv.width = GW; fieldCv.height = GH; }
-  const f = fieldCv.getContext('2d'), img = f.createImageData(GW, GH), pix = img.data, [tr0, tg0, tb0] = lightRGB();
-  const vals = new Float32Array(C.n).fill(-1), lit = new Float32Array(N); // (each spot's value, worked out once)
-  for (let q = 0; q < N; q++) {
+  const f = fieldCv.getContext('2d'), img = f.createImageData(w, h), pix = img.data, [tr0, tg0, tb0] = lightRGB();
+  const vals = new Float32Array(C.n).fill(-1), lit = new Float32Array(w * h); // (each spot's value, worked out once)
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0, q = (by + y) * GW + bx; x < w; x++, q++, p++) {
     const i = near[q]; let a;
     if (i >= 0) { a = vals[i]; if (a < 0) a = vals[i] = lightOf(i); }
     else if (sw[q]) { const r = Math.min(1, reach[q] / 0.45); a = (swv[q] / sw[q]) * r * r * (3 - 2 * r); }
     else continue;
-    lit[q] = a * 0.72; // a glow, not paint: the map shows through
+    lit[p] = a * 0.72; // a glow, not paint: the map shows through
   }
-  soften(lit, GW, GH);
-  for (let q = 0, o = 0; q < N; q++, o += 4) { const a = lit[q]; pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a; pix[o + 3] = 255; }
-  f.putImageData(img, 0, 0);
-  const h = sizeCanvas(L, Math.round(F.W * d), Math.round(F.H * d)); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = 'high';
-  h.fillStyle = '#000'; h.fillRect(0, 0, L.width, L.height);
-  h.drawImage(fieldCv, 0, 0, GW * CS * d, GH * CS * d);
-  h.drawImage(wallCv, 0, 0); // buildings stay dark
-  light = Object.assign({}, F, { cv: L, key: lightKey() });
+  soften(lit, w, h);
+  for (let p = 0, o = 0; p < lit.length; p++, o += 4) { const a = lit[p]; pix[o] = tr0 * a; pix[o + 1] = tg0 * a; pix[o + 2] = tb0 * a; pix[o + 3] = 255; }
+  f.putImageData(img, bx, by);
+  const c = sizeCanvas(L, Math.round(F.W * d), Math.round(F.H * d)); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if (part) { c.beginPath(); c.rect(Math.floor(sx0 * d) - 2, Math.floor(sy0 * d) - 2, mapCv.width + 4, mapCv.height + 4); c.clip(); }
+  c.fillStyle = '#000'; c.fillRect(0, 0, L.width, L.height);
+  c.drawImage(fieldCv, 0, 0, GW * CS * d, GH * CS * d);
+  c.drawImage(wallCv, 0, 0); // buildings stay dark
+  light = Object.assign({}, F, { cv: L, key: lightKey(), part });
 }
 // ---------- names on the map: places, then streets along their lines ----------
 // On a layer of their own over the moon's light (so its glow does not wash them out). At rest they are written for the very
@@ -3503,8 +3509,11 @@ function* namesOnward(F) {
   if (N.scale === F.scale && N.size === F.size) {
     const X = Math.round((N.cx - F.cx) * F.scale * d), Y = Math.round((F.cy - N.cy) * F.scale * d), dx = X / d, dy = Y / d; V.cx = N.cx - dx / F.scale; V.cy = N.cy + dy / F.scale; // (by whole device pixels)
     b.save(); b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(N.cv, (cv.width - N.cv.width) / 2 + X, (cv.height - N.cv.height) / 2 + Y); b.restore();
-    for (const e of N.st.said) { // (one partly over the edge leaves no room for another on it)
-      const o = Object.assign({}, e, { x: e.x + dx, y: e.y + dy, quads: e.quads.map((q) => q.map(([x, y]) => [x + dx, y + dy])) }); if (o.quads.every((q) => q.every((v) => v[0] < -F.P || v[0] > AHEAD.W + F.P || v[1] < -F.P || v[1] > AHEAD.H + F.P))) continue;
+    for (const e of N.st.said) {
+      const o = Object.assign({}, e, { x: e.x + dx, y: e.y + dy, quads: e.quads.map((q) => q.map(([x, y]) => [x + dx, y + dy])) }); 
+      if (o.quads.some((q) => q.some((v) => v[0] < -F.P || v[0] > AHEAD.W + F.P || v[1] < -F.P || v[1] > AHEAD.H + F.P))) { // over the edge: rubbed out there, beyond the screen, to be written whole when it is back
+        b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = b.strokeStyle = '#000'; b.lineWidth = 4; b.lineJoin = 'round'; b.beginPath(); for (const q of o.quads) { q.forEach((v, k) => (k ? b.lineTo(...v) : b.moveTo(...v))); b.closePath(); } b.fill(); b.stroke(); b.restore(); continue;
+      }
       st.said.push(o); st.taken.push(...o.quads); if (o.id) st.known.add(o.id); if (o.street) st.shown.set(o.street, (st.shown.get(o.street) || []).concat([[o.x, o.y]]));
     }
   }

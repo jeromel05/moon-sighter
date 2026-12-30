@@ -50,7 +50,7 @@ function setScene(sc, h) { S.scene = sc; S.sceneH = h; S.paintVer = S.sceneVer =
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
-  if (S.busy && !(extra && extra.scene)) { S.runId++; S.busy = false; updateGo(); } // a file or the demo city: a search under way was for the data before it
+  if (S.busy && !(extra && extra.scene)) { S.runId++; S.busy = false; if (ASK.res) ASK.res(false); farAskCancel(); updateGo(); } // a file or the demo city: a search under way was for the data before it, and so was what it asked
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far); if (S.far) S.farH = extra.farH;
   cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
