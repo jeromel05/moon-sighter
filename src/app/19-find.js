@@ -17,9 +17,9 @@ const squash = (s) => s.replace(/[^\p{L}\p{N}]|\p{Lm}/gu, ''); // (any script's 
 // The list of names is made when the field is first touched, in slices, so that it is ready by the first letter without
 // holding up the keyboard; whoever needs it sooner finishes it at once. Made again when the other list arrives.
 const findKey = () => { const ov = !!(OV && OV.places), T = !!WORLD.towns; return ov || T ? ov + '|' + T : ''; };
-function findSteps0() { const key = findKey(); if (!key || FIND.key === key) return; FIND.key = key; FIND.idx = null; FIND.steps = findSteps(); }
-function findIndex() { findSteps0(); if (FIND.steps) { FIND.idx = Core.run(FIND.steps); FIND.steps = null; } return FIND.idx; }
-function findSoon() { findSteps0(); const g = FIND.steps; if (g) inSlices(g, () => FIND.steps === g, 8).then((idx) => { if (idx && FIND.steps === g) { FIND.idx = idx; FIND.steps = null; } }); }
+function findSteps0() { const key = findKey(); if (!key || FIND.key === key) return; FIND.key = key; FIND.idx = null; const g = FIND.steps = (function* () { const idx = yield* findSteps(); if (FIND.steps === g) { FIND.idx = idx; FIND.steps = null; } })(); } // (the list is there with its last step)
+function findIndex() { findSteps0(); if (FIND.steps) Core.run(FIND.steps); return FIND.idx; }
+function findSoon() { findSteps0(); const g = FIND.steps; if (g) inSlices(g, () => FIND.steps === g, 8); }
 function* findSteps() {
   const haveOV = !!(OV && OV.places), T = WORLD.towns, out = []; let z = 0; // (z: things done, to stop every so many)
   // the towns of the world: each of its names (Munich, München), ranked by size

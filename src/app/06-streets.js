@@ -11,6 +11,7 @@
 // median of the buildings nearby that have one, else 15 m in a dense city and 9 m in a town. No single trees here.
 // On a test server, ?tilesapi= points the fetches elsewhere (tiles at <tilesapi><z>/<x>/<y>.pbf).
 const FM = {
+  on: '', // what of these tiles the map shows (farLook)
   ok: (() => { try { const v = localStorage.getItem('moonspots-streets'); return v === '1' ? true : v === '0' ? false : null; } catch (e) { return null; } })(),
   api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('tilesapi')) || '',
   tpl: '', tiles: new Map(), loading: new Map(), failed: new Map(), ver: 0, res: null, fetched: 0,
@@ -140,20 +141,29 @@ function farKeys(z, bb, max = FM_SEARCH) {
 // Streets from zoom 13 once the map shows less than about 5 km across, buildings from zoom 14 once it shows about 1 km
 // (those of a search are drawn with its results anyway).
 const FAR_STREETS = 0.07, FAR_BUILDINGS = 0.3;
-function drawFar(c, W, H, V) {
-  const shown = S.far && sceneOK(); // a search's buildings from these tiles are on the map too
-  const off = () => { FM.view = null; if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
+// the tiles of zoom 13 under w × h px of the view V
+function farUnder(V, w, h) { const [la1, lo0] = MP.toLL(V.cx - w / 2 / V.scale, V.cy + h / 2 / V.scale), [la0, lo1] = MP.toLL(V.cx + w / 2 / V.scale, V.cy - h / 2 / V.scale); return farKeys(13, [la0, lo0, la1, lo1], FM_VIEW); }
+// What the map needs from OpenFreeMap where it rests: asks whether it may, and loads the tiles the screen shows (only those:
+// PRIVACY.md). FM.on: the square whose buildings are drawn, '-' for streets only, '' where nothing is.
+function farLook() {
+  const shown = S.far && sceneOK(), V = S.view; // a search's buildings from these tiles are on the map too
+  const off = () => { FM.on = ''; FM.view = null; if (!FM.res) farAskShow(false); farCredit(shown); }; // (a search waiting for the answer keeps the question)
   if (V.scale < FAR_STREETS || FM.ok === false) return off();
-  const [la1, lo0] = MP.toLL(V.cx - W / 2 / V.scale, V.cy + H / 2 / V.scale), [la0, lo1] = MP.toLL(V.cx + W / 2 / V.scale, V.cy - H / 2 / V.scale), [lc, oc] = MP.toLL(V.cx, V.cy);
-  if (!farAt(lc, oc)) return off();
+  const [lc, oc] = MP.toLL(V.cx, V.cy); if (!farAt(lc, oc)) return off();
   // the streets of the whole view
-  const seen = farKeys(13, [la0, lo0, la1, lo1], FM_VIEW); if (!seen.length) return off(); // (too wide a view)
-  if (FM.ok !== true) { farAskShow(true); farCredit(shown); return; }
+  const seen = farUnder(V, AHEAD.W, AHEAD.H); if (!seen.length) return off(); // (too wide a view)
+  if (FM.ok !== true) { FM.on = ''; farAskShow(true); farCredit(shown); return; }
   // the buildings only of the square under its centre (four tiles; a big city's can be 1 MB each)
-  const keys = farWhole(seen).concat(V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : []), have = [];
-  FM.view = new Set(keys);
-  for (const k of keys) { const t = FM.tiles.get(k); if (t) have.push(t); else if (!(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); } // (one that failed: again after 30 s)
+  const near = V.scale >= FAR_BUILDINGS ? farGroup('14/' + Mvt.tileAt(Math.max(-85, Math.min(85, lc)), oc, 14).join('/')) : [], keys = farWhole(seen).concat(near);
+  const wide = 2 * padOf(AHEAD.W, AHEAD.H, mapDpr()); FM.on = near[0] || '-'; FM.view = new Set(keys.concat(farUnder(V, AHEAD.W + wide, AHEAD.H + wide).filter((k) => FM.tiles.has(k)))); // (and what is in memory just beyond the screen)
+  for (const k of keys) if (!FM.tiles.has(k) && !(Date.now() - (FM.failed.get(k) || 0) < 30000)) farTile(k).then(() => { FM.failed.delete(k); FM.ver++; scheduleMap(); }, () => { FM.failed.set(k, Date.now()); FM.ver++; scheduleMap(); }); // (one that failed: again after 30 s)
   if (farFailed() && !FM.retry) FM.retry = setTimeout(farRetry, 30500);
+  farCredit(keys.some((k) => FM.tiles.has(k)) || shown);
+}
+// draws those there are under W × H px of the view V: beyond the screen what is in memory from before
+function drawFar(c, W, H, V) {
+  if (!FM.on || !FM.view) return; for (const k of farUnder(V, W, H)) if (FM.tiles.has(k)) FM.view.add(k); // (kept in memory, and their streets named)
+  const have = [...FM.view].map((k) => FM.tiles.get(k)).filter(Boolean);
   const sx = (x) => (x - V.cx) * V.scale + W / 2, sy = (y) => H / 2 - (y - V.cy) * V.scale;
   have.forEach(farXY);
   const ring = (t, r, close) => { const a = t.xy.a, R = t.p.ring; for (let k = R[r]; k < R[r + 1]; k++) { const X = sx(a[2 * k]), Y = sy(a[2 * k + 1]); if (k === R[r]) c.moveTo(X, Y); else c.lineTo(X, Y); } if (close) c.closePath(); };
@@ -167,7 +177,6 @@ function drawFar(c, W, H, V) {
     c.stroke();
   }
   if (V.scale >= FAR_BUILDINGS) fill(['building', 'part'], '#2a3252', 14);
-  farCredit(have.length > 0 || shown);
 }
 function farXY(t) { // a tile's points on the map, projected once per tile and projection
   if (t.xy && t.xy.ver === MP.ver) return t.xy.a;

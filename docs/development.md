@@ -51,7 +51,7 @@ Settings has the everyday options at the top; spot spacing, the height used for 
 **Browser** (`tests/run.sh`): each test drives headless Chrome over the DevTools protocol (`tests/cdp.js`), emulating a Galaxy S25 with touch, and checks what the page shows. The tests run on a test site built from the repo (`tests/make-site.js`): the built-in tiles, two small test districts made from the east edge of the built-in area, and a generated cloud forecast. So they never touch the data site or Open-Meteo, and give the same results anywhere. They need Node 22+, Python 3 and Chrome.
 
 ```sh
-tests/run.sh               # quick set, about 35 s: search, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world, the terrain, a bad connection
+tests/run.sh               # quick set, about 35 s: search, scrolling the map, German, downloads, sun mode, events and clouds, opening time, location, direction, tabs, layout, privacy, the web app, places away from Berlin, the world, the terrain, a bad connection
 tests/run.sh full          # everything, about a minute: adds lists, races, awkward dates, playback, captions, the light on the map, speed
 tests/run.sh sun events    # just these tests (files in tests/browser/)
 ```
@@ -69,6 +69,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `calendar` | the Events tab: each row a link to a page about the event, a planet by a bright star, the dot only for a rare event within a week, shooting stars for a meteor shower (with reduced motion too) |
 | `live` | the timeline following the clock until moved, "Now", the next night in the morning; the coming nights' lit share and best time |
 | `find` | finding a street or place by name: abbreviations, umlauts, house numbers, the nearest of several streets of one name, the keyboard, no request while typing; online when asked (a stand-in for Nominatim): parks and addresses, one request with what was typed and nothing else (no area, never the pin), places anywhere; the towns of the world by their own, English and German names, picking one making it the place in its own zone |
+| `scroll` | fast swipes on a slowed CPU: the map, its light and its names reach beyond the screen and are drawn ahead, so no empty strip comes in at the edge; at rest the map is as a fresh drawing gives it |
 | `gestures` | pinch and wheel zoom about the fingers and pointer, a two-finger tap, a touch ending a glide of the map or the 3D view, the timeline and the lists from the keyboard |
 | `layout` | nothing sticks out sideways, tap targets at least 38 px, no wrapped buttons; English, German, phone and desktop; a small phone (320 × 568) and a browser toolbar hiding |
 | `privacy` | every request goes to the app's own site, the forecast asks only for the fixed grid, the position is never sent or stored |
@@ -77,7 +78,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `terrain` | hills and mountains: Berlin's terrain built in (nothing fetched, flat), the spots' skylines raised to it; Kitzbühel among the Alps (one square fetched, named by its corner, kept on the device), the moon rising later over the mountains, "behind the hills", the timeline and the 3D sky; a square that cannot be fetched (a flat horizon, said plainly); Settings off and on |
 | `mapmax` | the bigger map: the whole screen above the tab bar with the legend still in view, drawn at its size, in red night mode too; back, forward, Escape and the button; the page under it out of reach; opened as the map tab comes back |
 | `wide` | the bigger map on a wide screen: every street tile of the view read once and kept while it is shown |
-| `network` | a bad connection: the app's index arriving late, street tiles that fail, a log-in page in place of the terrain, storage that never answers, a district download that goes quiet |
+| `network` | a bad connection: the app's index arriving late, street tiles that fail, a log-in page in place of the terrain, storage that never answers, a lost connection to it, the app in the background meanwhile, a district download that goes quiet |
 | `moved` | the pin and the results in step: moved during a search, moved a little and searched again, places that do not exist |
 | `elsewhere` | texts by place: the orbit view by hemisphere and by name, total, annular and partial solar eclipses |
 | `answer` | the answer at the top, before and after a search (checked against a slow calculation), clouds, new moon, the search on opening |
@@ -86,7 +87,7 @@ tests/run.sh sun events    # just these tests (files in tests/browser/)
 | `chart` | the skyline on the spot card: centred on the moon or sun, a red ring when buildings hide it; the legend on the map |
 | `grow` | the area growing after a search: the outer rings' skylines equal to those of a wider search, the answer, lists and light inside the circle unchanged; it waits under a finger, ends with a new search or place, and fetches nothing |
 | `light` | the light on the map: each step of the timeline, drawn with what was kept from the step before, looks the same as one drawn from scratch; the map's rim as bright as the rest |
-| `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
+| `lists`, `race`, `timeline`, `dates`, `playback`, `captions`, `perf` | the full set: lists and Settings, taps, and changes to the settings, the pin and the data during calculations, scrubbing, clock-change nights and leap days, the 3D view, captions around new moon, speed on a CPU slowed 4× |
 
 **On GitHub**, `.github/workflows/tests.yml` checks that `index.html` matches `src/`, runs the engine tests and the quick browser set on every push and pull request, and the full set every Monday and on demand. A failed run keeps its logs and screenshots for a week.
 

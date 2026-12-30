@@ -18,7 +18,7 @@ module.exports = [
   ...L.search,
   // the spot that clears the skyline by the most at this time (full moon, 21:00), tapped like a finger would
   { eval: "const S=__S,n=S.track.n;let b=-1,bc=0;for(let i=0;i<S.cand.n;i++){const c=S.vis.clr[i*n+S.tIdx];if(c>bc&&!S.edge[i]){bc=c;b=i;}}const mv=document.getElementById('map'),r=mv.getBoundingClientRect(),V=S.view,W=mv.clientWidth,H=parseFloat(mv.style.height),x=r.left+(S.cand.x[b]-V.cx)*V.scale+W/2,y=r.top+H/2-(S.cand.y[b]-V.cy)*V.scale,f=(t)=>mv.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerType:'touch',bubbles:true,pointerId:2,isPrimary:true}));f('pointerdown');f('pointerup');[S.sel===b,Math.round(bc)]", label: 'a spot with a clear view', expect: (v) => (v[0] && v[1] > 2) || v },
-  { sleep: 300 },
+  { sleep: 300 }, { wait: "!__ev.pics().gestureOn && __ev.grow.state === 'done'", label: 'the glide over and the area grown: how much is lit', ms: 60000 },
 
   sky(0, 0, 0), nights,
   keep('clear sky: visible, no cloud warnings, best times', (v) => (v.best >= 5 && /: visible/.test(v.spot) && !/overcast|Clouds/.test(v.spot) && !v.fcWarn && v.legend === null && v.top === null && v.ocNights === 0 && v.lit >= 3) || 'clear'),

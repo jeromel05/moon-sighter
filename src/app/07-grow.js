@@ -41,8 +41,8 @@ async function grow(gen) {
     const d = to.far ? { features: await slices(farSteps(tiles, to.far.bb)), alkis: null, trees: null, cover: to.far.bb } : await slices(tileSteps(tiles, to.around, had)); if (!d || !d.features) return;
     const h = S.sceneH, sc = await slices(Core.buildSteps(d.features, sceneOpts(h, d))); if (!sc) return;
     await slices(Core.indexSteps(sc)); if (!(await calm()) || S.bakedKey !== was || S.sceneH !== h || !sceneOK() || sc.proj.lat0 !== MP.lat0 || sc.proj.lon0 !== MP.lon0) return;
-    const V = S.view, w = mapCv.clientWidth / 2 / V.scale, t = parseFloat(mapCv.style.height) / 2 / V.scale, c = S.scene.cover, inView = !(V.cx - w > c[0] && V.cx + w < c[2] && V.cy - t > c[1] && V.cy + t < c[3]);
-    Object.assign(S, d, { scene: sc, bakedKey: to.key, sceneVer: S.sceneVer + 1 }); if (inView) S.paintVer = S.sceneVer; dataInfo(); // (nothing new in view: the map's pictures stand)
+    const V = S.view, w = (mapCv.clientWidth / 2 + PAD) / V.scale, t = (parseFloat(mapCv.style.height) / 2 + PAD) / V.scale, c = S.scene.cover, inView = !(V.cx - w > c[0] && V.cx + w < c[2] && V.cy - t > c[1] && V.cy + t < c[3]);
+    Object.assign(S, d, { scene: sc, bakedKey: to.key, sceneVer: S.sceneVer + 1 }); if (inView) S.paintVer = S.sceneVer; dataInfo(); // (nothing new in view or just beyond it: the map's pictures stand)
   }
   // the spots beyond the circle, the nearest first; as thinly spread as the circle's, if those had to be thinned out
   const sc = S.scene, [cx, cy] = S.cxy, all = await slices(Core.candidateSteps(sc, cx, cy, to.r, S.spacing, 1e9)); if (!all) return;

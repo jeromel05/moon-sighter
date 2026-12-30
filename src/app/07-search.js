@@ -12,10 +12,12 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
     else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
-    if (S.sceneH !== defHNow() || !sceneOK()) { // another height for buildings without one, or another projection of the map
+    const fit = dataFits(), was = S.pendVer;
+    while (S.sceneH !== defHNow() || !sceneOK()) { // another height for buildings without one, or another projection of the map (again, if it changes meanwhile)
       const h = defHNow(), fs = S.features, sc = await inSlices(Core.buildSteps(fs, sceneOpts(h, S)), () => id === S.runId && S.features === fs); if (!sc) return;
       setScene(sc, h); dataInfo();
     }
+    if (fit && S.pendVer !== was && !dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; }
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon), ver = S.pendVer;
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
     const found = await inSlices(Core.candidateSteps(sc, cx, cy, S.radius, S.spacing, 6000), () => id === S.runId); if (!found) return;
@@ -56,7 +58,7 @@ function edgesOf(sc, cand) {
 // search's work, and each spot is independent, so it runs in Web Workers (several cores, and the page stays free to
 // scroll and pan). Each worker gets the scene once, packed into typed arrays, then takes chunks of spots in turn.
 // Without workers (or if one fails) the page does it itself, in slices of 30 ms. The results are the same either way.
-const SKW = { pool: null, failed: false, off: false, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
+const SKW = { scenes: 0, pool: null, failed: false, off: false, gen: 0, cancel: null, used: 0, shown: -1e9, wait: 15000 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) SKW.shown = performance.now(); }); // for the watchdog below
 function skyPool() {
   if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
@@ -91,7 +93,7 @@ function skyWorkers(all, sc, cand, hor, horL, id, quiet) {
     const fail = (err) => { SKW.failed = true; all.forEach((x) => x.terminate()); if (SKW.pool === all) SKW.pool = null; finish(null, err); };
     const finish = (v, err) => { if (over) return; over = true; clearTimeout(dog); if (SKW.cancel === finish) SKW.cancel = null; if (err) rej(err); else res(v); };
     SKW.cancel = finish; alive();
-    try { let p = null; for (const w of pool) if (w._ver !== S.sceneVer) { w.postMessage({ scene: p || (p = Core.packScene(sc)) }); w._ver = S.sceneVer; } }
+    try { let p = null; const v = sc._id || (sc._id = ++SKW.scenes); for (const w of pool) if (w._scene !== v) { w.postMessage({ scene: p || (p = Core.packScene(sc)) }); w._scene = v; } } // (each scene once)
     catch (e) { fail(e); return; } // a scene that cannot be sent: the page does it
     const send = (w) => { if (next >= total) return; const a = next++ * CH, b = Math.min(cand.n, a + CH); w.postMessage({ gen, from: a, xs: cand.x.slice(a, b), ys: cand.y.slice(a, b), eye: S.eye, Rh: 600, trees: !!horL }); };
     pool.forEach((w) => {

@@ -10,29 +10,36 @@ function dataInfo() {
   $('btnSave').classList.toggle('hide', S.source.indexOf('Demo') >= 0 || !!S.baked || NATIVE); // the hosted viewer and the app cannot save files
 }
 // the app's key-value store: one connection, kept open (opened again if the browser closed it). Storage that does not
-// answer within KV.ms counts as empty, so that tiles and terrain are fetched instead of waited for without end.
+// answer within KV.ms counts as empty, so that tiles and terrain are fetched instead of waited for without end; the time the
+// app is in the background, where a phone pauses it, does not count (as for the workers: 07-search.js).
 const KV = { p: null, ms: 8000 };
+function kvLate(f) { // calls f once the time is up; returns what calls that off
+  let t = 0; const arm = () => { t = setTimeout(() => (document.hidden || performance.now() - SKW.shown < KV.ms ? arm() : f()), KV.ms); }; arm(); return () => clearTimeout(t);
+}
 function kvdb() {
   if (KV.p) return KV.p;
   const p = KV.p = new Promise((res, rej) => {
     const rq = indexedDB.open('moonspots', 1), drop = () => { if (KV.p === p) KV.p = null; }; let late = false;
-    const to = setTimeout(() => { late = true; rej(new Error('storage not answering')); }, KV.ms);
+    const inTime = kvLate(() => { late = true; rej(new Error('storage not answering')); });
     rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
-    rq.onerror = () => { clearTimeout(to); rej(rq.error); };
-    rq.onsuccess = () => { clearTimeout(to); const d = rq.result; if (late) { d.close(); return; } d.onclose = drop; d.onversionchange = () => { d.close(); drop(); }; res(d); };
+    rq.onerror = () => { inTime(); rej(rq.error); };
+    rq.onsuccess = () => { inTime(); const d = rq.result; if (late) { d.close(); return; } d.onclose = drop; d.onversionchange = () => { d.close(); drop(); }; res(d); };
   });
   p.catch(() => { if (KV.p === p) KV.p = null; }); // (the next call tries again)
   return p;
 }
 async function idb(op, key, val) { // the value, or null (nothing there, or no storage: the app works without)
-  try {
-    const d = await kvdb();
-    return await new Promise((res) => {
-      const to = setTimeout(() => res(null), KV.ms), done = (v) => { clearTimeout(to); res(v); };
-      const tx = d.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key);
-      r.onsuccess = () => done(r.result || null); r.onerror = tx.onerror = tx.onabort = () => done(null);
-    });
-  } catch (e) { return null; }
+  for (let go = 0; go < 2; go++) {
+    const p = kvdb(), drop = (d) => { if (KV.p === p) KV.p = null; d.close(); }; let d; try { d = await p; } catch (e) { return null; }
+    try {
+      return await new Promise((res, rej) => {
+        const tx = d.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key);
+        const inTime = kvLate(() => { drop(d); res(null); }), done = (v) => { inTime(); res(v); }; // (no answer: the next call opens it anew)
+        r.onsuccess = () => done(r.result || null); r.onerror = tx.onerror = tx.onabort = () => done(null);
+      });
+    } catch (e) { if (e.name !== 'InvalidStateError') return null; drop(d); } // the connection was lost without a word: once more, on a new one
+  }
+  return null;
 }
 // the height of a building without one: Settings' in Berlin, outside it the average where the pin is (06-streets.js)
 const defHNow = () => (S.far ? farHeight() : S.defH);
@@ -43,6 +50,7 @@ function setScene(sc, h) { S.scene = sc; S.sceneH = h; S.paintVer = S.sceneVer =
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
+  if (S.busy && !(extra && extra.scene)) { S.runId++; S.busy = false; updateGo(); } // a file or the demo city: a search under way was for the data before it
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
   S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far); if (S.far) S.farH = extra.farH;
   cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();

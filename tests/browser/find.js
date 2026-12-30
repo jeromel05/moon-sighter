@@ -57,5 +57,7 @@ module.exports = [
   { eval: "const i = document.getElementById('q'); i.value = ''; i.dispatchEvent(new Event('input')); i.blur(); 1" },
   // a search from there finds spots
   ...L.search,
+  // the list of names finished within its first slice (as when the app is hidden): it is there all the same
+  { eval: "const F = __ev.find(), i = document.getElementById('q'); i.blur(); i.value = 'wiener str'; F.key = ''; F.idx = null; F.steps = null; Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); i.dispatchEvent(new Event('focus')); delete document.hidden; await new Promise((r) => setTimeout(r, 200)); i.dispatchEvent(new Event('input')); [!!F.idx, document.querySelector('#qres button b') && document.querySelector('#qres button b').textContent]", label: 'the list made in one go', expect: (v) => (v[0] && v[1] === 'Wiener Straße') || v },
   L.noErrors
 ];
