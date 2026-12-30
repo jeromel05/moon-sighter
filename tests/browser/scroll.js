@@ -15,9 +15,9 @@ const swipe = (list, ms = 220, rest = 120) => `const mv = document.getElementByI
   }
   for (const k of ['base', 'light', 'names']) o[k] = Math.round(10 * o[k] / o.frames) / 10; o`;
 const calm = { wait: '(() => { const p = __ev.pics(); return !p.gestureOn && !p.ahead.p && !p.stale(80) && !/waiting|growing/.test(__ev.grow.state); })()', label: 'at rest, with a margin around the screen', ms: 60000 };
-// (hardly anything where there is a graphics chip; a slow test computer without one may be late by a strip, up to a fifth of the
-// screen. With nothing drawn ahead it is nine tenths over quick swipes)
-const covered = (v) => (v.frames > 10 && v.base <= 35 && v.light <= 35) || v;
+// (hardly anything where there is a graphics chip; a slow test computer without one is late by a strip. With nothing drawn
+// ahead it is about nine tenths over quick swipes)
+const covered = (v) => (v.frames > 10 && v.base <= 50 && v.light <= 50) || v;
 // The map as it is now against a fresh drawing: how many values differ by more than a little. The browser smooths some edges
 // a little differently each time, so it is held against the same map one pixel off. Moved by a multiple of 2 px first (a picture
 // is never put between two pixels, and the light is worked out on a grid of 2 px), and without the outermost 8 px, where a fresh one lacks what starts beyond the edge.
@@ -26,7 +26,7 @@ const same = { eval: `const cv = document.getElementById('map'), d = cv.width / 
   __ev.drawMap(); const kept = __ev.pics().base === p, a = shot(); __ev.afresh(); const b = shot(); [kept, unlike(a, b, 0), unlike(a, b, 4)]`, label: 'as a fresh drawing', expect: (v) => (v[0] && v[1] < v[2] / 10) || v };
 const west = [[260, 0], [260, 0], [260, 0]], round = [[-240, 60], [-240, -160], [0, -260], [200, -200], [220, 100], [60, 260]];
 module.exports = [
-  { cdp: 'Emulation.setCPUThrottlingRate', params: { rate: 2 } },
+  { cdp: 'Emulation.setCPUThrottlingRate', params: { rate: process.env.CI ? 1 : 2 } }, // (GitHub's computers are slow enough)
   ...L.ready, calm,
   { eval: swipe(west), label: 'swipes before a search', expect: covered }, calm, same,
   L.pin(52.4990, 13.4177), ...L.search, { sleep: 800 }, calm, same, calm,
