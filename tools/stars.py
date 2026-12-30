@@ -1,4 +1,5 @@
 # bright-star catalog for the app: positions precessed to mid-2026 (equinox of date), magnitudes; constellation figures
+# writes starcat.json: paste it into STAR_DATA in src/app/12-star-data.js, then run tools/faint-stars.js
 import ephem, json, math
 EPOCH = '2026/7/1'
 manual = {  # J2000 RA (h m s), Dec (d m s), V mag for figure stars missing from PyEphem's list

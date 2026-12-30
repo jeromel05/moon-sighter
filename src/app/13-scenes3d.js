@@ -338,14 +338,14 @@ function setView3(v) {
 document.querySelectorAll('.chip[data-v]').forEach((b) => b.onclick = () => setView3(b.dataset.v));
 if (window.ResizeObserver) new ResizeObserver(() => { if (onTab('sky')) queue3D(); }).observe($('v3box')); // the controls under it can change height
 $('v3reset').onclick = () => { // ease the camera back to its default angle and zoom
-  const v = V3.view, a0 = V3.ang[v].slice(), z0 = V3.zoom[v], a1 = V3D[v], t0 = performance.now();
+  const v = V3.view, a0 = V3.ang[v].slice(), z0 = V3.zoom[v], a1 = V3D[v], t0 = performance.now(), id = ++V3.easeId;
   let dy = a1[0] - a0[0]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest way round
-  const stepF = (now) => { const f = smooth(0, 1, (now - t0) / 450); V3.ang[v] = [a0[0] + dy * f, a0[1] + (a1[1] - a0[1]) * f]; V3.zoom[v] = z0 + (1 - z0) * f; draw3D(); if (f < 1) requestAnimationFrame(stepF); };
+  const stepF = (now) => { if (id !== V3.easeId) return; const f = smooth(0, 1, (now - t0) / 450); V3.ang[v] = [a0[0] + dy * f, a0[1] + (a1[1] - a0[1]) * f]; V3.zoom[v] = z0 + (1 - z0) * f; draw3D(); if (f < 1) requestAnimationFrame(stepF); };
   requestAnimationFrame(stepF);
 };
 (function () { // drag to turn and tilt, pinch or scroll to zoom (the tab does not scroll, so a finger always turns the view)
   const ptrs = new Map(); let pinch = 0, start = null;
-  cv3.addEventListener('pointerdown', (e) => { capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
+  cv3.addEventListener('pointerdown', (e) => { V3.easeId++; /* a finger ends the ease back */ capture(cv3, e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); start = ptrs.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } cv3.style.cursor = 'grabbing'; });
   cv3.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; const old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 1) {
@@ -359,7 +359,7 @@ $('v3reset').onclick = () => { // ease the camera back to its default angle and 
   });
   const end = (e) => { ptrs.delete(e.pointerId); pinch = 0; start = null; if (!ptrs.size) cv3.style.cursor = 'grab'; };
   cv3.addEventListener('pointerup', end); cv3.addEventListener('pointercancel', end);
-  cv3.addEventListener('wheel', (e) => { e.preventDefault(); V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * Math.exp(-e.deltaY * 0.0015))); queue3D(); }, { passive: false });
+  cv3.addEventListener('wheel', (e) => { e.preventDefault(); V3.easeId++; V3.zoom[V3.view] = Math.max(0.6, Math.min(3, V3.zoom[V3.view] * Math.exp(-e.deltaY * 0.0015))); queue3D(); }, { passive: false });
 })();
 legend3();
 

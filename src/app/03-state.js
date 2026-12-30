@@ -130,4 +130,16 @@ const fmtDate = (ds) => { const [y, m, d] = ds.split('-').map(Number); return DA
 function dateLabel() { const t = curDay(); $('dateLabel').textContent = S.date === t ? (isSun() ? TX('Today', 'Heute') : TX('Tonight', 'Heute Nacht')) : S.date === addDays(t, 1) ? TX('Tomorrow', 'Morgen') : fmtDate(S.date); }
 function setDate(ds) { S.date = ds; $('date').value = ds; dateLabel(); if (S.hor) refreshNight(); else refreshMoon(); sync3D(); }
 const tick = () => new Promise((r) => setTimeout(r, 0));
+// a short pause in long work: scheduler.yield, where there is one, goes on at once when nothing else waits (a browser holds
+// repeated timers back by 4 ms)
+const breathe = () => (window.scheduler && scheduler.yield ? scheduler.yield() : tick());
+// A long piece of work (a …Steps generator, as in the engine: core.js) in slices of ms, with the page free to scroll, draw
+// and answer in between; its result, or null once ok() says it is no longer wanted. In one go while the app is hidden: there
+// is nobody to hold up, and a browser slows the pauses down there.
+async function inSlices(g, ok, ms = 12) {
+  for (;;) {
+    const end = performance.now() + ms; let r; do r = g.next(); while (!r.done && (document.hidden || performance.now() < end));
+    if (r.done) return r.value; await breathe(); if (!ok()) return null;
+  }
+}
 

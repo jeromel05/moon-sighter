@@ -277,12 +277,10 @@ async function loadFar(runId) {
   try { tiles = await Promise.all(keys.map((k) => farTile(k).then((t) => { done++; if (runId === S.runId) setStatus(TX('Loading the streets and buildings …', 'Lade Straßen und Gebäude …'), 0.02 + 0.03 * done / keys.length); return t; }))); }
   catch (e) { if (runId === S.runId) setStatus(TX('Could not load the streets and buildings: ', 'Straßen und Gebäude konnten nicht geladen werden: ') + e.message + (/HTTP|fetch|network/i.test(e.message) ? TX('. Check the connection and try again.', '. Prüfe die Verbindung und versuche es noch einmal.') : '')); return false; }
   if (runId !== S.runId) return false;
-  const features = Core.run(farSteps(tiles, bb));
+  const ok = () => runId === S.runId, features = await inSlices(farSteps(tiles, bb), ok); if (!features) return false;
   if (!features.length) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return false; }
-  setStatus('', 0.05); await tick();
-  S.farH = farHeightOf(features, bb);
-  adoptFeatures(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), false, { cover: bb, bakedKey: key, far: true });
-  return true;
+  setStatus('', 0.05);
+  return adoptInSlices(features, TX('OpenStreetMap, via OpenFreeMap', 'OpenStreetMap, über OpenFreeMap'), { cover: bb, bakedKey: key, far: true, farH: farHeightOf(features, bb) }, ok);
 }
 // what of these tiles reaches into the box (whole squares come), unpacked; in steps, as in the engine (core.js)
 function* farSteps(tiles, bb) {

@@ -18,7 +18,6 @@ const PHASE_DE = { 'New moon': 'Neumond', 'Waxing crescent': 'Zunehmende Sichel'
 const GLYPHS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
 const phaseNm = (p) => { const n = Astro.phaseName(p), i = GLYPHS.indexOf(n.glyph), glyph = south() && i > 0 ? GLYPHS[8 - i] : n.glyph; return { glyph, name: GER ? PHASE_DE[n.name] || n.name : n.name }; };
 const bodyName = () => (S.body === 'sun' ? TX('sun', 'Sonne') : TX('moon', 'Mond'));
-// the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 // small line icons for the weather (and sunshine), in the text's own colour: emoji look different on every phone
 const ICO = {
   cloud: 'M7 18h10a3.5 3.5 0 0 0 .5-6.97 5.5 5.5 0 0 0-10.5 1.2A2.9 2.9 0 0 0 7 18z',
@@ -43,6 +42,7 @@ const EV_ICO = {
 };
 const evIcon = (k) => (EV_ICO[k] ? '<svg class="evs" viewBox="0 0 24 24" data-e="' + k + '" aria-hidden="true">' + EV_ICO[k] + '</svg>' : k);
 const TEAL = [90, 214, 230]; // the moon's "seen" colour, a light teal (BODY.moon.seen; not green, which is trees and parks); --ok in style.css matches it
+// the page's fixed texts in German: [selector, text]; for a label with a checkbox only its text changes
 const DE_TEXT = [
   ['#bodySeg [data-b=moon] span', 'Mond'], ['#bodySeg [data-b=sun] span', 'Sonne'], ['#mapHint', 'Tippe auf die Karte, um einen Ort zu wählen'],
   ['#packYes', 'Laden'], ['#installYes', 'Installieren'], ['#packNo', 'Jetzt nicht'], ['#updYes', 'Aktualisieren'], ['#updNo', 'Später'], ['[data-mode=now]', 'Zu dieser Zeit'], ['#nowBtn', 'Jetzt'],

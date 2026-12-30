@@ -451,7 +451,7 @@ function drawMap() {
     const wx = V.cx + (a.x - W / 2) / V.scale, wy = V.cy - (a.y - H / 2) / V.scale;
     V.scale = s; V.cx = wx - (b.x - W / 2) / s; V.cy = wy + (b.y - H / 2) / s; gesture(); scheduleMap();
   };
-  mapCv.addEventListener('pointerdown', (e) => { capture(mapCv, e.pointerId); ptrs.set(e.pointerId, pos(e)); start = pos(e); moved = false; if (ptrs.size > 1) multi = true; });
+  mapCv.addEventListener('pointerdown', (e) => { flyId++; /* a finger on the map ends a glide */ capture(mapCv, e.pointerId); ptrs.set(e.pointerId, pos(e)); start = pos(e); moved = false; if (ptrs.size > 1) multi = true; });
   mapCv.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; const p = pos(e), old = ptrs.get(e.pointerId); ptrs.set(e.pointerId, p);
     if (Math.hypot(p.x - start.x, p.y - start.y) > 6) moved = true;
@@ -463,7 +463,7 @@ function drawMap() {
   });
   const up = (e) => { if (ptrs.size === 1 && !moved && !multi) tap(pos(e)); ptrs.delete(e.pointerId); if (!ptrs.size) multi = false; };
   mapCv.addEventListener('pointerup', up); mapCv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) multi = false; });
-  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e); zoomAt(p, p, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); flyId++; const p = pos(e); zoomAt(p, p, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   // tap a dot to inspect it; tap anywhere else to move the pin there
   function tap(p) {
     const V = S.view, W = mapCv.clientWidth, H = parseFloat(mapCv.style.height) || mapCv.clientHeight;

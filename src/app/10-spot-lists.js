@@ -2,7 +2,8 @@
 function spotWindows(i) {
   const tr = S.track, n = tr.n; return Core.windows(tr, S.vis.clr.subarray(i * n, (i + 1) * n), n, S.vis.active);
 }
-function renderSpot() {
+function renderSpot() { renderSpotCard(); if (S.nights) renderNights(); }
+function renderSpotCard() {
   const el = $('spotInfo'), card = $('spotCard');
   if (S.sel < 0 || !S.cand) { card.classList.add('hide'); compassStop(); renderShare(); drawPano(); return; }
   card.classList.remove('hide');
@@ -190,5 +191,4 @@ function keepFocus(el, attr, draw) {
   const at = v != null ? [...el.querySelectorAll('[' + attr + ']')].findIndex((x) => x.getAttribute(attr) === v) : -1;
   draw(); if (v != null) { const rows = el.querySelectorAll('[' + attr + ']'), r = el.querySelector('[' + attr + '="' + v + '"]') || rows[Math.min(at, rows.length - 1)]; if (r) r.focus({ preventScroll: true }); } // the row gone (out of the top three): the one in its place
 }
-const _renderSpot = renderSpot; renderSpot = function () { _renderSpot(); if (S.nights) renderNights(); };
 

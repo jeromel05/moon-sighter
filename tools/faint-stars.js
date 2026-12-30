@@ -2,11 +2,11 @@
 // http://tdc-www.harvard.edu/catalogs/bsc5.html) down to magnitude 5.0 that is not already one of the app's named stars,
 // moved by its proper motion to mid-2026 and precessed to the equinox of date (IAU 1976), as the named ones are.
 //   node tools/faint-stars.js       (downloads bsc5.dat.gz into tools/world/raw once)
-// writes the FAINT line in src/app/12-stars.js. It first checks itself against the named stars (positions from PyEphem,
+// writes the FAINT_STARS line in src/app/12-star-data.js. It first checks itself against the named stars (positions from PyEphem,
 // tools/stars.py): every one within 0.02°. (They differ by 25–40″ throughout, which looks like aberration and nutation,
 // in PyEphem's places and not here; a pixel of the 3D sky is about 0.2°.)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const RAW = path.join(__dirname, 'world', 'raw'), F = path.join(RAW, 'bsc5.dat'), APP = path.join(__dirname, '..', 'src', 'app', '12-stars.js');
+const RAW = path.join(__dirname, 'world', 'raw'), F = path.join(RAW, 'bsc5.dat'), APP = path.join(__dirname, '..', 'src', 'app', '12-star-data.js');
 fs.mkdirSync(RAW, { recursive: true });
 if (!fs.existsSync(F)) { execFileSync('curl', ['-sSfL', '-o', F + '.gz', 'http://tdc-www.harvard.edu/catalogs/bsc5.dat.gz']); execFileSync('gunzip', ['-f', F + '.gz']); }
 const MAG = 5.0, YEAR = 2026.5, R = Math.PI / 180, AS = R / 3600;
@@ -25,7 +25,7 @@ for (const l of fs.readFileSync(F, 'latin1').split('\n')) {
   stars.push({ m, p: place(ra, de, parseFloat(l.slice(148, 154)) || 0, parseFloat(l.slice(154, 160)) || 0) });
 }
 // the named stars already in the app
-const src = fs.readFileSync(APP, 'utf8'), named = JSON.parse(src.match(/const d = (\{"stars".*?\});/)[1]).stars;
+const src = fs.readFileSync(APP, 'utf8'), named = JSON.parse(src.match(/^const STAR_DATA = (\{"stars".*\});$/m)[1]).stars;
 const sep = (a, b) => Math.acos(Math.min(1, Math.sin(a[1] * R) * Math.sin(b[1] * R) + Math.cos(a[1] * R) * Math.cos(b[1] * R) * Math.cos((a[0] - b[0]) * R))) / R;
 let worst = 0;
 for (const [n, ra, de] of named) {
@@ -35,7 +35,7 @@ for (const [n, ra, de] of named) {
 }
 if (worst > 0.02) throw new Error('positions differ from PyEphem by up to ' + worst.toFixed(4) + '°');
 const faint = stars.filter((s) => !s.named).sort((a, b) => a.m - b.m).map((s) => [+s.p[0].toFixed(2), +s.p[1].toFixed(2), +s.m.toFixed(1)]);
-const line = '  const faint = ' + JSON.stringify(faint) + '; // [RA°, Dec°, magnitude] of the unnamed stars to magnitude ' + MAG.toFixed(1) + ' (tools/faint-stars.js)';
-if (!/^ {2}const faint = .*$/m.test(src)) throw new Error('no "const faint" line in 12-stars.js');
-fs.writeFileSync(APP, src.replace(/^ {2}const faint = .*$/m, line));
+const line = 'const FAINT_STARS = ' + JSON.stringify(faint) + '; // [RA°, Dec°, magnitude] of the unnamed stars to magnitude ' + MAG.toFixed(1) + ' (tools/faint-stars.js)';
+if (!/^const FAINT_STARS = .*$/m.test(src)) throw new Error('no "const FAINT_STARS" line in 12-star-data.js');
+fs.writeFileSync(APP, src.replace(/^const FAINT_STARS = .*$/m, line));
 console.log(faint.length + ' faint stars written; the ' + named.length + ' named ones match PyEphem within ' + (worst * 3600).toFixed(1) + '"');

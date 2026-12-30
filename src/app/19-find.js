@@ -7,20 +7,24 @@
 // rules allow no search-as-you-type): the request holds what was typed and the app's language, never the pin, the map's
 // view or the phone's position, so it finds places anywhere. On a test server, ?geoapi= points it elsewhere.
 const GEO = { busy: '', api: (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('geoapi')) || 'https://nominatim.openstreetmap.org/search', cache: new Map(), at: 0 };
-const FIND = { idx: null, hits: [], on: -1 };
+const FIND = { idx: null, key: '', steps: null, hits: [], on: -1 };
 // lower case, without accents, ß as ss, letters that are no accented one as they are usually typed (ł as l, ø as o, ı as i),
 // and ä / ae alike, so "Strasse", "strasse" and "Straße" match, and "Plock" finds Płock; squash drops the
 // spaces and punctuation too, so "Wienerstr." finds "Wiener Straße"
 const LETTERS = { ß: 'ss', ł: 'l', ø: 'o', đ: 'd', ð: 'd', ı: 'i', ħ: 'h', æ: 'ae', œ: 'oe', ĳ: 'ij', ə: 'e', ǝ: 'e', þ: 'th' };
 const fold = (s) => s.toLowerCase().replace(/[ßłøđðıħæœĳəǝþ]/g, (c) => LETTERS[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
 const squash = (s) => s.replace(/[^\p{L}\p{N}]|\p{Lm}/gu, ''); // (any script's letters: "Москва" and "東京" can be searched online)
-function findIndex() {
-  const haveOV = !!(OV && OV.places), T = WORLD.towns, key = haveOV + '|' + !!T; // rebuilt when the other list arrives
-  if (FIND.idx && FIND.key === key) return FIND.idx; if (!haveOV && !T) return null;
-  const out = []; FIND.key = key;
+// The list of names is made when the field is first touched, in slices, so that it is ready by the first letter without
+// holding up the keyboard; whoever needs it sooner finishes it at once. Made again when the other list arrives.
+const findKey = () => { const ov = !!(OV && OV.places), T = !!WORLD.towns; return ov || T ? ov + '|' + T : ''; };
+function findSteps0() { const key = findKey(); if (!key || FIND.key === key) return; FIND.key = key; FIND.idx = null; FIND.steps = findSteps(); }
+function findIndex() { findSteps0(); if (FIND.steps) { FIND.idx = Core.run(FIND.steps); FIND.steps = null; } return FIND.idx; }
+function findSoon() { findSteps0(); const g = FIND.steps; if (g) inSlices(g, () => FIND.steps === g, 8).then((idx) => { if (idx && FIND.steps === g) { FIND.idx = idx; FIND.steps = null; } }); }
+function* findSteps() {
+  const haveOV = !!(OV && OV.places), T = WORLD.towns, out = []; let z = 0; // (z: things done, to stop every so many)
   // the towns of the world: each of its names (Munich, München), ranked by size
-  if (T) for (let i = 0; i < T.n; i++) for (const name of new Set([T.name[i], T.en[i], T.de[i]].filter(Boolean))) { const f = fold(name); out.push({ name, kind: 'town', town: i, la: T.lat[i], lo: T.lon[i], rank: T.pop[i] >= 1e6 ? 1 : T.pop[i] >= 1e5 ? 2 : 3, f, s: squash(f) }); }
-  if (!haveOV) return (FIND.idx = out);
+  if (T) for (let i = 0; i < T.n; i++) { if (!(++z & 255)) yield; for (const name of new Set([T.name[i], T.en[i], T.de[i]].filter(Boolean))) { const f = fold(name); out.push({ name, kind: 'town', town: i, la: T.lat[i], lo: T.lon[i], rank: T.pop[i] >= 1e6 ? 1 : T.pop[i] >= 1e5 ? 2 : 3, f, s: squash(f) }); } }
+  if (!haveOV) return out;
   const near = OV.places.filter((p) => p.rank <= 2);
   const placeNear = (x, y, not) => { let b = '', bd = 5000 * 5000; for (const p of near) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd && p.name !== not) { bd = d; b = p.name; } } return b; };
   const inRings = (x, y, rings) => { let ins = false; for (const r of rings) { if (x < r.bb[0] || x > r.bb[2] || y < r.bb[1] || y > r.bb[3]) continue; const p = r.pts; for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) { const xi = p[2 * i], yi = p[2 * i + 1], xj = p[2 * j], yj = p[2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } } return ins; };
@@ -30,26 +34,27 @@ function findIndex() {
   // every town); the pin goes on the street, at the point of it nearest its middle
   const byName = new Map();
   for (const r of OV.roads) {
-    if (!r.name) continue; let cl = byName.get(r.name); if (!cl) byName.set(r.name, cl = []);
+    if (!(++z & 1023)) yield; if (!r.name) continue; let cl = byName.get(r.name); if (!cl) byName.set(r.name, cl = []);
     const b = r.bb, c = cl.find((q) => b[0] < q.bb[2] + 600 && b[2] > q.bb[0] - 600 && b[1] < q.bb[3] + 600 && b[3] > q.bb[1] - 600);
     if (c) { c.bb = [Math.min(c.bb[0], b[0]), Math.min(c.bb[1], b[1]), Math.max(c.bb[2], b[2]), Math.max(c.bb[3], b[3])]; c.ways.push(r); } else cl.push({ bb: b.slice(), ways: [r] });
   }
   // a street met in the middle can start as two groups (its pieces come in no order): groups that touch become one
   const touch = (p, q) => p.bb[0] < q.bb[2] + 600 && p.bb[2] > q.bb[0] - 600 && p.bb[1] < q.bb[3] + 600 && p.bb[3] > q.bb[1] - 600;
-  for (const cl of byName.values()) for (let merged = true; merged;) { // until nothing touches: a grown group may now touch an earlier one
+  for (const cl of byName.values()) { if (!(++z & 1023)) yield; for (let merged = true; merged;) { // until nothing touches: a grown group may now touch an earlier one
     merged = false;
     for (let a = 0; a < cl.length && !merged; a++) for (let b = a + 1; b < cl.length; b++) if (touch(cl[a], cl[b])) {
       const p = cl[a], q = cl.splice(b, 1)[0]; p.bb = [Math.min(p.bb[0], q.bb[0]), Math.min(p.bb[1], q.bb[1]), Math.max(p.bb[2], q.bb[2]), Math.max(p.bb[3], q.bb[3])]; p.ways.push(...q.ways); merged = true; break;
     }
-  }
+  } }
   for (const [name, cl] of byName) for (const c of cl) {
+    if (!(++z & 63)) yield;
     const mx = (c.bb[0] + c.bb[2]) / 2, my = (c.bb[1] + c.bb[3]) / 2; let bx = mx, by = my, bd = Infinity;
     for (const r of c.ways) for (let i = 0; i < r.pts.length; i += 2) { const d = (r.pts[i] - mx) ** 2 + (r.pts[i + 1] - my) ** 2; if (d < bd) { bd = d; bx = r.pts[i]; by = r.pts[i + 1]; } }
     add(name, 'street', bx, by, placeNear(bx, by) || districtOf(bx, by), 9);
   }
-  for (const p of OV.places) add(p.name, 'place', p.x, p.y, districtOf(p.x, p.y) || placeNear(p.x, p.y, p.name), p.rank);
+  for (const p of OV.places) { if (!(++z & 31)) yield; add(p.name, 'place', p.x, p.y, districtOf(p.x, p.y) || placeNear(p.x, p.y, p.name), p.rank); }
   for (const d of OV.districts || []) add(d.name, 'district', d.x, d.y, '', 0);
-  return (FIND.idx = out);
+  return out;
 }
 // the best matches: the whole name starting with what was typed, then a word of it, then anywhere in it; then districts
 // and places before streets, bigger places first; then the nearest to the middle of the map (of eight Müllerstraßen, the
@@ -111,7 +116,7 @@ function findMatches(q) {
     if (e.town != null) { const T = WORLD.towns; moveTo(e.la, e.lo, { name: townName(e.town), tz: T.zones[T.tz[e.town]] }); } // the town's own name and zone
     else moveTo(e.la, e.lo);
   };
-  inp.addEventListener('focus', () => { box.classList.add('open'); findIndex(); if (inp.value.trim()) show(); });
+  inp.addEventListener('focus', () => { box.classList.add('open'); findSoon(); if (inp.value.trim()) show(); });
   inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) close(); }, 150));
   inp.addEventListener('input', show);
   inp.addEventListener('keydown', (e) => {
@@ -127,7 +132,7 @@ function findMatches(q) {
 })();
 // a Nominatim answer as a result: its name (or street and house number), and what and where it is
 function onlineHit(x) {
-  const a = x.address || {}, la = +x.lat, lo = +x.lon; if (!(la && lo)) return null;
+  const a = x.address || {}, la = parseFloat(x.lat), lo = parseFloat(x.lon); if (!isFinite(la) || !isFinite(lo)) return null; // (0 is a place, too: the equator, Greenwich)
   const street = [a.road || a.pedestrian || a.footway, a.house_number].filter(Boolean).join(' ');
   const name = (a.house_number && street) || x.name || street || String(x.display_name || '').split(',')[0];
   const what = x.type === 'park' || x.category === 'leisure' && x.type === 'garden' ? TX('Park', 'Park') : a.house_number ? TX('Address', 'Adresse') : x.category === 'railway' || x.type === 'station' ? TX('Station', 'Bahnhof') : '';

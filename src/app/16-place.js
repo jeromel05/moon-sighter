@@ -128,13 +128,14 @@ const skyWord = (k) => ({ city: TX('city', 'Stadt'), town: TX('town or suburb', 
 function skyUpdate(quiet) {
   const before = skyClass(), e = skyEstimate(PLACE.lat, PLACE.lon); if (e) { GLOW.est = e.cls; GLOW.nelm = e.nelm; }
   const el = $('skyInfo'); if (el) el.textContent = e ? TX('Estimated from the towns around: ', 'Geschätzt aus den Orten ringsum: ') + skyWord(GLOW.est) + (GLOW.mode === 'auto' ? '' : TX(' (set by hand above)', ' (oben von Hand gewählt)')) + '.' : '';
-  if (quiet || skyClass() === before) return;
+  if (!quiet && skyClass() !== before) skyChanged();
+}
+function skyChanged() { // another class of sky: the stars and the meteor rates again
   if (S.track) S.track._met = null; renderTime(); V3.capKey = ''; draw3D();
   if (EV.list) { EV.list = null; renderEvents(); computeEvents(); }
 }
 $('skydark').value = SKY_CLASSES[GLOW.mode] ? GLOW.mode : 'auto';
 $('skydark').onchange = () => {
   const before = skyClass(); GLOW.mode = $('skydark').value; try { localStorage.setItem('moonspots-sky', GLOW.mode); } catch (e) { /* this session only */ }
-  skyUpdate(true); if (skyClass() === before) return;
-  if (S.track) S.track._met = null; renderTime(); V3.capKey = ''; draw3D(); if (EV.list) { EV.list = null; renderEvents(); computeEvents(); }
+  skyUpdate(true); if (skyClass() !== before) skyChanged();
 };

@@ -39,7 +39,7 @@ async function grow(gen) {
     const was = S.bakedKey, old = was.split(','), had = !to.far && S.alkis && S.trees && old.every((k) => to.around.keys.includes(k)) ? { features: S.features, alkis: S.alkis, trees: S.trees } : null; // (then only the tiles around them are read)
     const tiles = []; for (const k of to.far ? to.far.keys : to.around.keys.filter((q) => !had || !old.includes(q))) { if (!(await calm())) return; tiles.push(await (to.far ? farTile(k) : getTile(k))); }
     const d = to.far ? { features: await slices(farSteps(tiles, to.far.bb)), alkis: null, trees: null, cover: to.far.bb } : await slices(tileSteps(tiles, to.around, had)); if (!d || !d.features) return;
-    const h = S.sceneH, sc = await slices(Core.buildSteps(d.features, { defaultHeight: h, alkis: d.alkis, trees: d.trees, cover: d.cover, lat0: MP.lat0, lon0: MP.lon0 })); if (!sc) return;
+    const h = S.sceneH, sc = await slices(Core.buildSteps(d.features, sceneOpts(h, d))); if (!sc) return;
     await slices(Core.indexSteps(sc)); if (!(await calm()) || S.bakedKey !== was || S.sceneH !== h || !sceneOK() || sc.proj.lat0 !== MP.lat0 || sc.proj.lon0 !== MP.lon0) return;
     const V = S.view, w = mapCv.clientWidth / 2 / V.scale, t = parseFloat(mapCv.style.height) / 2 / V.scale, c = S.scene.cover, inView = !(V.cx - w > c[0] && V.cx + w < c[2] && V.cy - t > c[1] && V.cy + t < c[3]);
     Object.assign(S, d, { scene: sc, bakedKey: to.key, sceneVer: S.sceneVer + 1 }); if (inView) S.paintVer = S.sceneVer; dataInfo(); // (nothing new in view: the map's pictures stand)

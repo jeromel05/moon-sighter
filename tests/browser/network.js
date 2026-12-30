@@ -16,7 +16,8 @@ module.exports = [
   { eval: "location.href = location.href.replace('&late=1', ''); 1" }, { sleep: 800 }, ...L.ready,
   // street tiles that fail: the map says so; half a minute later (or once back online) they are asked for again
   { eval: "window.__urls = []; window.__bad = (u) => (/\\/host\\/ofm\\/\\d/.test(u) ? (window.__urls.push(u), Promise.resolve(new Response('', { status: 503 }))) : null); 1" },
-  L.pin(...KB), { eval: "const [x, y] = __ev.mp.toXY(47.4464, 12.3922); Object.assign(__S.view, { cx: x, cy: y, scale: 0.12 }); __ev.drawMap(); 1" },
+  L.pin(...KB), { sleep: 700 }, // (the map glides there for half a second; only then does a view set here stay)
+  { eval: "const [x, y] = __ev.mp.toXY(47.4464, 12.3922); Object.assign(__S.view, { cx: x, cy: y, scale: 0.12 }); __ev.drawMap(); 1" },
   { wait: "__ev.farFailed() && __ev.fm.loading.size === 0", label: 'street tiles failed', ms: 20000 }, { sleep: 300 },
   // the message under the search box (drawn on the canvas: its light letters), with nothing lying over it
   { eval: "const cv = document.getElementById('map'), c = cv.getContext('2d'), d = cv.width / cv.clientWidth, px = () => [...c.getImageData(cv.width / 2 - 60 * d, 72 * d, 120 * d, 22 * d).data].filter((x, i) => i % 4 < 3 && x > 150).length; const a = px(); __ev.drawMap(); await new Promise((r) => setTimeout(r, 200)); const r = cv.getBoundingClientRect(), clear = [-90, 0, 90].every((dx) => document.elementFromPoint(r.left + r.width / 2 + dx, r.top + 83) === cv); [a > 100, window.__urls.length - new Set(window.__urls).size, !!__ev.fm.retry, clear]", label: 'said so on the map; no tile asked for twice yet, but later', expect: (v) => (v[0] && v[1] === 0 && v[2] && v[3]) || v },
@@ -31,6 +32,8 @@ module.exports = [
   { eval: "window.__bad = null; window.dispatchEvent(new Event('online')); 1" }, { wait: "!!__ev.terr.hor && !/Loading/.test(" + info + ")", label: 'back online: fetched', ms: 20000 },
   // a damaged square an older version kept: replaced
   { eval: stored("s.put(new Uint8Array([60, 104, 116, 109, 108]).buffer, 'terrain:N45E010')") + "; __ev.terr.squares.clear(); __ev.terr.at = null; await __ev.terrainUpdate(); await new Promise((r) => setTimeout(r, 300)); [!!__ev.terr.hor, " + stored("s.get('terrain:N45E010')") + "]", label: 'a damaged square on the device: fetched again', expect: (v) => (v[0] && v[1] > 1000) || v },
+  // storage that never answers (the browser's own database stuck): given up, and the terrain comes from the network
+  { eval: "const T = __ev.terr, K = __ev.kv, ms = K.ms, n0 = performance.getEntriesByType('resource').length; indexedDB.open = () => ({}); K.p = null; K.ms = 300; T.squares.clear(); T.at = null; T.hor = null; const r = await Promise.race([__ev.terrainUpdate().then(() => 'done'), new Promise((q) => setTimeout(() => q('stuck'), 6000))]); await new Promise((q) => setTimeout(q, 300)); const got = !!T.hor; delete indexedDB.open; K.ms = ms; await new Promise((q) => setTimeout(q, 400)); [r, got, " + stored("s.get('terrain:N45E010')") + " > 1000]", label: 'storage that never answers holds nothing up', expect: (v) => (v[0] === 'done' && v[1] && v[2]) || v },
   // a district download that stops halfway without an error: given up, said so, and the next try works
   { eval: "__ev.dlw.ms = 700; window.__bad = (u, o) => (/test-north/.test(u) ? window.__f0(u, o).then(async (r) => { const b = new Uint8Array(await r.arrayBuffer()); return new Response(new ReadableStream({ start(c) { c.enqueue(b.slice(0, b.length >> 1)); o.signal.addEventListener('abort', () => c.error(o.signal.reason)); } })); }) : null); 1" },
   L.pin(...L.NORTH, true), { wait: asked, label: 'asks for Test north', ms: 20000 }, { eval: "document.getElementById('packYes').click(); 1" },

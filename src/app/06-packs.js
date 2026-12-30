@@ -195,10 +195,9 @@ async function loadBaked(runId) {
     return false;
   }
   if (runId !== S.runId) return false;
-  const d = Core.run(tileSteps(tiles, around));
-  setStatus('', 0.05); await tick();
-  adoptFeatures(d.features, TX('map data (', 'Kartendaten (') + B.built + ')', false, Object.assign(d, { bakedKey: key }));
-  return true;
+  const ok = () => runId === S.runId, d = await inSlices(tileSteps(tiles, around), ok); if (!d) return false;
+  setStatus('', 0.05);
+  return adoptInSlices(d.features, TX('map data (', 'Kartendaten (') + B.built + ')', Object.assign(d, { bakedKey: key }), ok);
 }
 // the tiles of tilesAround put together, each building and street once; in steps, as in the engine (core.js). With had (the
 // data loaded so far), these are the tiles to add to it.
@@ -226,7 +225,7 @@ function renderPacks() {
     b.onclick = async () => {
       const p = S.baked.packs.find((q) => q.id === b.dataset.p); b.disabled = true;
       try { if (b.dataset.a === 'rm') await removePack(p.id); else { await downloadPack(p); packsChanged(); } }
-      catch (e) { S.packErr = p.id; renderPacks(); setStatus(TX('Download failed (', 'Download fehlgeschlagen (') + e.message + ').'); }
+      catch (e) { const rm = b.dataset.a === 'rm'; if (!rm) S.packErr = p.id; renderPacks(); setStatus((rm ? TX('Could not remove it (', 'Entfernen fehlgeschlagen (') : TX('Download failed (', 'Download fehlgeschlagen (')) + e.message + ').'); }
     };
   });
 }

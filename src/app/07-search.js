@@ -12,13 +12,18 @@ async function runAll(auto) { // auto: the search on opening (firstSearch), whic
     else if (FM.ok !== false) { if (!(await loadFar(id)) || id !== S.runId) return; if (!dataFits()) { setStatus(TX('The pin moved while loading. Tap search again.', 'Die Markierung wurde beim Laden verschoben. Tippe noch einmal auf Suchen.')); return; } } // outside Berlin: OpenFreeMap's tiles (06-streets.js)
     else if (S.baked) { await loadBaked(id); return; } // (says where spots can be searched)
     else if (!S.features) { setStatus(TX('Load map data first (Settings).', 'Lade zuerst Kartendaten (Einstellungen).')); return; }
-    if (S.sceneH !== defHNow() || !sceneOK()) { buildSceneNow(); dataInfo(); } // (in the map's projection)
+    if (S.sceneH !== defHNow() || !sceneOK()) { // another height for buildings without one, or another projection of the map
+      const h = defHNow(), fs = S.features, sc = await inSlices(Core.buildSteps(fs, sceneOpts(h, S)), () => id === S.runId && S.features === fs); if (!sc) return;
+      setScene(sc, h); dataInfo();
+    }
     const sc = S.scene, [cx, cy] = sc.proj.toXY(S.lat, S.lon), ver = S.pendVer;
     setStatus(TX('Choosing spots …', 'Wähle Plätze …'), 0.02); await tick();
-    const cand = meetCand(sc, Core.candidates(sc, cx, cy, S.radius, S.spacing, 6000)); // (with a shared meeting point itself: 15-share.js)
+    const found = await inSlices(Core.candidateSteps(sc, cx, cy, S.radius, S.spacing, 6000), () => id === S.runId); if (!found) return;
+    const cand = meetCand(sc, found); // (with a shared meeting point itself: 15-share.js)
     if (!cand.n) { setStatus(TX('No streets or parks found here.', 'Hier gibt es keine Straßen oder Parks.')); return; }
     cafeDrop(); CAFE.want = cafe; S.cand = cand; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop(); // old results stop being clickable
     S.edge = edgesOf(sc, cand);
+    scheduleMap(); // the buildings, drawn while the workers are busy
     const sk = await skylines(sc, cand, id); if (!sk) return; // a newer search took over
     terrainSoon(); await Promise.race([TERR.p, new Promise((r) => setTimeout(r, 8000))]); if (id !== S.runId) return; // the hills around this pin (16-terrain.js)
     mergeTerrain(sk.hor, cand.n); mergeTerrain(sk.horL, cand.n); S.terrVer = TERR.ver;
@@ -57,8 +62,7 @@ function skyPool() {
   if (SKW.off || SKW.failed || typeof Worker === 'undefined') return null;
   if (SKW.pool) return SKW.pool;
   try {
-    const eng = [...document.scripts].find((x) => x.textContent.includes('const Core = (function')); if (!eng) throw new Error('engine not found');
-    const main = function () { // runs in the worker
+    const url = engineURL(function () { // runs in the worker
       let sc = null; const NB = Core.NB;
       onmessage = (e) => {
         const d = e.data; if (d.scene) { sc = Core.unpackScene(d.scene); return; }
@@ -69,8 +73,7 @@ function skyPool() {
         }
         postMessage({ gen: d.gen, from: d.from, hor, horL }, horL ? [hor.buffer, horL.buffer] : [hor.buffer]);
       };
-    };
-    const url = URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
+    });
     const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); // leave a core for the page
     SKW.pool = Array.from({ length: n }, () => new Worker(url));
   } catch (e) { SKW.failed = true; SKW.pool = null; }
@@ -154,7 +157,7 @@ const FLAT = new Float32Array(NB), ONE = { n: 1 };
 async function computeNights() {
   if (!S.date) return;
   const pin = !S.hor, gen = S.nightsGen = (S.nightsGen || 0) + 1, rows = [], date0 = S.date, body = S.body; // a newer call cancels this one
-  if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; }
+  if (!pin) { $('nightsCard').classList.remove('hide'); $('nights').innerHTML = '<span class="muted">' + TX('Calculating …', 'Berechne …') + '</span>'; await tick(); if (gen !== S.nightsGen) return; } // (the page shows the chosen night first)
   for (let j = 0; j < 14; j++) {
     const ds = addDays(date0, j), tr = trackFor(ds), hor = pin ? TERR.hor || FLAT : horFor(ds), dark = !isSun() && S.dark, mins = Core.visibleMins(tr, pin ? ONE : { n: coreN() }, hor, dark, Bd().disc);
     let best = 0, bi = 0; for (let i = 0; i < mins.length; i++) if (mins[i] > best) { best = mins[i]; bi = i; }

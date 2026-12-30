@@ -9,29 +9,52 @@ function dataInfo() {
     (S.source.indexOf('Demo') >= 0 ? '<div class="warn">' + TX('Synthetic demo city, not real Berlin.', 'Erfundene Demo-Stadt, nicht das echte Berlin.') + '</div>' : '');
   $('btnSave').classList.toggle('hide', S.source.indexOf('Demo') >= 0 || !!S.baked || NATIVE); // the hosted viewer and the app cannot save files
 }
-async function idb(op, key, val) {
-  return new Promise((res) => {
-    try {
-      const rq = indexedDB.open('moonspots', 1);
-      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
-      rq.onerror = () => res(null);
-      rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'); const r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); tx.onerror = () => res(null); } catch (e) { res(null); } };
-    } catch (e) { res(null); }
+// the app's key-value store: one connection, kept open (opened again if the browser closed it). Storage that does not
+// answer within KV.ms counts as empty, so that tiles and terrain are fetched instead of waited for without end.
+const KV = { p: null, ms: 8000 };
+function kvdb() {
+  if (KV.p) return KV.p;
+  const p = KV.p = new Promise((res, rej) => {
+    const rq = indexedDB.open('moonspots', 1), drop = () => { if (KV.p === p) KV.p = null; }; let late = false;
+    const to = setTimeout(() => { late = true; rej(new Error('storage not answering')); }, KV.ms);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+    rq.onerror = () => { clearTimeout(to); rej(rq.error); };
+    rq.onsuccess = () => { clearTimeout(to); const d = rq.result; if (late) { d.close(); return; } d.onclose = drop; d.onversionchange = () => { d.close(); drop(); }; res(d); };
   });
+  p.catch(() => { if (KV.p === p) KV.p = null; }); // (the next call tries again)
+  return p;
+}
+async function idb(op, key, val) { // the value, or null (nothing there, or no storage: the app works without)
+  try {
+    const d = await kvdb();
+    return await new Promise((res) => {
+      const to = setTimeout(() => res(null), KV.ms), done = (v) => { clearTimeout(to); res(v); };
+      const tx = d.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key);
+      r.onsuccess = () => done(r.result || null); r.onerror = tx.onerror = tx.onabort = () => done(null);
+    });
+  } catch (e) { return null; }
 }
 // the height of a building without one: Settings' in Berlin, outside it the average where the pin is (06-streets.js)
 const defHNow = () => (S.far ? farHeight() : S.defH);
-function buildSceneNow() { const h = defHNow(); S.scene = Core.buildScene(S.features, { defaultHeight: h, alkis: S.alkis, trees: S.trees, cover: S.cover, lat0: MP.lat0, lon0: MP.lon0 }); S.sceneH = h; S.paintVer = S.sceneVer = (S.sceneVer || 0) + 1; } // (paintVer: the scene the map's pictures were drawn from; one grown beyond the view (07-grow.js) leaves them as they are)
+const sceneOpts = (h, d) => ({ defaultHeight: h, alkis: d.alkis, trees: d.trees, cover: d.cover, lat0: MP.lat0, lon0: MP.lon0 }); // (d: S, or data on its way there)
+function buildSceneNow() { const h = defHNow(); setScene(Core.buildScene(S.features, sceneOpts(h, S)), h); }
+function setScene(sc, h) { S.scene = sc; S.sceneH = h; S.paintVer = S.sceneVer = (S.sceneVer || 0) + 1; } // (paintVer: the scene the map's pictures were drawn from; one grown beyond the view (07-grow.js) leaves them as they are)
 // the scene and its spots are drawn on the map only in the projection they were built in (Berlin's, for the app's own data)
 const sceneOK = () => !!S.scene && S.scene.proj.lat0 === MP.lat0 && S.scene.proj.lon0 === MP.lon0;
 function adoptFeatures(features, source, persist, extra) {
   if (!features.length) throw new Error('No buildings or streets found in that data');
   S.features = features; S.source = source; S.alkis = (extra && extra.alkis) || null; S.trees = (extra && extra.trees) || null; S.cover = (extra && extra.cover) || null; S.scene = null;
-  S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far);
+  S.bakedKey = (extra && extra.bakedKey) || ''; S.far = !!(extra && extra.far); if (S.far) S.farH = extra.farH;
   cafeDrop(); S.cand = null; S.hor = S.horBare = S.horLeaf = S.vis = null; S.sel = -1; S.nights = null; compassStop();
-  buildSceneNow();
+  if (extra && extra.scene) setScene(extra.scene, extra.sceneH); else buildSceneNow();
   dataInfo();
   if (persist && !S.baked) idb('put', 'features', { features, alkis: S.alkis, trees: S.trees, source, saved: Date.now() });
+}
+// the same for a search: the scene is built in slices first, and only then takes the place of the old one. False once ok() is.
+async function adoptInSlices(features, source, d, ok) {
+  const h = d.far ? d.farH.h : S.defH, scene = await inSlices(Core.buildSteps(features, sceneOpts(h, d)), ok); if (!scene) return false;
+  await inSlices(Core.indexSteps(scene), ok); if (!ok()) return false; // (what the workers will ask for)
+  adoptFeatures(features, source, false, Object.assign({ scene, sceneH: h }, d)); return true;
 }
 $('btnSave').onclick = () => {
   if (!S.features) return;
@@ -71,11 +94,13 @@ $('file').onchange = async () => {
 };
 $('btnDemo').onclick = () => { adoptFeatures(Core.demoFeatures(52.4990, 13.4177), TX('Demo city (synthetic)', 'Demo-Stadt (erfunden)'), false); setCenter(52.4990, 13.4177); $('preset').value = '0'; $('radius').value = '500'; S.radius = 500; setStatus(TX('Demo city loaded.', 'Demo-Stadt geladen.')); moveTo(52.4990, 13.4177); };
 // A Web Worker that runs the engine (the page's first script, the same code) and then main (a function, sent as its
-// source): the terrain's horizons (16-terrain.js) and the map tiles (06-streets.js). Throws where there are no workers.
-function engineWorker(main) {
+// source): the skylines (07-search.js), the terrain's horizons (16-terrain.js) and the map tiles (06-streets.js). Throws
+// where there are no workers. engineURL: the same code for several workers.
+function engineURL(main) {
   const eng = [...document.scripts].find((x) => x.textContent.includes('const Terrain = (function')); if (!eng) throw new Error('engine not found');
-  return new Worker(URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' })));
+  return URL.createObjectURL(new Blob([eng.textContent + '\n;(' + main + ')();'], { type: 'text/javascript' }));
 }
+const engineWorker = (main) => new Worker(engineURL(main));
 // a file's bytes ({ ok, status, buf }), given up after ms, body included (a connection that hangs must not hold a search
 // or the terrain forever); a timeout is a TypeError, like no connection
 async function fetchBytes(url, opts, ms) {
